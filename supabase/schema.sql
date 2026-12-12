@@ -76,6 +76,9 @@ alter table public.accounts enable row level security;
 -- Delete with 3 days to restore: set when the main admin presses Delete; the account is closed at once and purged
 -- (with all its data and photos) after this time by lib/purge.ts.
 alter table public.accounts add column if not exists delete_at timestamptz;
+-- One login per kind of device: {"phone": {"sid","at","ua"}, "computer": {...}}. A new login on the same kind of
+-- device replaces the entry, which signs the older device out (lib/auth.ts).
+alter table public.accounts add column if not exists sessions jsonb not null default '{}'::jsonb;
 
 -- Whose invite each row belongs to: 'main' (the main admin, the invite at /) or a friend's username.
 -- Rows from before accounts existed become 'main'.
@@ -160,6 +163,32 @@ create table if not exists public.rt_salt (
 alter table public.rt_salt enable row level security;
 insert into public.rt_salt (id) values (1) on conflict (id) do nothing;
 grant select on public.rt_salt to service_role;
+
+-- ---------- Push notifications for the admin (Web Push) ----------
+-- One row per browser / phone where the owner turned notifications on (lib/push.ts). endpoint, p256dh and auth come
+-- from the browser's PushSubscription; rows the push service reports as gone (404/410) are deleted.
+create table if not exists public.push_subs (
+  endpoint    text primary key,
+  owner       text not null,
+  p256dh      text not null,
+  auth        text not null,
+  lang        text not null default 'vi',
+  created_at  timestamptz not null default now()
+);
+alter table public.push_subs enable row level security;
+create index if not exists push_subs_owner_idx on public.push_subs (owner);
+
+-- The site's VAPID key pair (identifies this site to the push services). Made by the server the first time it is
+-- needed, unless VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY are set on Vercel. Only the server can read it.
+create table if not exists public.push_keys (
+  id           smallint primary key default 1 check (id = 1),
+  public_key   text not null,
+  private_key  text not null,
+  created_at   timestamptz not null default now()
+);
+alter table public.push_keys enable row level security;
+
+grant select, insert, update, delete on public.push_subs, public.push_keys to service_role;
 
 -- Security hardening (Supabase advisors):
 -- record_open above pins its search_path. rls_auto_enable() is the event-trigger helper Supabase's dashboard may add

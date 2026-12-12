@@ -209,6 +209,7 @@ export async function deleteOwnerData(owner: string) {
     }
     await rest("DELETE", `guests?owner=eq.${o}`);
     await deletePresence(o).catch(() => {});
+    await rest("DELETE", `push_subs?owner=eq.${o}`).catch(() => {}); // phones that got this owner's notifications
     return;
   }
   const ids = (await readLocal<StoredGuest>(GUESTS)).filter((g) => ownerOf(g) === o).map((g) => g.id);

@@ -6,7 +6,8 @@ import { after } from "next/server";
 import { redirect } from "next/navigation";
 import { checkPassword, clearFailures, endSession, loginBlocked, recordFailure, requireAdmin, startAccountSession, startSession } from "@/lib/auth";
 import { checkAccount } from "@/lib/accounts";
-import { cleanUsername, MAIN_LOGIN } from "@/lib/owner";
+import { cleanUsername, isNewName, MAIN_LOGIN, MAIN_OWNER, nameKey } from "@/lib/owner";
+import { deleteOwnerData, listGuests } from "@/lib/store";
 import { defaultsFor, getInvite, normalize, saveInvite } from "@/lib/content";
 import { gapsFor } from "@/lib/requirements";
 import { adminLang } from "@/lib/admin-lang";
@@ -50,9 +51,16 @@ export async function logout() {
   redirect("/admin/login");
 }
 
-export type SaveResult = { ok: true; invite: Invite } | { ok: false; error: string };
+export type SaveResult =
+  | { ok: true; invite: Invite; wiped?: number }
+  | { ok: false; error: string; rename?: { from: string; to: string; guests: number } };
 
-export async function save(data: unknown): Promise<SaveResult> {
+/** Save the invite content.
+    Friend accounts: once they have made guest links, giving the graduate a different name (accents, case and spaces
+    don't count) wipes every guest, link, reply, wish, chat and check-in photo of that account. The first try returns
+    `rename` instead of saving; the editor then asks them to type the new name, and sends it back as confirmName.
+    This keeps one account to one graduate, so an account lent to someone else would cost the owner all their guests. */
+export async function save(data: unknown, confirmName?: string): Promise<SaveResult> {
   const { owner } = await requireAdmin();
   try {
     // The ceremony-day plan is edited at /admin/day: keep the saved one, not the copy this page loaded
@@ -61,10 +69,23 @@ export async function save(data: unknown): Promise<SaveResult> {
     // Nothing half-filled goes live: the default style must show without empty spots
     const gaps = gapsFor(draft, draft.template);
     if (gaps.length) return { ok: false, error: adminText[await adminLang()].editor.saveMissing(gaps.length) };
+    let wiped = 0;
+    if (owner !== MAIN_OWNER && isNewName(current.graduate.name, draft.graduate.name)) {
+      const guests = (await listGuests(owner)).length;
+      if (guests > 0) {
+        if (nameKey(confirmName) !== nameKey(draft.graduate.name)) {
+          const t = adminText[await adminLang()].editor;
+          return { ok: false, error: t.renameAsk, rename: { from: current.graduate.name, to: draft.graduate.name, guests } };
+        }
+        await deleteOwnerData(owner);
+        wiped = guests;
+      }
+    }
     const invite = await saveInvite(owner, draft);
     revalidatePath("/", "layout");
     after(() => cleanupPhotos(owner, current, invite).catch((e) => console.error("photo cleanup:", e)));
-    return { ok: true, invite };
+    if (wiped) revalidatePath("/admin", "layout");
+    return { ok: true, invite, wiped };
   } catch (e) {
     const t = adminText[await adminLang()].editor;
     const msg = e instanceof Error && e.message === "NO_STORE" ? t.saveNoStore : t.saveFail;

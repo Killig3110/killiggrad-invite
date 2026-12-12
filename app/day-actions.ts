@@ -12,6 +12,7 @@ import { guestOf } from "@/lib/guest-access";
 import { addChat, listChat, listGuests, listPresence, listWall, markChatSeen, OWNER_WHO, setPresence, type StoredGuest } from "@/lib/store";
 import { allow } from "@/lib/rate-limit";
 import { signal } from "@/lib/live";
+import { notifyOwner } from "@/lib/push";
 
 export type DayError = "badLink" | "noStore" | "closed" | "failed";
 
@@ -116,6 +117,7 @@ export async function sendChat(token: string, site: string, body: string, afterI
   try {
     await addChat(g.owner, g.id, false, String(body ?? ""));
     signal(g.owner, ["guest", "admin"], g.id);
+    if (!(await isOwner(g.owner))) notifyOwner(g.owner, "chat", guestLabel({ prefix: g.prefix, name: g.name }), String(body ?? "").trim(), { guestId: g.id });
     return { ok: true, lines: (await listChat(g.owner, g.id, afterId)).map(lineOf) };
   } catch (e) {
     const m = e instanceof Error ? e.message : "";

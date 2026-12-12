@@ -14,10 +14,11 @@
 - [ ] Review the mockup of the new link generator page (https://claude.ai/artifact/C6jibXJk59izBPBQGxSNmf).
 
 ## Possible next work
-- Done so far: live updates through Supabase Realtime (chat, wishes, photos, admin menu), signed links and guest list, RSVP and moderated guestbook, open tracking, Zalo/Messenger/phone buttons, private check-in photos, admin stats page, per-template preview images, live preview in admin, redesigned Send invites page with a sent tracker, unused Blob photos deleted on save, burst limits on what guests send.
+- Done so far: push notifications for the admin (Web Push), live updates through Supabase Realtime (chat, wishes, photos, admin menu), signed links and guest list, RSVP and moderated guestbook, open tracking, Zalo/Messenger/phone buttons, private check-in photos, admin stats page, per-template preview images, live preview in admin, redesigned Send invites page with a sent tracker, unused Blob photos deleted on save, burst limits on what guests send.
 
 ## Possible next work (notifications)
-- Real push (Web Push with a service worker) or email for new RSVPs, wishes and messages when no admin tab is open; today notifications only appear while the admin or invite page is open.
+- Email as a second channel for owners who never turn on push.
+- Push for guests (e.g. "Thanh Duy replied to you"); today only the owner gets push, guests see new messages live while the page is open.
 
 ## Known limitations
 - Admin badges count from when the owner last opened each page on that browser; another browser starts counting from its first visit.

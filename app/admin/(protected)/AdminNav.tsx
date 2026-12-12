@@ -9,6 +9,7 @@ import { adminText } from "@/lib/admin-dict";
 import { optionText, templateOptions } from "@/lib/templates-meta";
 import { setAdminTheme } from "../theme-actions";
 import { SAFETY_POLL_MS, useLive } from "@/lib/live-client";
+import { pushKey, sendTestPush, subscribePush, unsubscribePush } from "../push-actions";
 import { common, LANG_COOKIE, type Lang } from "@/lib/i18n";
 import s from "../generator.module.css";
 
@@ -42,6 +43,12 @@ export default function AdminNav({ lang, name, main, invite, unread, owner, them
   const [act, setAct] = useState<Activity | null>(null);
   const [bell, setBell] = useState<"off" | "on" | "blocked" | "none">("none");
   const notified = useRef("");
+  // Web Push on this device (lib/push.ts): then notifications also come with the page closed, and the page itself
+  // doesn't show its own (they would be doubled). ios = iPhone/iPad Safari outside the Home Screen: no push there.
+  const [push, setPush] = useState(false);
+  const pushOn = useRef(false);
+  pushOn.current = push;
+  const [ios, setIos] = useState(false);
   const count = (k: ActivityKind) => (act ? act.counts[k] : k === "chat" ? unread : 0);
   const groups: { label: string; items: { href: string; label: string; icon: keyof typeof ICON; n?: number }[] }[] = [
     { label: t.gInvite, items: [
@@ -68,8 +75,19 @@ export default function AdminNav({ lang, name, main, invite, unread, owner, them
   }, [lang]);
 
   useEffect(() => {
+    const apple = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    const standalone = (navigator as { standalone?: boolean }).standalone === true || matchMedia("(display-mode: standalone)").matches;
+    setIos(apple && !standalone && !canPush());
     if (typeof Notification === "undefined") return;
-    setBell(Notification.permission === "denied" ? "blocked" : Notification.permission === "granted" && local.get(`kg.bell.${owner}`) === "on" ? "on" : "off");
+    const on = Notification.permission === "granted" && local.get(`kg.bell.${owner}`) === "on";
+    setBell(Notification.permission === "denied" ? "blocked" : on ? "on" : "off");
+    if (!on || !canPush()) return;
+    // Still subscribed? Save it again (keeps it filed under whoever is logged in on this browser now)
+    navigator.serviceWorker
+      .getRegistration("/admin")
+      .then((reg) => reg?.pushManager.getSubscription())
+      .then(async (sub) => setPush(!!sub && (await subscribePush(sub.toJSON()))))
+      .catch(() => {});
   }, [owner]);
 
   // Live: refresh as soon as a guest does something (then the 30-second poll is only a safety net)
@@ -97,7 +115,7 @@ export default function AdminNav({ lang, name, main, invite, unread, owner, them
       if (fresh.length) {
         notified.current = fresh[0].at;
         local.set(`kg.notified.${owner}`, fresh[0].at);
-        if (local.get(`kg.bell.${owner}`) === "on" && typeof Notification !== "undefined" && Notification.permission === "granted") {
+        if (!pushOn.current && local.get(`kg.bell.${owner}`) === "on" && typeof Notification !== "undefined" && Notification.permission === "granted") {
           for (const i of fresh.slice(0, 3).reverse()) notify(i);
         }
       }
@@ -146,6 +164,8 @@ export default function AdminNav({ lang, name, main, invite, unread, owner, them
     if (bell === "on") {
       local.set(`kg.bell.${owner}`, "off");
       setBell("off");
+      setPush(false);
+      disablePush().catch(() => {});
       return;
     }
     if (bell === "blocked") {
@@ -156,6 +176,7 @@ export default function AdminNav({ lang, name, main, invite, unread, owner, them
     if (p === "granted") {
       local.set(`kg.bell.${owner}`, "on");
       setBell("on");
+      setPush(await enablePush().catch(() => false));
     } else setBell(p === "denied" ? "blocked" : "off");
   }
 
@@ -212,6 +233,16 @@ export default function AdminNav({ lang, name, main, invite, unread, owner, them
               <span>{bell === "on" ? t.bellOnShort : t.bellShort}</span>
             </button>
           )}
+          {bell === "on" &&
+            (push ? (
+              <button type="button" className={s.nItem} onClick={() => sendTestPush()}>
+                <Svg d={ICON.send} />
+                <span>{t.pushTest}</span>
+              </button>
+            ) : (
+              <p className={s.pushNote}>{t.pushOnlyOpen}</p>
+            ))}
+          {ios && <p className={s.pushNote}>{t.pushIos}</p>}
           <div className={s.nItem} title={t.themeHint}>
             <Svg d={ICON.palette} />
             <select
@@ -278,4 +309,40 @@ function Svg({ d }: { d: React.ReactNode }) {
       {d}
     </svg>
   );
+}
+
+/* ---------- Web Push ---------- */
+
+const canPush = () => typeof window !== "undefined" && "serviceWorker" in navigator && "PushManager" in window && typeof Notification !== "undefined";
+
+function keyBytes(b64url: string) {
+  const b64 = (b64url + "=".repeat((4 - (b64url.length % 4)) % 4)).replace(/-/g, "+").replace(/_/g, "/");
+  return Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+}
+
+/** Register the service worker, subscribe this device and save it on the server. false = not possible here. */
+async function enablePush(): Promise<boolean> {
+  if (!canPush()) return false;
+  const key = await pushKey();
+  if (!key) return false;
+  await navigator.serviceWorker.register("/admin-sw.js", { scope: "/admin" });
+  const reg = await navigator.serviceWorker.ready;
+  let sub = await reg.pushManager.getSubscription();
+  // Subscribed earlier with another key (keys changed on the server): start again
+  const old = sub?.options.applicationServerKey;
+  if (sub && old && btoa(String.fromCharCode(...new Uint8Array(old))) !== btoa(String.fromCharCode(...keyBytes(key)))) {
+    await sub.unsubscribe();
+    sub = null;
+  }
+  sub ??= await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(key) });
+  return subscribePush(sub.toJSON());
+}
+
+async function disablePush() {
+  if (!canPush()) return;
+  const reg = await navigator.serviceWorker.getRegistration("/admin");
+  const sub = await reg?.pushManager.getSubscription();
+  if (!sub) return;
+  await unsubscribePush(sub.endpoint);
+  await sub.unsubscribe();
 }

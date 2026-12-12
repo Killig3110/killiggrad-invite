@@ -2,6 +2,8 @@
    The browser shrinks the photo first; the file goes to a private storage bucket only the admin can see. */
 import { NextResponse } from "next/server";
 import { signal } from "@/lib/live";
+import { notifyOwner } from "@/lib/push";
+import { guestLabel } from "@/lib/guest";
 import { isOwner } from "@/lib/auth";
 import { ownerActive } from "@/lib/accounts";
 import { MAIN_OWNER, ownerFromSegment } from "@/lib/owner";
@@ -45,6 +47,7 @@ export async function POST(req: Request) {
     if (!guest || guest.owner !== owner || (guest.link_v ?? 1) !== (token.v ?? 1)) return fail("badLink", 403);
     await addCheckin(guest, bytes, photo.type, { caption: String(form.get("caption") ?? ""), shared: form.get("share") === "1" });
     signal(owner, ["day", "admin"]);
+    if (!admin) notifyOwner(owner, "checkins", guestLabel({ prefix: guest.prefix, name: guest.name }), String(form.get("caption") ?? "").trim());
     return NextResponse.json({ ok: true });
   } catch (e) {
     const m = e instanceof Error ? e.message : "";
