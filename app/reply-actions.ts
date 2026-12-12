@@ -10,6 +10,8 @@ import { toShown, type ShownMessage } from "@/lib/wishes";
 import { isLang, type Lang } from "@/lib/i18n";
 import { allow } from "@/lib/rate-limit";
 import { signal } from "@/lib/live";
+import { notifyOwner } from "@/lib/push";
+import { guestLabel } from "@/lib/guest";
 
 export type ReplyError = "badLink" | "noStore" | "empty" | "tooMany" | "slow" | "failed";
 export type RsvpResult = { ok: true; attending: boolean; companions: number } | { ok: false; error: ReplyError };
@@ -22,6 +24,7 @@ export async function sendRsvp(token: string, site: string, attending: boolean, 
   try {
     const r = await saveRsvp(g, attending === true, companions);
     signal(g.owner, ["admin"]);
+    if (!(await isOwner(g.owner))) notifyOwner(g.owner, "rsvp", guestLabel({ prefix: g.prefix, name: g.name }), "", { yes: r.attending });
     return { ok: true, attending: r.attending, companions: r.companions };
   } catch {
     return { ok: false, error: "failed" };
@@ -35,6 +38,7 @@ export async function sendMessage(token: string, site: string, body: string, lan
   try {
     const m = await addMessage(g, String(body ?? ""));
     signal(g.owner, ["wish", "admin"]);
+    if (!(await isOwner(g.owner))) notifyOwner(g.owner, "book", guestLabel({ prefix: g.prefix, name: g.name }), m.body);
     return { ok: true, wish: toShown([m], isLang(lang) ? lang : "vi")[0] };
   } catch (e) {
     const code = e instanceof Error ? e.message : "";

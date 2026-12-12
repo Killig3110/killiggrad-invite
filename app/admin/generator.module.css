@@ -239,3 +239,4 @@
 .expset legend{font-size:13px;color:var(--soft);padding:0 4px}
 .root .expset label{display:inline-flex;align-items:center;gap:6px;font-size:14px}
 .expfull{background:var(--accent-soft)!important;border-color:color-mix(in srgb,var(--accent) 35%,var(--line))!important}
+.pushNote{margin:2px 10px 6px;color:var(--soft);font-size:12.5px;line-height:1.45}

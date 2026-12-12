@@ -19,6 +19,11 @@ export const adminText = {
       nBook: (who: string) => `${who || "Một khách"} vừa gửi lời chúc`,
       nCheckins: (who: string) => `${who || "Một khách"} vừa check-in`,
       nChat: (who: string) => `${who || "Một khách"} nhắn cho bạn`,
+      pushTestWho: "KilligGrad",
+      pushTestBody: "Thông báo đã chạy trên máy này. Khi có lời chúc, hồi đáp hay tin nhắn mới, máy sẽ báo kể cả khi đã đóng trang.",
+      pushTest: "Gửi thử thông báo",
+      pushIos: "Trên iPhone/iPad: bấm nút Chia sẻ rồi chọn \"Thêm vào MH chính\", mở trang từ biểu tượng đó rồi bật thông báo để nhận cả khi đã đóng trang.",
+      pushOnlyOpen: "Máy này chỉ báo khi trang admin đang mở.",
     },
     login: {
       title: "Đăng nhập admin",
@@ -505,6 +510,11 @@ export const adminText = {
       nBook: (who: string) => `${who || "A guest"} sent a wish`,
       nCheckins: (who: string) => `${who || "A guest"} just checked in`,
       nChat: (who: string) => `${who || "A guest"} messaged you`,
+      pushTestWho: "KilligGrad",
+      pushTestBody: "Notifications work on this device. New wishes, replies and messages will show up even when the page is closed.",
+      pushTest: "Send a test notification",
+      pushIos: "On iPhone/iPad: tap Share, choose \"Add to Home Screen\", open the site from that icon, then turn notifications on to get them even when it's closed.",
+      pushOnlyOpen: "This device only notifies while the admin page is open.",
     },
     login: {
       title: "Admin login",
