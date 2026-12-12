@@ -13,7 +13,7 @@
 .cut img,.cut .blank{width:100%;height:auto;object-fit:cover}
 .blank{display:grid;place-items:center;aspect-ratio:1;background:#eef2fb;color:#6a7290;font:400 16px var(--hand)}
 
-.top{padding-top:34px;text-align:center}
+.top{padding-top:64px;text-align:center}
 .torn{display:inline-block;background:var(--blue);color:#fff;font:400 30px/1 var(--hand);padding:10px 28px 12px;transform:rotate(-3deg);
   clip-path:polygon(0 8%,6% 0,14% 6%,24% 0,36% 7%,48% 1%,60% 6%,72% 0,84% 7%,94% 1%,100% 9%,98% 92%,90% 100%,78% 94%,66% 100%,52% 93%,40% 100%,28% 94%,16% 100%,4% 93%)}
 .top h1{font:800 clamp(44px,13vw,64px)/.9 var(--fat);margin:14px 0 0;text-transform:uppercase;letter-spacing:-.01em}

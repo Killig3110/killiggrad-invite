@@ -1,45 +1,160 @@
-# Graduation invitation + per-guest link generator
+# KilligGrad: graduation invitation
 
-Next.js (App Router), no database; content edited in admin is stored on Vercel Blob.
+A personal graduation invitation site. Each guest gets their own link, and the invitation greets them by name, in Vietnamese or English, in one of 11 visual styles. The owner manages everything from a password-protected admin area: making links, printing QR codes, and editing the text and photos.
 
-Full docs (background, architecture, deploy, to-do): [docs/](docs/README.md). Deployed for free on **Vercel (Hobby plan)**.
+- **Live site:** https://killiggrad-invite.vercel.app
+- **Stack:** Next.js 16 (App Router), React 19, TypeScript, CSS Modules, Vercel Blob (content and photos), Supabase free tier (guest list).
+- **Hosting:** Vercel Hobby (free plan).
+- **Full docs:** [docs/](docs/README.md) covers background, architecture, admin, deploy and open work.
 
-- `/` the invitation. Reads the guest's name from the `?to=...` link and addresses them by name. 11 templates: Film roll (`film`), Diary (`diary`), Mixtape (`mixtape`), Terminal (`terminal`), Boarding pass (`boarding`), Schoolyard (`schoolyard`), Timetable (`timetable`), Cute (`cute`), Movie trailer (`trailer`), Viewfinder (`viewfinder`), Neon night (`neon`).
-- `/admin` the owner's area (password required): create a link for each guest, and edit the details and photos at `/admin/content`. (The old `/tao-link`, `/admin/dang-nhap` and `/admin/thong-tin` paths redirect here.)
-- `/og?to=...` a 1200×630 preview image with the guest's name, shown when the link is pasted into Zalo/Messenger/Facebook.
+## Contents
+- [Features](#features)
+- [Styles](#styles)
+- [Languages](#languages)
+- [Guest links](#guest-links)
+- [Admin area](#admin-area)
+- [Project structure](#project-structure)
+- [Running locally](#running-locally)
+- [Deploying to Vercel](#deploying-to-vercel)
+- [Environment variables](#environment-variables)
+- [Contributing](#contributing)
 
-## Templates
-- The default template is `template` in `lib/invite.ts`.
-- Each guest can get their own template: pick it at `/admin` (bulk creation rotates through them). The template is packed into the `?to=` token, or add `&m=schoolyard` to the link.
-- The card has a **Change template** button so guests can try other templates; their name stays the same.
-- New template: create `templates/<id>/` with a component accepting `{ view: InviteView }` (`lib/view.ts`), register it in `templates/index.ts` and `lib/templates-meta.ts`.
+## Features
+**For guests**
+- A personal invitation that names the guest (for example "anh Tuấn") on the envelope, in the message and in the page title.
+- 11 styles, with a **Change style** button to try the others without losing the name.
+- Vietnamese or English, switched with the **EN / VI** button and remembered in the browser.
+- Countdown to the ceremony, photo album, a letter from the graduate.
+- **Save the date** picker: Google Calendar, iPhone/iPad Calendar or Outlook (an `.ics` file with a reminder the day before).
+- **Directions** to the venue on Google Maps and an optional Zalo/Messenger contact button.
+- A 1200×630 preview image with the guest's name when the link is pasted into Zalo, Messenger or Facebook.
 
-## Editing the invite
-Go to **`/admin/content`**, edit, then Save (Vercel Blob must be enabled, see below). `lib/invite.ts` is only the default content used until something is saved: name, major, school, date, venue, invitation text, letter, photos, Zalo/Messenger link. The date is still sample data; the photos are the test set in `public/photos/test/`.
+**For the owner (`/admin`)**
+- Make a link for one guest, or for a whole list at once (one name per line; styles can rotate).
+- Choose the style and language of each guest's link.
+- Copy the link, copy it with a ready-made message, share it, or download a printable QR code.
+- Edit every text and photo at `/admin/content`, in Vietnamese and English. Changes apply to links already sent.
 
-### Adding photos in code (optional)
-1. Put photos in `public/photos/`, e.g. `public/photos/portrait.jpg`.
-2. In `lib/invite.ts`, under `photos`:
-   - `portrait`: the main photo. `position` (e.g. `"50% 30%"`) picks the part kept when cropping.
-   - `stamp`: the small photo on the envelope stamp (Film roll template).
-   - `gallery`: one `{ src, caption }` per photo. Order is the order on the film strip; the first 5 go on the polaroid board, `wide: true` makes a photo span the row.
-3. An empty `""` photo shows a placeholder frame. Next.js optimises images; originals around 2000px are enough.
+## Styles
+| id | Name | Look |
+|---|---|---|
+| `film` | Film roll (default) | Kraft envelope, rolling film strip, polaroids, ticket |
+| `diary` | Diary | Ruled paper, cut-out photos, stickers, sticky notes |
+| `mixtape` | Mixtape | 90s cassette, tracklist, VHS frame |
+| `terminal` | Terminal | Command line window, four years of git log |
+| `boarding` | Boarding pass | Boarding pass with the guest's name, flight board, postcard |
+| `schoolyard` | Schoolyard | Flame tree season, blue sky, yearbook |
+| `timetable` | Timetable | Notebook label, weekly timetable, report card |
+| `cute` | Cute | Pastel candy colours, chick in a cap, a gift box to open |
+| `trailer` | Movie trailer | Black and white teaser, showtimes, end credits |
+| `viewfinder` | Viewfinder | Camera viewfinder, REC, contact sheet |
+| `neon` | Neon night | Pink and cyan neon signs, city night |
 
-## How links work
-`https://your-site/?to=<payload>.<signature>`: the payload is "honorific|name|template|lang|id" (UTF-8, base64url), so Vietnamese names with diacritics survive, and the signature (HMAC with `GUEST_LINK_SECRET`) stops anyone from changing the name. Links are made in `/admin`, which saves each guest to the guest list (Supabase). A link with a missing or wrong signature shows a generic greeting. Hand-typed `?title=anh&name=Tuấn` links only work when running locally.
+The default style is set in the admin (`/admin/content`). A link can carry its own style, and `?m=<id>` overrides both.
 
-The invite is bilingual (Vietnamese by default, English with the EN / VI button, remembered per browser). The admin chooses the language of each guest's link and can edit the English texts under "English version". Details: `docs/02-architecture.md`, section Languages.
+## Languages
+- Everything guests see exists in Vietnamese and English. Vietnamese is the default.
+- The language is picked in this order: `?lang=` in the URL, then the `lang` cookie set by the EN / VI button, then the language stored in the guest's link, then Vietnamese.
+- Fixed strings live in `lib/i18n.ts` (shared) and `templates/<id>/text.ts` (per style), always as `{ vi, en }`.
+- Texts the owner edits have an English copy (`invite.en`, plus `captionEn` per photo). An empty English field falls back to Vietnamese.
+- In English the guest is named without the Vietnamese title ("anh Tuấn" becomes "Tuấn").
+- The admin pages are bilingual too, with their own EN / VI button.
 
-## Running locally
-```bash
-npm install
-ADMIN_PASSWORD=local-test-password-123 SESSION_SECRET=$(openssl rand -base64 32) npm run dev   # http://localhost:3000/admin
+## Guest links
+```
+https://killiggrad-invite.vercel.app/?to=<token>
+```
+The token is `<payload>.<signature>`. The payload is base64url of the UTF-8 string `title|name|style|lang|id`, so Vietnamese names keep their accents; style and language are optional, and `id` is the guest's id in the guest list. The signature is an HMAC with `GUEST_LINK_SECRET`, so nobody can change the name in a link: a missing or wrong signature shows a generic greeting.
+
+| Payload text | Opens |
+|---|---|
+| `anh\|Tuấn\|\|\|7ab8fwTK` | Default style, Vietnamese |
+| `chị\|Lan\|cute\|\|fC7Gu3Z5` | Cute style, Vietnamese |
+| `\|Minh Thư\|\|en\|Q2wErT6y` | Default style, English |
+
+Links are only made in `/admin`, which saves each guest to the guest list first. Hand-typed links (`/?title=anh&name=Tuấn&m=schoolyard`) only work when running locally.
+
+Old paths and ids keep working: the former Vietnamese paths (`/tao-link`, `/admin/dang-nhap`, `/admin/thong-tin`, `/lich.ics`), query names (`?xh=`, `?ten=`, `?mau=`) and style ids (`nhatky`, `chuyenbay`, `santruong`, `tkb`, `dethuong`) redirect or map to the current ones.
+
+Links made before signing was added now show the generic greeting; the generator offers to remake the ones it remembers. Deleting a guest does not invalidate a link already sent; changing `GUEST_LINK_SECRET` invalidates all of them.
+
+## Admin area
+| Path | What it does |
+|---|---|
+| `/admin/login` | Password login (one password from `ADMIN_PASSWORD`; 5 wrong tries in 15 minutes blocks the IP) |
+| `/admin` | Link generator, QR codes, guest list (saved on the server, with delete) |
+| `/admin/content` | Edit the graduate, date and venue, invitation, letter, photos, English version, contact button, share message |
+
+Content is saved to `config/invite.json` on Vercel Blob. Until something is saved, the defaults in `lib/invite.ts` are used. Photos are resized to 2000px and stripped of location data in the browser before upload. Sessions last 7 days and are signed with `SESSION_SECRET`.
+
+## Project structure
+```
+app/
+  page.tsx              The invitation: reads the guest, picks style and language, renders it
+  LanguageSwitcher.tsx  EN / VI button
+  TemplateSwitcher.tsx  Change style button and picker
+  og/route.tsx          Preview image with the guest's name
+  calendar.ics/         Calendar file for iPhone and Outlook
+  admin/                Login, link generator, guest list actions, content editor, upload API
+lib/
+  invite.ts             Default content and the Invite type
+  content.ts            Read, save and validate content (Vercel Blob, or a local file)
+  view.ts               buildView(): the display data every style uses, already translated
+  i18n.ts               Languages and shared strings
+  guest.ts              Guest token encoding and decoding
+  guest-link.ts         Signing and verifying guest links (server only)
+  store.ts              Guest list on Supabase, or a local file (server only)
+  calendar.ts           Google Calendar link and .ics file
+  auth.ts               Admin password and session
+  templates-meta.ts     Style list (names, descriptions, colours) and old id mapping
+templates/
+  <id>/                 One folder per style: component, CSS Module, text.ts
+  shared/               Pic, AddToCalendar and icons used by every style
+public/photos/          Default photos
+assets/                 Fonts for the preview image
+scripts/                Python scripts that draw the site icon
+supabase/schema.sql     Tables to create once in Supabase
+docs/                   Project docs
 ```
 
-## Deploying to Vercel (free)
-1. Go to https://vercel.com/new, sign in with GitHub, pick this repo, click Deploy (no configuration needed).
-2. Settings > Environment Variables: add `ADMIN_PASSWORD` (admin password, at least 16 characters) and `SESSION_SECRET` (random string of at least 32 characters, from `openssl rand -base64 32`).
-3. Storage > Create Database > Blob (Public) > Connect to the project.
-4. Create a free Supabase project, run `supabase/schema.sql`, and add `GUEST_LINK_SECRET`, `SUPABASE_URL`, `SUPABASE_SECRET_KEY` (steps in `docs/04-deploy-and-operations.md`). Then Redeploy.
-5. Open `https://<project-name>.vercel.app/admin` to log in, create links and edit the details.
-6. With a custom domain, set `NEXT_PUBLIC_SITE_URL=https://your-domain` so preview images use it.
+## Running locally
+Requires Node.js 20.9 or newer.
+```bash
+npm install
+ADMIN_PASSWORD=local-test-password-123 \
+SESSION_SECRET=$(openssl rand -base64 32) \
+npm run dev
+```
+Open http://localhost:3000 for the invitation and http://localhost:3000/admin for the admin. Without Vercel Blob, content is saved to `.data/invite.json` and photos to `public/uploads/`; without Supabase, guests go to `.data/guests.json` (all gitignored). Without `GUEST_LINK_SECRET`, links are signed with a throwaway development key.
+
+Before pushing, check types and the production build:
+```bash
+npx tsc --noEmit
+npx next build
+```
+
+## Deploying to Vercel
+1. On https://vercel.com/new, sign in with GitHub, pick this repo and deploy (no configuration needed).
+2. In Settings > Environment Variables, add `ADMIN_PASSWORD` and `SESSION_SECRET` (see below).
+3. In Storage, create a **Blob** store (Public) and connect it to the project.
+4. Create a free Supabase project, run `supabase/schema.sql` in its SQL Editor, and add the three guest-link variables below (step by step in [docs/04-deploy-and-operations.md](docs/04-deploy-and-operations.md)). Then redeploy.
+5. Open `/admin` on your site to log in, make links and edit the content.
+
+`main` is protected: changes go through a pull request, and the Vercel preview check has to pass before merging.
+
+## Environment variables
+| Name | Required | Purpose |
+|---|---|---|
+| `ADMIN_PASSWORD` | Yes | Admin password, at least 16 characters |
+| `SESSION_SECRET` | Yes | Random string of at least 32 characters (`openssl rand -base64 32`) used to sign sessions |
+| `GUEST_LINK_SECRET` | Yes | Random string of at least 32 characters, different from `SESSION_SECRET`, used to sign guest links. Changing it invalidates every link |
+| `SUPABASE_URL` | Yes | Supabase project URL, `https://<ref>.supabase.co` |
+| `SUPABASE_SECRET_KEY` | Yes | Supabase secret key (`sb_secret_...`). Server only: never give it a `NEXT_PUBLIC_` name |
+| `BLOB_READ_WRITE_TOKEN` | Set by Vercel | Added automatically when a Blob store is connected |
+| `NEXT_PUBLIC_SITE_URL` | No | Your custom domain, so preview images use it |
+
+## Contributing
+- Write code, comments, docs, commit messages and PR titles and descriptions in English.
+- Never hard-code text guests or the admin see: add it to both `vi` and `en` in `lib/i18n.ts`, `lib/admin-dict.ts` or the style's `text.ts`.
+- New style: create `templates/<id>/` with a component taking `{ view: InviteView }` and a `text.ts`, then register it in `templates/index.ts` and `lib/templates-meta.ts` (with `labelEn` and `descEn`). Use `AddToCalendar` and `Pic` from `templates/shared/`.
+- Vercel Hobby allows 100 deploys a day, and every push to a PR branch makes a preview deploy. Check locally first, batch commits, and push as rarely as possible.
