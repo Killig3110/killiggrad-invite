@@ -30,7 +30,7 @@ const text = {
       noGrants: "Thiếu quyền: chạy lại toàn bộ supabase/schema.sql (cuối file có phần cấp quyền).",
       supabaseAuth: "Supabase từ chối khoá: dán lại secret key sb_secret_..., rồi Redeploy.",
       supabaseDown: "Không gọi được Supabase: project có thể đang tạm dừng (bấm Restore trong Supabase).",
-      storeFailed: "Supabase báo lỗi khác: xem log trên Vercel.",
+      storeFailed: "Supabase báo lỗi khác, chi tiết ở dưới. Gửi dòng lỗi này cho Claude nếu chưa rõ cách sửa.",
     } as Record<string, string>,
     after: "Đổi biến trên Vercel xong phải bấm Redeploy thì mới có hiệu lực.",
     allGood: "Mọi thứ bắt buộc đã sẵn sàng.",
@@ -58,7 +58,7 @@ const text = {
       noGrants: "Missing permissions: run the whole supabase/schema.sql again (the grants are at the end).",
       supabaseAuth: "Supabase refused the key: paste the sb_secret_... key again, then Redeploy.",
       supabaseDown: "Supabase can't be reached: the project may be paused (press Restore in Supabase).",
-      storeFailed: "Supabase returned another error: check the logs on Vercel.",
+      storeFailed: "Supabase returned another error, details below. Send these lines to Claude if the fix isn't clear.",
     } as Record<string, string>,
     after: "Changes to Vercel variables only apply after a Redeploy.",
     allGood: "Everything required is ready.",
@@ -93,6 +93,7 @@ export default async function Page() {
                   </p>
                   <p className={s.what}>{t.what[c.key]}</p>
                   {c.code && <p className={s.cause}>{t.causes[c.code] ?? c.code}</p>}
+                  {c.detail && <pre className={s.detail}>{c.detail}</pre>}
                 </div>
               </li>
             ))}

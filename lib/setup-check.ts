@@ -6,9 +6,16 @@ import { linkSetupProblem } from "./guest-link";
 import { hasSupabase, rest, storeErrorCause, storeSetupProblem } from "./store";
 import { siteUrl } from "./site";
 
-export type Check = { key: string; state: "ok" | "missing" | "bad" | "optional"; code?: string };
+export type Check = { key: string; state: "ok" | "missing" | "bad" | "optional"; code?: string; detail?: string };
 
 const len = (v?: string) => (v ?? "").trim().length;
+
+/** "SUPABASE_400_42703_column guests.owner does not exist" -> "HTTP 400, 42703: column guests.owner does not exist" */
+function readable(m: string) {
+  const r = /^SUPABASE_(\d+)_([^_]*)_(.*)$/s.exec(m);
+  if (!r) return m.slice(0, 200);
+  return `HTTP ${r[1]}${r[2] ? `, ${r[2]}` : ""}${r[3] ? `: ${r[3]}` : ""}`;
+}
 
 /* Each query asks for a column added by a later version of supabase/schema.sql, so an old schema shows up too */
 const PROBES = [
@@ -32,17 +39,20 @@ export async function runSetupCheck(): Promise<{ checks: Check[]; site: string }
   checks.push({ key: "SUPABASE_URL", state: sb === "noSupabase" ? "missing" : sb === "badSupabaseUrl" ? "bad" : "ok" });
   checks.push({ key: "SUPABASE_SECRET_KEY", state: sb === "noSupabase" ? "missing" : sb === "badSupabaseKey" ? "bad" : "ok" });
   if (hasSupabase()) {
+    // Try every table so the page lists all of them at once; the detail is Supabase's own error (no secrets in it)
     let code = "";
+    const details: string[] = [];
     for (const q of PROBES) {
       try {
         await rest("GET", q);
       } catch (e) {
-        code = storeErrorCause(e);
-        console.error("setup check:", q.split("?")[0], e instanceof Error ? e.message : e);
-        break;
+        const m = e instanceof Error ? e.message : String(e);
+        code ||= storeErrorCause(e);
+        console.error("setup check:", q.split("?")[0], m);
+        details.push(`${q.split("?")[0]}: ${readable(m)}`);
       }
     }
-    checks.push({ key: "supabase", state: code ? "bad" : "ok", code: code || undefined });
+    checks.push({ key: "supabase", state: code ? "bad" : "ok", code: code || undefined, detail: details.join("\n") || undefined });
   } else checks.push({ key: "supabase", state: "missing" });
   checks.push({ key: "BLOB_READ_WRITE_TOKEN", state: hasBlob() ? "ok" : "missing" });
   checks.push({ key: "CRON_SECRET", state: len(process.env.CRON_SECRET) >= 16 ? "ok" : len(process.env.CRON_SECRET) ? "bad" : "optional" });
