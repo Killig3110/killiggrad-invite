@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import type { Invite } from "@/lib/invite";
 import Photo from "./Photo";
 import Ornament from "./Ornament";
+import FilmStrip from "./FilmStrip";
 import s from "./invite.module.css";
 
 type Props = {
@@ -47,7 +48,6 @@ export default function Invitation(p: Props) {
   const g = p.graduate;
   const [phase, setPhase] = useState<"closed" | "opening" | "open">("closed");
   const left = useCountdown(p.startIso);
-  const strip = useRef<HTMLDivElement>(null);
   const key = "opened:" + p.guestLabel;
 
   useEffect(() => {
@@ -64,13 +64,6 @@ export default function Invitation(p: Props) {
     try {
       sessionStorage.setItem(key, "1");
     } catch {}
-  }
-
-  function slide(dir: number) {
-    const el = strip.current;
-    if (!el) return;
-    const item = el.firstElementChild as HTMLElement | null;
-    el.scrollBy({ left: dir * ((item?.offsetWidth ?? 240) + 14), behavior: "smooth" });
   }
 
   const units: [string, string][] =
@@ -181,38 +174,13 @@ export default function Invitation(p: Props) {
           </div>
         </section>
 
-        {/* ---------- Bộ ảnh ---------- */}
+        {/* ---------- Cuộn phim ảnh ---------- */}
         {gallery.length > 0 && (
           <section className={s.gallery} aria-labelledby="g-h">
             <div className={s.gHead}>
               <h2 id="g-h">Những khoảnh khắc</h2>
-              <div className={s.gNav}>
-                <button type="button" onClick={() => slide(-1)} aria-label="Ảnh trước">
-                  ‹
-                </button>
-                <button type="button" onClick={() => slide(1)} aria-label="Ảnh sau">
-                  ›
-                </button>
-              </div>
             </div>
-            <div
-              className={s.strip}
-              ref={strip}
-              tabIndex={0}
-              onKeyDown={(e) => {
-                if (e.key === "ArrowRight") slide(1);
-                if (e.key === "ArrowLeft") slide(-1);
-              }}
-            >
-              {gallery.map((ph, i) => (
-                <figure key={i} className={s.shot}>
-                  <div className={s.shotImg}>
-                    <Photo src={ph.src} alt={ph.caption} label={ph.src ? undefined : "Ảnh sẽ cập nhật"} sizes="70vw" />
-                  </div>
-                  <figcaption>{ph.caption}</figcaption>
-                </figure>
-              ))}
-            </div>
+            <FilmStrip shots={gallery} />
           </section>
         )}
 
