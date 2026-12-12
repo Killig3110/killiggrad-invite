@@ -3,18 +3,21 @@
 import { useEffect, useMemo, useState } from "react";
 import { invite } from "@/lib/invite";
 import { PREFIXES, clean, encodeGuest, parseGuestLine, type Guest } from "@/lib/guest";
+import { templateOptions } from "@/lib/templates-meta";
 import s from "./generator.module.css";
 
 type Saved = Guest & { t: number };
 const KEY = "killiggrad.links";
 
 const label = (g: Guest) => [g.prefix, g.name].filter(Boolean).join(" ");
+const tplName = (id?: string) => templateOptions.find((t) => t.id === id)?.label ?? "Mặc định";
+const ROTATE = "__xoay";
 
 function loadHist(): Saved[] {
   try {
     const v = JSON.parse(localStorage.getItem(KEY) || "[]");
     // Đọc được cả lịch sử cũ dạng {p, n, t}
-    return Array.isArray(v) ? v.map((x) => ({ prefix: x.prefix ?? x.p ?? "", name: x.name ?? x.n ?? "", t: x.t ?? 0 })) : [];
+    return Array.isArray(v) ? v.map((x) => ({ prefix: x.prefix ?? x.p ?? "", name: x.name ?? x.n ?? "", template: x.template, t: x.t ?? 0 })) : [];
   } catch {
     return [];
   }
@@ -24,6 +27,8 @@ export default function Generator() {
   const [origin, setOrigin] = useState("");
   const [prefix, setPrefix] = useState("");
   const [name, setName] = useState("");
+  const [tpl, setTpl] = useState(""); // "" = mẫu mặc định
+  const [bulkTpl, setBulkTpl] = useState(ROTATE);
   const [bulkText, setBulkText] = useState("");
   const [bulk, setBulk] = useState<Guest[]>([]);
   const [hist, setHist] = useState<Saved[]>([]);
@@ -42,11 +47,11 @@ export default function Generator() {
     return () => clearTimeout(id);
   }, [toast]);
 
-  const linkFor = (g: Guest) => `${origin}/?to=${encodeGuest(g.prefix, g.name)}`;
+  const linkFor = (g: Guest) => `${origin}/?to=${encodeGuest(g.prefix, g.name, g.template)}`;
   const msgFor = (g: Guest, link = linkFor(g)) =>
     invite.shareTemplate.replaceAll("{guest}", label(g)).replaceAll("{call}", g.prefix || g.name).replaceAll("{link}", link);
 
-  const current = useMemo(() => ({ prefix: clean(prefix), name: clean(name) }), [prefix, name]);
+  const current = useMemo<Guest>(() => ({ prefix: clean(prefix), name: clean(name), template: tpl || undefined }), [prefix, name, tpl]);
   const hasCurrent = !!current.name;
 
   function saveHist(next: Saved[]) {
@@ -57,7 +62,7 @@ export default function Generator() {
     } catch {}
   }
   function remember(list: Guest[]) {
-    const rest = hist.filter((h) => !list.some((g) => g.prefix === h.prefix && g.name === h.name));
+    const rest = hist.filter((h) => !list.some((g) => g.prefix === h.prefix && g.name === h.name && g.template === h.template));
     saveHist([...list.map((g) => ({ ...g, t: Date.now() })).reverse(), ...rest]);
   }
 
@@ -80,7 +85,14 @@ export default function Generator() {
   }
 
   function makeAll() {
-    const list = bulkText.split("\n").map(parseGuestLine).filter((g) => g.name);
+    const list = bulkText
+      .split("\n")
+      .map(parseGuestLine)
+      .filter((g) => g.name)
+      .map((g, i) => ({
+        ...g,
+        template: bulkTpl === ROTATE ? templateOptions[i % templateOptions.length].id : bulkTpl || undefined,
+      }));
     setBulk(list);
     if (list.length) remember(list);
     setToast(list.length ? `Đã tạo ${list.length} link` : "Chưa có tên nào");
@@ -91,7 +103,10 @@ export default function Generator() {
       <tbody>
         {list.map((g, i) => (
           <tr key={`${label(g)}-${i}`}>
-            <td className={s.n}>{label(g)}</td>
+            <td className={s.n}>
+              {label(g)}
+              <small className={s.tpl}>{tplName(g.template)}</small>
+            </td>
             <td className={s.l}>{linkFor(g)}</td>
             <td className={s.a}>
               <button className={s.sm} type="button" onClick={() => copy(msgFor(g), "Đã sao chép kèm lời nhắn")}>
@@ -130,6 +145,17 @@ export default function Generator() {
             <label>
               Tên người nhận
               <input placeholder="Tuấn" maxLength={60} autoFocus value={name} onChange={(e) => setName(e.target.value)} />
+            </label>
+            <label className={s.full}>
+              Mẫu thiệp
+              <select value={tpl} onChange={(e) => setTpl(e.target.value)}>
+                <option value="">Mặc định</option>
+                {templateOptions.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.label}
+                  </option>
+                ))}
+              </select>
             </label>
           </form>
           <datalist id="prefixes">
@@ -172,6 +198,18 @@ export default function Generator() {
         <section className={s.section} aria-labelledby="h-many">
           <h2 id="h-many">Nhiều người một lúc</h2>
           <p className={s.hint}>Mỗi dòng một người, ví dụ "anh Tuấn", "chị Lan", "Minh Thư". Danh xưng ở đầu dòng sẽ được tách tự động.</p>
+          <label className={s.inline}>
+            Mẫu thiệp
+            <select value={bulkTpl} onChange={(e) => setBulkTpl(e.target.value)}>
+              <option value={ROTATE}>Xoay vòng các mẫu</option>
+              <option value="">Mặc định</option>
+              {templateOptions.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.label}
+                </option>
+              ))}
+            </select>
+          </label>
           <textarea placeholder={"anh Tuấn\nchị Lan\nMinh Thư"} value={bulkText} onChange={(e) => setBulkText(e.target.value)} />
           <div className={s.btns} style={{ marginTop: 10 }}>
             <button className={s.go} type="button" onClick={makeAll}>

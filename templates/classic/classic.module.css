@@ -3,7 +3,7 @@
 .root :focus-visible{outline:2px solid var(--gold);outline-offset:3px}
 
 /* Phong bì */
-.envelope{position:fixed;inset:0;z-index:10;display:grid;place-items:center;padding:24px max(20px,env(safe-area-inset-left));
+.envelope{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:24px max(20px,env(safe-area-inset-left));
   background:radial-gradient(ellipse at 50% 0%,#33436c 0,var(--navy) 65%);transition:opacity .7s ease,visibility .7s}
 .gone{opacity:0;visibility:hidden}
 .env{width:min(360px,100%);display:grid;gap:28px;justify-items:center;text-align:center;color:var(--cream)}

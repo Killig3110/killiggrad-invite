@@ -1,5 +1,5 @@
 import Image from "next/image";
-import s from "./invite.module.css";
+import s from "./classic.module.css";
 
 /** Ảnh thật nếu có, không thì khung ảnh tạm có hoạ tiết mũ tốt nghiệp. */
 export default function Photo({ src, alt, label, sizes, priority, monogram }: { src: string; alt: string; label?: string; sizes: string; priority?: boolean; monogram?: string }) {

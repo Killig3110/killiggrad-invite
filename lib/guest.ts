@@ -1,6 +1,6 @@
 /* Mã hoá / giải mã tên khách trong link: ?to=<base64url(UTF-8 "danh xưng|tên")>.
    Chạy được cả trên server lẫn trình duyệt. */
-export type Guest = { prefix: string; name: string };
+export type Guest = { prefix: string; name: string; template?: string };
 
 export const PREFIXES = ["bạn", "anh", "chị", "em", "cô", "chú", "dì", "thầy", "ông", "bà", "cả nhà", "gia đình"];
 
@@ -25,16 +25,19 @@ function fromB64Url(tok: string) {
   return new TextDecoder("utf-8", { fatal: true }).decode(Uint8Array.from(bin, (c) => c.charCodeAt(0)));
 }
 
-export function encodeGuest(prefix: string, name: string) {
-  return toB64Url(clean(prefix) + "|" + clean(name));
+/** template (tuỳ chọn) = mẫu thiệp riêng cho khách này */
+export function encodeGuest(prefix: string, name: string, template?: string) {
+  const t = clean(template).replace(/[^a-z0-9-]/g, "");
+  return toB64Url(clean(prefix) + "|" + clean(name) + (t ? "|" + t : ""));
 }
 
 export function decodeGuest(token: string): Guest | null {
   try {
     if (!/^[A-Za-z0-9_-]{1,200}$/.test(token)) return null;
     const raw = fromB64Url(token);
-    const i = raw.indexOf("|");
-    const g = i < 0 ? { prefix: "", name: clean(raw) } : { prefix: clean(raw.slice(0, i)), name: clean(raw.slice(i + 1)) };
+    const [a, b, c] = raw.split("|");
+    const g: Guest = b === undefined ? { prefix: "", name: clean(a) } : { prefix: clean(a), name: clean(b) };
+    if (c) g.template = clean(c).replace(/[^a-z0-9-]/g, "");
     return g.name || g.prefix ? g : null;
   } catch {
     return null;
@@ -44,12 +47,13 @@ export function decodeGuest(token: string): Guest | null {
 type Params = Record<string, string | string[] | undefined>;
 const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
 
-/** ?to=<mã> (chính) hoặc ?xh=anh&ten=Tuấn (gõ tay) */
+/** ?to=<mã> (chính) hoặc ?xh=anh&ten=Tuấn&mau=film (gõ tay) */
 export function guestFromParams(p: Params): Guest | null {
   const to = first(p.to);
   if (to) return decodeGuest(to);
   const ten = clean(first(p.ten));
-  return ten ? { prefix: clean(first(p.xh)), name: ten } : null;
+  const mau = clean(first(p.mau)).replace(/[^a-z0-9-]/g, "") || undefined;
+  return ten ? { prefix: clean(first(p.xh)), name: ten, template: mau } : null;
 }
 
 export const guestLabel = (g: Guest | null) => (g ? [g.prefix, g.name].filter(Boolean).join(" ") : "");

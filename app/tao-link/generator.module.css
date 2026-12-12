@@ -11,6 +11,10 @@
 .row{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr);gap:12px}
 @media(max-width:480px){.row{grid-template-columns:minmax(0,1fr)}}
 .root label{display:grid;gap:4px;font-size:14px;font-weight:600;color:var(--soft)}
+.root select{font:inherit;font-size:16px;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%;min-height:46px}
+.full{grid-column:1/-1}
+.inline{margin-bottom:10px;max-width:280px}
+.tpl{display:block;font-weight:400;font-size:12px;color:var(--soft)}
 .root input,.root textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:10px;padding:11px 12px;width:100%}
 .root textarea{min-height:150px;resize:vertical}
 .root :focus-visible{outline:2px solid var(--gold);outline-offset:2px}

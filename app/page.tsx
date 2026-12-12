@@ -1,19 +1,34 @@
 import type { Metadata } from "next";
-import { invite, capitalize, initials } from "@/lib/invite";
-import { guestFromParams, guestLabel, guestCall, encodeGuest } from "@/lib/guest";
-import Invitation from "./Invitation";
+import { Suspense } from "react";
+import { invite, capitalize } from "@/lib/invite";
+import { guestFromParams, guestLabel, guestCall, encodeGuest, clean } from "@/lib/guest";
+import { buildView } from "@/lib/view";
+import { getTemplate } from "@/templates";
+import TemplateSwitcher from "./TemplateSwitcher";
 
-type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
+type Params = Record<string, string | string[] | undefined>;
+type Props = { searchParams: Promise<Params> };
+
+/** Mẫu thiệp: ?mau= hoặc ?m= (nút đổi mẫu) > mẫu gắn trong link của khách > mẫu mặc định */
+function pickTemplate(p: Params, guestTemplate?: string) {
+  const one = (v: string | string[] | undefined) => clean(Array.isArray(v) ? v[0] : v);
+  const mau = one(p.mau) || one(p.m);
+  return getTemplate(mau || guestTemplate, invite.template);
+}
 
 export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
-  const guest = guestFromParams(await searchParams);
+  const p = await searchParams;
+  const guest = guestFromParams(p);
   const g = invite.graduate;
   const label = guestLabel(guest);
-  const title = label ? `Thiệp mời ${label} · Tốt nghiệp ${g.shortName} 🎓` : `Thiệp mời tốt nghiệp · ${g.shortName} 🎓`;
+  const tpl = pickTemplate(p, guest?.template);
+  const title = label ? `Thư mời ${label} · Tốt nghiệp ${g.shortName} 🎓` : `Thư mời tốt nghiệp · ${g.shortName} 🎓`;
   const description = label
-    ? `${capitalize(label)} ơi, ${g.shortName} mời ${guestCall(guest, invite.fallbackGuest)} đến chung vui ngày tốt nghiệp. Mở thiệp nhé!`
-    : `${g.shortName} mời bạn đến chung vui ngày tốt nghiệp. Mở thiệp nhé!`;
-  const image = guest ? `/og?to=${encodeGuest(guest.prefix, guest.name)}` : "/og";
+    ? `${capitalize(label)} ơi, ${g.shortName} mời ${guestCall(guest, invite.fallbackGuest)} đến chung vui ngày tốt nghiệp. Mở thư nhé!`
+    : `${g.shortName} mời bạn đến chung vui ngày tốt nghiệp. Mở thư nhé!`;
+  const q = new URLSearchParams({ t: tpl.id });
+  if (guest) q.set("to", encodeGuest(guest.prefix, guest.name));
+  const image = `/og?${q}`;
   return {
     title,
     description,
@@ -22,45 +37,17 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
   };
 }
 
-const TZ = "Asia/Ho_Chi_Minh";
-
 export default async function Page({ searchParams }: Props) {
-  const guest = guestFromParams(await searchParams);
-  const { graduate: g, event: e } = invite;
-  const start = new Date(e.start);
-  const end = new Date(start.getTime() + e.durationMinutes * 60000);
-  const part = (o: Intl.DateTimeFormatOptions) => start.toLocaleDateString("vi-VN", { timeZone: TZ, ...o });
-  const weekday = capitalize(part({ weekday: "long" }));
-  const dayNum = part({ day: "2-digit" });
-  const monthYear = `Tháng ${part({ month: "numeric" })} · ${part({ year: "numeric" })}`;
-  const time = start.toLocaleTimeString("vi-VN", { timeZone: TZ, hour: "2-digit", minute: "2-digit", hour12: false });
-  const gcal = (d: Date) => d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
-  const calendarUrl =
-    "https://calendar.google.com/calendar/render?" +
-    new URLSearchParams({
-      action: "TEMPLATE",
-      text: `${e.title} của ${g.shortName} 🎓`,
-      dates: `${gcal(start)}/${gcal(end)}`,
-      location: `${e.venue}, ${e.address}`,
-      details: `${g.degree} · ${g.school}`,
-    });
-  const mapUrl = e.mapUrl || "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(`${e.venue}, ${e.address}`);
-
+  const p = await searchParams;
+  const guest = guestFromParams(p);
+  const tpl = pickTemplate(p, guest?.template);
+  const view = buildView(guest);
   return (
-    <Invitation
-      guestLabel={capitalize(guestLabel(guest) || invite.fallbackGuest)}
-      message={invite.message.replaceAll("{guest}", guestCall(guest, invite.fallbackGuest))}
-      initials={initials(g.name)}
-      graduate={g}
-      date={{ weekday, day: dayNum, monthYear, time }}
-      photos={invite.photos}
-      venue={e.venue}
-      address={e.address}
-      startIso={e.start}
-      calendarUrl={calendarUrl}
-      mapUrl={mapUrl}
-      contactUrl={invite.contactUrl}
-      contactLabel={invite.contactLabel}
-    />
+    <>
+      <tpl.Component view={view} />
+      <Suspense>
+        <TemplateSwitcher current={tpl.id} />
+      </Suspense>
+    </>
   );
 }

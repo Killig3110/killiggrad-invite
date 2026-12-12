@@ -1,41 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import type { Invite } from "@/lib/invite";
+import type { InviteView } from "@/lib/view";
+import { useCountdown, useEnvelope } from "@/lib/hooks";
 import Photo from "./Photo";
 import Ornament from "./Ornament";
 import FilmStrip from "./FilmStrip";
-import s from "./invite.module.css";
-
-type Props = {
-  guestLabel: string;
-  message: string;
-  initials: string;
-  graduate: Invite["graduate"];
-  photos: Invite["photos"];
-  date: { weekday: string; day: string; monthYear: string; time: string };
-  venue: string;
-  address: string;
-  startIso: string;
-  calendarUrl: string;
-  mapUrl: string;
-  contactUrl: string;
-  contactLabel: string;
-};
-
-const pad = (n: number) => String(n).padStart(2, "0");
-
-function useCountdown(startIso: string) {
-  const [left, setLeft] = useState<number | null>(null); // null = chưa mount (tránh lệch khi hydrate)
-  useEffect(() => {
-    const target = new Date(startIso).getTime();
-    const tick = () => setLeft(Math.max(0, Math.floor((target - Date.now()) / 1000)));
-    tick();
-    const id = setInterval(tick, 1000);
-    return () => clearInterval(id);
-  }, [startIso]);
-  return left;
-}
+import s from "./classic.module.css";
 
 const Pin = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -44,37 +14,23 @@ const Pin = () => (
   </svg>
 );
 
-export default function Invitation(p: Props) {
-  const g = p.graduate;
-  const [phase, setPhase] = useState<"closed" | "opening" | "open">("closed");
-  const left = useCountdown(p.startIso);
-  const key = "opened:" + p.guestLabel;
-
-  useEffect(() => {
-    try {
-      if (sessionStorage.getItem(key) === "1") setPhase("open");
-    } catch {}
-  }, [key]);
-
-  function open() {
-    if (phase !== "closed") return;
-    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    setPhase("opening");
-    setTimeout(() => setPhase("open"), reduce ? 0 : 750);
-    try {
-      sessionStorage.setItem(key, "1");
-    } catch {}
-  }
-
-  const units: [string, string][] =
-    left === null
-      ? [["–", "ngày"], ["–", "giờ"], ["–", "phút"], ["–", "giây"]]
-      : [
-          [String(Math.floor(left / 86400)), "ngày"],
-          [pad(Math.floor((left % 86400) / 3600)), "giờ"],
-          [pad(Math.floor((left % 3600) / 60)), "phút"],
-          [pad(left % 60), "giây"],
-        ];
+export default function ClassicCard({ view }: { view: InviteView }) {
+  const g = view.graduate;
+  const { phase, open } = useEnvelope(view.guest.label);
+  const { units, done } = useCountdown(view.date.iso);
+  const p = {
+    guestLabel: view.guest.label,
+    initials: view.initials,
+    message: view.message,
+    photos: view.photos,
+    venue: view.event.venue,
+    address: view.event.address,
+    date: { weekday: view.date.weekday, day: view.date.day, monthYear: `Tháng ${Number(view.date.month)} · ${view.date.year}`, time: view.date.time },
+    calendarUrl: view.links.calendar,
+    mapUrl: view.links.map,
+    contactUrl: view.links.contact,
+    contactLabel: view.links.contactLabel,
+  };
   const v = (i: number) => ({ "--i": i }) as React.CSSProperties;
   const gallery = p.photos.gallery;
 
@@ -110,7 +66,7 @@ export default function Invitation(p: Props) {
         {/* ---------- Ảnh chính ---------- */}
         <header className={s.hero}>
           <div className={s.heroPhoto}>
-            <Photo src={p.photos.portrait} alt={`Ảnh tốt nghiệp của ${g.name}`} sizes="(max-width: 560px) 100vw, 560px" priority monogram={p.initials} label="Ảnh chân dung sẽ cập nhật" />
+            <Photo src={p.photos.portrait.src} alt={`Ảnh tốt nghiệp của ${g.name}`} sizes="(max-width: 560px) 100vw, 560px" priority monogram={p.initials} label="Ảnh chân dung sẽ cập nhật" />
           </div>
           <div className={s.heroText}>
             <p className={`${s.kicker} ${s.reveal}`} style={v(0)}>
@@ -159,7 +115,7 @@ export default function Invitation(p: Props) {
                 <span>{p.address}</span>
               </div>
             </div>
-            {left === 0 ? (
+            {done ? (
               <p className={s.countDone}>Cảm ơn vì đã đến chung vui!</p>
             ) : (
               <div className={s.count} aria-label="Đếm ngược đến ngày tốt nghiệp">
