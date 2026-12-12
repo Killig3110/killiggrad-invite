@@ -4,6 +4,7 @@
 - [ ] Set `ADMIN_PASSWORD` and enable Vercel Blob (see 04), then Redeploy.
 - [ ] Create the Supabase project and set `GUEST_LINK_SECRET`, `SUPABASE_URL`, `SUPABASE_SECRET_KEY` on Vercel (see 04).
 - [ ] Remake links sent before signing (the generator offers it).
+- [ ] After the replies PR: run `supabase/schema.sql` again in Supabase (adds the RSVP, guestbook and opens tables).
 - [ ] Send the missing details and photos (see 05), or enter them at `/admin/content`.
 - [ ] Review the mockup of the new link generator page (https://claude.ai/artifact/C6jibXJk59izBPBQGxSNmf).
 
@@ -12,7 +13,7 @@
 - Delete old photo files on Blob when they are removed from the album.
 - Preview the card inside the admin form (currently opens a new tab).
 - Per-template `/og` preview images (the `?t=` parameter exists; all templates currently share the envelope style).
-- Feature package in progress (small PRs): RSVP and guestbook with admin approval, open tracking with a visible note, Zalo/Messenger/phone buttons, private check-in photos, admin stats page, per-template preview images and a live preview in admin. Signed links and the guest list are done.
+- Feature package in progress (small PRs): RSVP and guestbook with admin approval, open tracking with a visible note, Zalo/Messenger/phone buttons, private check-in photos, admin stats page, per-template preview images and a live preview in admin. Signed links, the guest list, RSVP, guestbook and open tracking are done.
 
 ## Known limitations
 - Deleting a guest does not invalidate a link already sent; only changing `GUEST_LINK_SECRET` does (and that invalidates all of them).

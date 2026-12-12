@@ -2,7 +2,7 @@
 export const adminText = {
   vi: {
     meta: "Admin · Thiệp tốt nghiệp",
-    nav: { aria: "Khu admin", brand: "Admin thiệp", links: "Tạo link", content: "Thông tin thiệp", view: "Xem thiệp ↗", logout: "Đăng xuất" },
+    nav: { aria: "Khu admin", brand: "Admin thiệp", links: "Tạo link", content: "Thông tin thiệp", book: "Lưu bút", view: "Xem thiệp ↗", logout: "Đăng xuất" },
     login: {
       title: "Đăng nhập admin",
       intro: "Khu này chỉ dành cho chủ thiệp: tạo link mời và sửa thông tin thiệp.",
@@ -67,6 +67,20 @@ export const adminText = {
         badSupabaseKey: "SUPABASE_SECRET_KEY chưa đúng (lấy ở Supabase > Project Settings > API Keys > Secret keys).",
         storeFailed: "Không kết nối được nơi lưu danh sách khách, thử lại nhé.",
       },
+    },
+    book: {
+      title: "Lưu bút",
+      intro: "Lời nhắn khách viết trên thiệp. Bấm Duyệt thì lời nhắn mới hiện cho khách khác xem.",
+      pending: (n: number) => `Chờ duyệt (${n})`,
+      approved: (n: number) => `Đã hiện trên thiệp (${n})`,
+      none: "Chưa có lời nhắn nào.",
+      noPending: "Không có lời nhắn nào chờ duyệt.",
+      approve: "Duyệt",
+      hide: "Ẩn",
+      del: "Xoá",
+      delConfirm: (who: string) => `Xoá hẳn lời nhắn của ${who}?`,
+      failed: "Chưa lưu được, thử lại sau nhé.",
+      noStore: "Chưa kết nối Supabase nên chưa có lưu bút. Xem hướng dẫn trong docs/04-deploy-and-operations.md.",
     },
     qr: {
       scan: "Quét mã để mở thiệp",
@@ -163,7 +177,7 @@ export const adminText = {
   },
   en: {
     meta: "Admin · Graduation invite",
-    nav: { aria: "Admin area", brand: "Invite admin", links: "Make links", content: "Invite content", view: "View invite ↗", logout: "Log out" },
+    nav: { aria: "Admin area", brand: "Invite admin", links: "Make links", content: "Invite content", book: "Guestbook", view: "View invite ↗", logout: "Log out" },
     login: {
       title: "Admin login",
       intro: "This area is only for the invite's owner: make invite links and edit the invite.",
@@ -228,6 +242,20 @@ export const adminText = {
         badSupabaseKey: "SUPABASE_SECRET_KEY looks wrong (find it in Supabase > Project Settings > API Keys > Secret keys).",
         storeFailed: "Couldn't reach the guest list storage, please try again.",
       },
+    },
+    book: {
+      title: "Guestbook",
+      intro: "Messages guests write on the invite. A message only shows to other guests after you approve it.",
+      pending: (n: number) => `Waiting for approval (${n})`,
+      approved: (n: number) => `Shown on the invite (${n})`,
+      none: "No messages yet.",
+      noPending: "Nothing waiting for approval.",
+      approve: "Approve",
+      hide: "Hide",
+      del: "Delete",
+      delConfirm: (who: string) => `Delete the message from ${who} for good?`,
+      failed: "Couldn't save. Please try again.",
+      noStore: "Supabase isn't connected yet, so there is no guestbook. See docs/04-deploy-and-operations.md.",
     },
     qr: {
       scan: "Scan to open the invite",

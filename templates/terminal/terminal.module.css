@@ -10,9 +10,9 @@
 .dots i{width:12px;height:12px;border-radius:50%;background:#ff5f57}
 .dots i+i{background:#febc2e}
 .dots i+i+i{background:#28c840}
-/* the language and style pills sit over the right of this bar, so the title starts on the left and stops before them */
-.title{flex:1;text-align:left;color:var(--dim);font-size:13px;margin-right:230px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-@media(max-width:440px){.title{display:none}}
+/* the reply, language and style pills sit over the right of this bar, so the title starts on the left and stops before them */
+.title{flex:1;text-align:left;color:var(--dim);font-size:13px;margin-right:340px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:560px){.title{display:none}}
 .body{padding:18px 16px 8px}
 .head{margin:0 0 18px;font:700 clamp(30px,9vw,44px)/1.1 var(--f-mono),monospace;color:var(--green);text-shadow:0 0 18px rgba(90,247,142,.35)}
 .head small{display:block;font-size:14px;font-weight:400;color:var(--dim);text-shadow:none;margin-bottom:4px}

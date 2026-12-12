@@ -17,3 +17,44 @@ create table if not exists public.guests (
 alter table public.guests enable row level security;
 
 create index if not exists guests_created_at_idx on public.guests (created_at desc);
+
+-- RSVP: one answer per guest, updated when they change their mind.
+create table if not exists public.rsvps (
+  guest_id    text primary key references public.guests (id) on delete cascade,
+  attending   boolean not null,
+  companions  smallint not null default 0 check (companions between 0 and 10),
+  updated_at  timestamptz not null default now()
+);
+alter table public.rsvps enable row level security;
+
+-- Guestbook: messages show on the invite only after the admin approves them.
+create table if not exists public.messages (
+  id          bigint generated always as identity primary key,
+  guest_id    text not null references public.guests (id) on delete cascade,
+  prefix      text not null default '',        -- the guest's honorific and name when they wrote it
+  name        text not null,
+  body        text not null check (char_length(body) between 1 and 500),
+  approved    boolean not null default false,
+  created_at  timestamptz not null default now()
+);
+alter table public.messages enable row level security;
+create index if not exists messages_created_at_idx on public.messages (created_at desc);
+create index if not exists messages_guest_idx on public.messages (guest_id);
+
+-- Opens: when each guest first and last opened their link, and how many times.
+create table if not exists public.opens (
+  guest_id    text primary key references public.guests (id) on delete cascade,
+  first_at    timestamptz not null default now(),
+  last_at     timestamptz not null default now(),
+  count       integer not null default 1
+);
+alter table public.opens enable row level security;
+
+-- Called by the server through /rest/v1/rpc/record_open: insert or bump in one statement.
+create or replace function public.record_open(gid text) returns void
+language sql as $$
+  insert into public.opens (guest_id) values (gid)
+  on conflict (guest_id) do update set last_at = now(), count = public.opens.count + 1;
+$$;
+revoke execute on function public.record_open(text) from public, anon, authenticated;
+grant execute on function public.record_open(text) to service_role;

@@ -37,8 +37,12 @@ Default template, graduate, date and venue, invitation text (`{guest}`), letter,
 One person (honorific, name, template, invite language) or a whole list (one person per line, the honorific is detected, templates rotate or one is chosen, one language for the whole list). English links copy the English share message. Buttons to copy the link, copy the message, share, and a QR code per guest. Every guest is saved on the server and the link is signed there (see below); the "Guest list" section lists all guests from the server, newest first, with a delete button. If the browser still holds links from the old localStorage history (`killiggrad.links`), a notice offers to remake them as signed links in one click and then clears the old history. If `GUEST_LINK_SECRET` or Supabase is not set up in production, the page says which one is missing. There is a redesign mockup (not built yet): https://claude.ai/artifact/C6jibXJk59izBPBQGxSNmf.
 
 ## Guest list (Supabase)
+- Tables (all in `supabase/schema.sql`): `guests`, `rsvps`, `messages`, `opens`. The last three reference `guests` with `on delete cascade`, so deleting a guest also deletes their answer, messages and opens. Opens are recorded through the `record_open` function in one statement.
 - Table `guests` (`supabase/schema.sql`): `id` (8 characters, also inside the signed link), `prefix`, `name`, `template`, `lang`, `created_at`. Row level security is on with no policies, so the public anon key can read nothing; only the server, with `SUPABASE_SECRET_KEY`, can.
 - `lib/store.ts` calls the Supabase REST API (PostgREST) with `fetch`, no extra library. New `sb_secret_...` keys go only in the `apikey` header; legacy `service_role` JWT keys are also sent as `Authorization: Bearer`. The key never goes to the browser (no `NEXT_PUBLIC_` name, `server-only` import).
 - At most 200 guests per creation and 2,000 listed. Names are cleaned the same way as in links.
 - Locally, without Supabase, guests are saved to `.data/guests.json` (gitignored). In production without Supabase, creating links shows a setup message instead.
 - Supabase pauses free projects after 7 days without any request. If that happens, open the project in the Supabase dashboard and click Restore; nothing is lost.
+
+## Guestbook (`/admin/guestbook`)
+Lists messages waiting for approval first, then the ones shown on the invite. Approve shows a message on every signed invite, Hide takes it back, Delete removes it for good (after a confirmation).

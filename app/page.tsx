@@ -5,10 +5,13 @@ import { capitalize, type Invite } from "@/lib/invite";
 import { getInvite } from "@/lib/content";
 import { guestLabel, guestCall, guestNameEn, clean, type Guest } from "@/lib/guest";
 import { guestFromParams } from "@/lib/guest-link";
+import { canStore, getRsvp, listMessages } from "@/lib/store";
 import { buildView } from "@/lib/view";
-import { common, LANG_COOKIE, pickLang } from "@/lib/i18n";
+import { common, LANG_COOKIE, pickLang, type Lang } from "@/lib/i18n";
 import { getTemplate } from "@/templates";
 import TemplateSwitcher from "./TemplateSwitcher";
+import ReplySheet, { type ShownMessage } from "./ReplySheet";
+import r from "./reply.module.css";
 import LanguageSwitcher from "./LanguageSwitcher";
 import s from "./switcher.module.css";
 
@@ -53,16 +56,41 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
   };
 }
 
+/** RSVP and guestbook data for a signed guest link; null when replies aren't available */
+async function loadReplies(guestId: string | undefined, lang: Lang) {
+  if (!guestId || !canStore()) return null;
+  try {
+    const [rsvp, approved, mine] = await Promise.all([getRsvp(guestId), listMessages({ approvedOnly: true }), listMessages({ guestId })]);
+    const messages: ShownMessage[] = approved.slice(0, 100).map((m) => ({
+      id: m.id,
+      who: lang === "en" ? guestNameEn({ prefix: m.prefix, name: m.name }) : guestLabel({ prefix: m.prefix, name: m.name }),
+      body: m.body,
+      at: m.created_at,
+    }));
+    return { rsvp: rsvp && { attending: rsvp.attending, companions: rsvp.companions }, messages, pending: mine.filter((m) => !m.approved).length };
+  } catch {
+    return null; // storage down: the invite still shows, without the reply button
+  }
+}
+
 export default async function Page({ searchParams }: Props) {
   const [p, invite] = await Promise.all([searchParams, getInvite()]);
   const guest = guestFromParams(p);
   const lang = await pickPageLang(p, guest);
   const tpl = pickTemplate(invite, p, guest?.template);
   const view = buildView(guest, invite, lang);
+  const guestId = guest && "id" in guest ? guest.id : undefined;
+  const replies = await loadReplies(guestId, lang);
+  const token = (Array.isArray(p.to) ? p.to[0] : p.to) ?? "";
+  const owner = invite.graduate.shortName;
   return (
     <>
       <tpl.Component view={view} />
+      {replies && token && <p className={r.foot}>{common[lang].reply.openNote(owner)}</p>}
       <div className={s.tools}>
+        {replies && token && (
+          <ReplySheet token={token} lang={lang} owner={owner} rsvp={replies.rsvp} messages={replies.messages} pending={replies.pending} />
+        )}
         <Suspense>
           <LanguageSwitcher current={lang} />
           <TemplateSwitcher current={tpl.id} lang={lang} />

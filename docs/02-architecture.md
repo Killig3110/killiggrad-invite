@@ -13,6 +13,8 @@
 app/
   page.tsx              The card (/). Reads the guest from the link, picks a template and a language, renders it + the two buttons
   TemplateSwitcher.tsx  "Change style" button + picker sheet (changes ?m= in the URL)
+  ReplySheet.tsx        "Reply" button + sheet for signed guest links: RSVP, guestbook, and the once-per-tab open beacon
+  reply-actions.ts      Public server actions: sendRsvp, sendMessage, markOpened (each verifies the signed token)
   LanguageSwitcher.tsx  "EN / VI" button: saves the choice in the "lang" cookie and renders the page again
   og/route.tsx          1200x630 preview image (kraft envelope with the guest's name)
   calendar.ics/route.ts .ics calendar file (iPhone Calendar, Outlook...) built from the saved admin content
@@ -22,6 +24,8 @@ app/
     login/              Login page
     (protected)/layout.tsx  Requires login for every page inside
     (protected)/page.tsx    /admin = link generator (Generator.tsx), each guest gets a QR code (GuestQr.tsx)
+    (protected)/guestbook/  /admin/guestbook = approve, hide or delete guestbook messages (Moderation.tsx)
+    guestbook-actions.ts  Server actions for moderation (login required)
     (protected)/content/    /admin/content = form to edit content and photos (Editor.tsx)
     actions.ts          Server actions: login, logout, save
     guest-actions.ts    Server actions for the guest list: createGuests, loadGuests, removeGuest (login required)
@@ -35,7 +39,7 @@ lib/
   admin-dict.ts   Admin page strings in both languages; admin-lang.ts reads the admin's language from the cookie
   guest.ts        Encode / decode the guest payload (honorific, name, template, lang, id); safe on the client
   guest-link.ts   Server only: sign and verify guest tokens (GUEST_LINK_SECRET), guestFromParams()
-  store.ts        Server only: guest list in Supabase (REST via fetch) or .data/guests.json locally
+  store.ts        Server only: guests, RSVPs, guestbook messages and opens in Supabase (REST via fetch), or .data/*.json locally
   view.ts         buildView(guest, invite, lang) -> InviteView (display data shared by all templates, already in the chosen language)
   calendar.ts     Calendar event: Google Calendar link + .ics file contents
   hooks.ts        useCountdown, useEnvelope (client)
@@ -73,6 +77,15 @@ scripts/build-icons.py  Regenerates the site icons with Pillow (python3 scripts/
 - On a developer's machine, without `GUEST_LINK_SECRET`, a fixed throwaway key is used, and hand-typed `?title=anh&name=Tuấn&m=schoolyard` (legacy `?xh=&ten=&mau=`) still works. Production never does either.
 - Names go through `clean()`: NFC, control characters and `|` removed, at most 60 characters. React escapes them when rendering.
 - The preview image `/og` also verifies the token, so a forged link gets the generic image.
+
+## Replies (RSVP, guestbook, opens)
+- Only for signed links whose guest still exists, and only when storage is available; otherwise the invite shows as before.
+- A "Reply" pill joins the language and style pills at the top right (icon only under 400px). It opens a sheet: "I'll be there" / "Sorry, I can't make it", the number of people coming with them (0 to 10), then the guestbook.
+- RSVP: one row per guest, replaced when they change their mind.
+- Guestbook: at most 5 messages per guest, 500 characters each. New messages wait for approval in `/admin/guestbook`; only approved ones show on invites, and only to guests with a signed link. The guest sees how many of theirs are waiting.
+- Opens: the sheet component calls `markOpened` once per browser tab (sessionStorage), so link-preview bots (no JavaScript) and reloads don't count. The admin's own visits (admin cookie) are skipped. Stored as first open, last open and count.
+- Guests are told about open tracking: a small line at the bottom of the invite and in the sheet ("This card notes when you open your link, so Thanh Duy knows you've seen it.").
+- Strings live in `common[lang].reply` (`lib/i18n.ts`).
 
 ## Languages (Vietnamese and English)
 - Everything guests see is in both languages. Vietnamese is the default; the "EN / VI" button switches and the choice is remembered for a year (cookie `lang`). `?lang=en` in a link forces English for that visit.

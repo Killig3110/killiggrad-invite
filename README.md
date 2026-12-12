@@ -28,6 +28,7 @@ A personal graduation invitation site. Each guest gets their own link, and the i
 - **Save the date** picker: Google Calendar, iPhone/iPad Calendar or Outlook (an `.ics` file with a reminder the day before).
 - **Directions** to the venue on Google Maps and an optional Zalo/Messenger contact button.
 - A 1200×630 preview image with the guest's name when the link is pasted into Zalo, Messenger or Facebook.
+- A **Reply** button: say whether they're coming and with how many people, and write in the guestbook (messages show after the owner approves them). The invite notes when a guest opens their link, and says so on the page.
 
 **For the owner (`/admin`)**
 - Make a link for one guest, or for a whole list at once (one name per line; styles can rotate).
@@ -83,6 +84,7 @@ Links made before signing was added now show the generic greeting; the generator
 |---|---|
 | `/admin/login` | Password login (one password from `ADMIN_PASSWORD`; 5 wrong tries in 15 minutes blocks the IP) |
 | `/admin` | Link generator, QR codes, guest list (saved on the server, with delete) |
+| `/admin/guestbook` | Approve, hide or delete guestbook messages |
 | `/admin/content` | Edit the graduate, date and venue, invitation, letter, photos, English version, contact button, share message |
 
 Content is saved to `config/invite.json` on Vercel Blob. Until something is saved, the defaults in `lib/invite.ts` are used. Photos are resized to 2000px and stripped of location data in the browser before upload. Sessions last 7 days and are signed with `SESSION_SECRET`.
@@ -93,6 +95,7 @@ app/
   page.tsx              The invitation: reads the guest, picks style and language, renders it
   LanguageSwitcher.tsx  EN / VI button
   TemplateSwitcher.tsx  Change style button and picker
+  ReplySheet.tsx        Reply button: RSVP, guestbook, open tracking (signed links only)
   og/route.tsx          Preview image with the guest's name
   calendar.ics/         Calendar file for iPhone and Outlook
   admin/                Login, link generator, guest list actions, content editor, upload API
@@ -103,7 +106,7 @@ lib/
   i18n.ts               Languages and shared strings
   guest.ts              Guest token encoding and decoding
   guest-link.ts         Signing and verifying guest links (server only)
-  store.ts              Guest list on Supabase, or a local file (server only)
+  store.ts              Guests, RSVPs, guestbook and opens on Supabase, or local files (server only)
   calendar.ts           Google Calendar link and .ics file
   auth.ts               Admin password and session
   templates-meta.ts     Style list (names, descriptions, colours) and old id mapping
