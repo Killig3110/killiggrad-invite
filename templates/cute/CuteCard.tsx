@@ -1,7 +1,7 @@
 "use client";
 
-/* Mẫu "Dễ thương": màu kẹo pastel, chú gà con đội mũ tốt nghiệp. Khách bấm mở hộp quà để xem thiệp.
-   Trạng thái đã mở được nhớ trong phiên (useEnvelope). */
+/* "Cute" template: pastel candy colours and a chick wearing a graduation cap. The guest taps to open a gift box.
+   The opened state is remembered for the session (useEnvelope). */
 import { Baloo_2, Mali, Quicksand } from "next/font/google";
 import type { InviteView } from "@/lib/view";
 import { useCountdown, useEnvelope } from "@/lib/hooks";
@@ -13,7 +13,7 @@ const head = Baloo_2({ subsets: ["latin", "vietnamese"], weight: ["700", "800"],
 const body = Quicksand({ subsets: ["latin", "vietnamese"], weight: ["500", "700"], variable: "--f-body" });
 const hand = Mali({ subsets: ["latin", "vietnamese"], weight: ["500", "600"], variable: "--f-hand" });
 
-/** Gà con đội mũ tốt nghiệp, vẫy tay */
+/** Chick in a graduation cap, waving */
 function Chick({ className }: { className?: string }) {
   return (
     <svg className={className} viewBox="0 0 160 160" aria-hidden>
@@ -57,7 +57,7 @@ function Gift() {
 export default function CuteCard({ view }: { view: InviteView }) {
   const { graduate: g, date: d, event: e, photos, links } = view;
   const { units, done } = useCountdown(d.iso);
-  const { phase, open, reset } = useEnvelope("dethuong:" + view.guest.raw, 700);
+  const { phase, open, reset } = useEnvelope("cute:" + view.guest.raw, 700);
   const portrait: Shot = { ...photos.portrait, caption: `Ảnh tốt nghiệp của ${g.name}` };
   const shots = photos.gallery.slice(0, 6);
   const title = "Tốt nghiệp rồi nè!".split("");

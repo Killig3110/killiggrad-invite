@@ -1,15 +1,15 @@
-/* Nội dung thiệp: đọc bản đã lưu ở trang /admin (Vercel Blob), thiếu thì dùng lib/invite.ts.
-   Chỉ chạy trên server. */
+/* Invite content: reads the version saved from /admin (Vercel Blob), falling back to lib/invite.ts.
+   Server only. */
 import "server-only";
 import { cache } from "react";
 import { get, put } from "@vercel/blob";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { invite as defaults, type Invite } from "./invite";
-import { templateOptions } from "./templates-meta";
+import { normalizeTemplateId, templateOptions } from "./templates-meta";
 
 const BLOB_PATH = "config/invite.json";
-// Khi chạy trên máy (chưa có Vercel Blob) thì lưu tạm vào file này để thử trang admin.
+// When running locally (no Vercel Blob), save to this file instead so the admin pages can be tried out.
 const LOCAL_FILE = path.join(process.cwd(), ".data", "invite.json");
 
 export const hasBlob = () => !!process.env.BLOB_READ_WRITE_TOKEN;
@@ -24,12 +24,12 @@ async function readStored(): Promise<unknown> {
     }
     if (process.env.NODE_ENV !== "production") return JSON.parse(await readFile(LOCAL_FILE, "utf8"));
   } catch {
-    // Chưa lưu lần nào, hoặc Blob lỗi: dùng nội dung mặc định
+    // Never saved yet, or Blob failed: use the default content
   }
   return null;
 }
 
-/** Nội dung thiệp hiện tại. Gọi nhiều lần trong một request chỉ đọc một lần. */
+/** Current invite content. Multiple calls in one request read it only once. */
 export const getInvite = cache(async (): Promise<Invite> => normalize(await readStored()));
 
 export async function saveInvite(data: unknown): Promise<Invite> {
@@ -52,7 +52,7 @@ export async function saveInvite(data: unknown): Promise<Invite> {
   return clean;
 }
 
-/* ---------- Kiểm tra và làm sạch dữ liệu ---------- */
+/* ---------- Validation and sanitising ---------- */
 
 type Obj = Record<string, unknown>;
 const obj = (v: unknown): Obj => (v && typeof v === "object" && !Array.isArray(v) ? (v as Obj) : {});
@@ -70,7 +70,7 @@ function httpUrl(v: unknown, fallback: string) {
     return fallback;
   }
 }
-/** Ảnh chỉ được là file trong public/ hoặc ảnh đã tải lên Vercel Blob */
+/** Photos may only be files in public/ or images uploaded to Vercel Blob */
 export function isPhotoSrc(s: string) {
   if (s.startsWith("/photos/") || s.startsWith("/uploads/")) return !s.includes("..");
   try {
@@ -100,7 +100,7 @@ export function normalize(input: unknown): Invite {
   const start = str(e.start, d.event.start, 40);
   const validStart = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?\+07:00$/.test(start) && !isNaN(Date.parse(start));
   const duration = Number(e.durationMinutes);
-  const template = str(i.template, d.template, 20);
+  const template = normalizeTemplateId(str(i.template, d.template, 20)) ?? d.template;
 
   const gallery = Array.isArray(p.gallery)
     ? p.gallery

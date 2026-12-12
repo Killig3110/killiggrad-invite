@@ -1,0 +1,43 @@
+# 4. Deploy and operations
+
+## Vercel (Hobby plan, free)
+The project is connected to the GitHub repo. Every merge into `main` deploys automatically; every push to a PR branch creates a preview deploy.
+
+**Deploy budget:** Hobby allows 100 deploys per day. Type-check and build locally before pushing, batch commits, and push each PR branch as few times as possible.
+
+`main` is protected: changes go through PRs, and the Vercel check must pass.
+
+### Environment variables (Vercel > Project > Settings > Environment Variables)
+| Variable | Required | Meaning |
+|---|---|---|
+| `ADMIN_PASSWORD` | Yes (for admin) | Admin password, at least 16 characters |
+| `SESSION_SECRET` | Yes (for admin) | Login cookie signing key, random string of at least 32 characters (`openssl rand -base64 32`). Changing it logs out everywhere |
+| `BLOB_READ_WRITE_TOKEN` | Yes (to save) | Added by Vercel when a Blob store is connected to the project |
+| `NEXT_PUBLIC_SITE_URL` | No | Set when using a custom domain so preview images use it. Defaults to `VERCEL_PROJECT_PRODUCTION_URL` |
+
+Environment variable changes only take effect after a **Redeploy**.
+
+### Enable Vercel Blob (once)
+1. Vercel > project > **Storage** tab > Create Database > **Blob**.
+2. Choose **Public** access (photos need public URLs to show on the card), Create.
+3. Connect it to the project (Production environment, optionally Preview).
+4. Redeploy.
+
+## Running locally
+```bash
+npm install
+ADMIN_PASSWORD=local-test-password-123 SESSION_SECRET=$(openssl rand -base64 32) npm run dev   # http://localhost:3000/admin
+```
+Without Blob, content is saved to `.data/invite.json` and photos to `public/uploads/`. To try with the real Blob: `vercel env pull .env.local`.
+
+Before opening a PR: `npx tsc --noEmit` and `npx next build`.
+
+## UI testing with Playwright
+Thanh Duy wants the UI compared with the mockups using Playwright. Approach used so far:
+- Run the app (`next start` or `next dev`) and serve the mockup folder with a static server.
+- Capture at 390x844 (phone) and 1366x880 (desktop), compare by eye, check there is no horizontal overflow (`scrollWidth <= innerWidth`) and no console errors.
+- Admin flow tested: `/tao-link` redirects to login, a wrong password shows an error, the right one opens `/admin`, edit the name and date, change the default template, add a photo, Save, open `/` and see the new name, `/og` returns 200, the upload API returns 401 when logged out, Log out.
+
+## Notes for Claude's cloud environment
+- `drive.google.com` and `*.vercel.app` are blocked in the shell; use the cloud browser to view them.
+- Only `gh api` (REST) works for GitHub. Vercel deploy status: `gh api repos/Killig3110/killiggrad-invite/commits/<sha>/status`.

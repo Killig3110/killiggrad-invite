@@ -10,11 +10,11 @@ import TemplateSwitcher from "./TemplateSwitcher";
 type Params = Record<string, string | string[] | undefined>;
 type Props = { searchParams: Promise<Params> };
 
-/** Mẫu thiệp: ?mau= hoặc ?m= (nút đổi mẫu) > mẫu gắn trong link của khách > mẫu mặc định */
+/** Template: ?m= (template switcher) or legacy ?mau= > template stored in the guest's link > default template */
 function pickTemplate(invite: Invite, p: Params, guestTemplate?: string) {
   const one = (v: string | string[] | undefined) => clean(Array.isArray(v) ? v[0] : v);
-  const mau = one(p.mau) || one(p.m);
-  return getTemplate(mau || guestTemplate, invite.template);
+  const chosen = one(p.m) || one(p.mau);
+  return getTemplate(chosen || guestTemplate, invite.template);
 }
 
 export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {

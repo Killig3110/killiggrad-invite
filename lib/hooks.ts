@@ -1,10 +1,10 @@
 "use client";
-/* Hành vi dùng chung cho mọi mẫu thiệp: đếm ngược và phong bì. */
+/* Behaviour shared by all templates: countdown and envelope. */
 import { useEffect, useState } from "react";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
-/** Trả về null trước khi chạy trên trình duyệt (tránh lệch khi hydrate), 0 khi đã tới giờ. */
+/** Returns null until running in the browser (avoids hydration mismatch), 0 once the time has come. */
 export function useCountdown(iso: string) {
   const [left, setLeft] = useState<number | null>(null);
   useEffect(() => {
@@ -26,7 +26,7 @@ export function useCountdown(iso: string) {
   return { left, units, done: left === 0 };
 }
 
-/** Phong bì: closed → opening (đang mở nắp) → open. Nhớ trạng thái trong phiên để tải lại không phải mở lại. */
+/** Envelope: closed → opening (flap opening) → open. Remembered for the session so a reload doesn't reopen it. */
 export function useEnvelope(key: string, openMs = 750) {
   const [phase, setPhase] = useState<"closed" | "opening" | "open">("closed");
   const storageKey = "opened:" + key;

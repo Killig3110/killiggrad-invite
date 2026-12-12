@@ -1,6 +1,6 @@
 "use client";
 
-/* Mẫu "Mixtape": băng cassette thập niên 90 ghi tên khách, tracklist là thông tin buổi lễ, khung băng hình VHS. */
+/* "Mixtape" template: a 90s cassette labelled with the guest's name, the tracklist is the event details, plus a VHS frame. */
 import { useState } from "react";
 import { Be_Vietnam_Pro, Bungee, Patrick_Hand, VT323 } from "next/font/google";
 import type { InviteView } from "@/lib/view";

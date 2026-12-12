@@ -11,7 +11,7 @@ import s from "./editor.module.css";
 type Shot = Invite["photos"]["gallery"][number];
 type Store = "blob" | "local" | "none";
 
-/* ---------- Tải ảnh: thu nhỏ còn tối đa 2000px (xoá luôn thông tin EXIF/GPS) rồi gửi lên ---------- */
+/* ---------- Photo upload: shrink to at most 2000px (which also strips EXIF/GPS data), then upload ---------- */
 async function shrink(file: File): Promise<Blob> {
   let bmp: ImageBitmap;
   try {
@@ -43,7 +43,7 @@ async function sendPhoto(file: File, store: Store): Promise<string> {
   return j.url;
 }
 
-/* ---------- Ô nhập ---------- */
+/* ---------- Inputs ---------- */
 function Field({ label, hint, wide, children }: { label: string; hint?: string; wide?: boolean; children: React.ReactNode }) {
   return (
     <label className={wide ? s.wide : undefined}>
@@ -69,7 +69,7 @@ export default function Editor({ initial, store }: { initial: Invite; store: Sto
     return () => removeEventListener("beforeunload", warn);
   }, [dirty]);
 
-  // Cập nhật lồng nhau gọn: set("graduate", "name", v)
+  // Short nested update: set("graduate", "name", v)
   const setG = (k: keyof Invite["graduate"], v: string) => setD((x) => ({ ...x, graduate: { ...x.graduate, [k]: v } }));
   const setE = (k: keyof Invite["event"], v: string | number) => setD((x) => ({ ...x, event: { ...x.event, [k]: v } }));
   const setTop = (k: "message" | "letter" | "contactUrl" | "contactLabel" | "fallbackGuest" | "shareTemplate" | "template", v: string) =>
@@ -366,7 +366,7 @@ function PhotoSlot(props: { title: string; hint: string; src: string; position?:
     <div className={s.slot}>
       <b>{title}</b>
       <div className={s.full} onClick={pick} style={{ cursor: onPosition ? "crosshair" : undefined }}>
-        {/* Ảnh đầy đủ, chấm đỏ là tâm giữ lại khi cắt */}
+        {/* Full photo; the red dot is the focal point kept when cropping */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         {src ? <img src={src} alt="" /> : <span className={s.blank}>Chưa có ảnh</span>}
         {src && onPosition && <span className={s.dot} style={{ left: px, top: py }} aria-hidden />}

@@ -7,7 +7,7 @@ import s from "../generator.module.css";
 
 const items = [
   { href: "/admin", label: "Tạo link" },
-  { href: "/admin/thong-tin", label: "Thông tin thiệp" },
+  { href: "/admin/content", label: "Thông tin thiệp" },
 ];
 
 export default function AdminNav() {

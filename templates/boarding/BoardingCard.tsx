@@ -1,7 +1,7 @@
 "use client";
 
-/* Mẫu "Vé máy bay": chuyến bay tốt nghiệp từ Sinh viên tới Cử nhân. Khách là hành khách có tên trên thẻ lên tàu,
-   bảng giờ bay đếm ngược, ảnh kỷ niệm là những tấm bưu thiếp dọc hành trình. */
+/* "Boarding pass" template: a graduation flight from Student to Bachelor. The guest is a passenger named on the boarding pass,
+   a departure board counts down, and memories are postcards along the journey. */
 import { Be_Vietnam_Pro, Space_Mono } from "next/font/google";
 import type { InviteView } from "@/lib/view";
 import { useCountdown } from "@/lib/hooks";
@@ -13,7 +13,7 @@ import AddToCalendar from "../shared/AddToCalendar";
 const body = Be_Vietnam_Pro({ subsets: ["latin", "vietnamese"], weight: ["400", "600", "800"], variable: "--f-body" });
 const mono = Space_Mono({ subsets: ["latin", "vietnamese"], weight: ["400", "700"], variable: "--f-mono" });
 
-/** Mã vạch trang trí: độ dày từng vạch suy ra từ chuỗi, cùng tên luôn ra cùng mã. */
+/** Decorative barcode: bar widths are derived from the string, so the same name always gives the same code. */
 function Barcode({ seed }: { seed: string }) {
   let h = 17;
   const bars: { x: number; w: number }[] = [];

@@ -1,7 +1,7 @@
 "use client";
 
-/* Mẫu "Terminal": thiệp là một cửa sổ dòng lệnh. Mỗi lệnh in ra một phần thông tin,
-   khách được "sudo" thêm vào danh sách khách mời. Hợp với dân Công nghệ thông tin. */
+/* "Terminal" template: the card is a terminal window. Each command prints part of the details,
+   and the guest gets "sudo"-added to the guest list. Made for IT people. */
 import { JetBrains_Mono } from "next/font/google";
 import type { InviteView } from "@/lib/view";
 import { useCountdown } from "@/lib/hooks";
@@ -11,7 +11,7 @@ import AddToCalendar from "../shared/AddToCalendar";
 
 const mono = JetBrains_Mono({ subsets: ["latin", "vietnamese"], weight: ["400", "700"], variable: "--f-mono" });
 
-/** "Ảnh: Bên dòng suối" -> "ben-dong-suoi.jpg" cho giống tên file */
+/** "Ảnh: Bên dòng suối" -> "ben-dong-suoi.jpg", to look like a file name */
 const fileName = (t: string, i: number) =>
   (t
     .normalize("NFD")

@@ -1,7 +1,7 @@
 "use client";
 
-/* Nút "Đổi mẫu" nổi ở góc trên, mở bảng chọn mẫu trượt từ dưới lên.
-   Đổi mẫu = thêm ?m=<id> vào link hiện tại, tên khách giữ nguyên. */
+/* Floating "Change template" button in the top corner; opens a bottom sheet to pick a template.
+   Changing the template = adding ?m=<id> to the current link; the guest name stays the same. */
 import { useEffect, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { templateOptions } from "@/lib/templates-meta";

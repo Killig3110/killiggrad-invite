@@ -1,26 +1,26 @@
 "use client";
 
-/* Mẫu "Sân trường": mùa hoa phượng, nắng vàng, trời xanh, áo trắng. Tươi sáng, đậm chất học trò.
-   Cánh phượng rơi nhẹ ở đầu trang (tắt khi máy bật giảm chuyển động). */
+/* "Schoolyard" template: flame-tree flowers, sunshine, blue sky, white school uniforms. Bright and full of school spirit.
+   Petals fall gently at the top of the page (off when the device prefers reduced motion). */
 import { Baloo_2, Nunito, Pangolin } from "next/font/google";
 import type { CSSProperties } from "react";
 import type { InviteView } from "@/lib/view";
 import { useCountdown } from "@/lib/hooks";
 import Pic, { type Shot } from "../shared/Pic";
 import { CalendarIcon, ChatIcon, PinIcon } from "../shared/icons";
-import s from "./santruong.module.css";
+import s from "./schoolyard.module.css";
 import AddToCalendar from "../shared/AddToCalendar";
 
 const head = Baloo_2({ subsets: ["latin", "vietnamese"], weight: ["600", "800"], variable: "--f-head" });
 const body = Nunito({ subsets: ["latin", "vietnamese"], weight: ["400", "700"], variable: "--f-body" });
 const hand = Pangolin({ subsets: ["latin", "vietnamese"], weight: "400", variable: "--f-hand" });
 
-// Vị trí, độ trễ, kích thước của từng cánh phượng (cố định để server và trình duyệt giống nhau)
+// Position, delay and size of each petal (fixed so the server and the browser render the same)
 const PETALS = [
   [6, 0, 1], [18, 3.2, 0.8], [31, 1.4, 1.1], [44, 4.6, 0.9], [57, 2.2, 1], [69, 5.4, 0.85], [81, 0.8, 1.15], [92, 3.8, 0.9],
 ];
 
-/** Một chùm hoa phượng vẽ bằng SVG */
+/** A cluster of flame-tree flowers drawn in SVG */
 function Flower({ className }: { className?: string }) {
   return (
     <svg className={className} viewBox="0 0 100 100" aria-hidden>
@@ -32,7 +32,7 @@ function Flower({ className }: { className?: string }) {
   );
 }
 
-export default function SanTruongCard({ view }: { view: InviteView }) {
+export default function SchoolyardCard({ view }: { view: InviteView }) {
   const { graduate: g, date: d, event: e, photos, links } = view;
   const { units, done } = useCountdown(d.iso);
   const portrait: Shot = { ...photos.portrait, caption: `Ảnh tốt nghiệp của ${g.name}` };

@@ -1,7 +1,7 @@
 import { requireAdmin } from "@/lib/auth";
 import AdminNav from "./AdminNav";
 
-// Mọi trang trong nhóm này cần đăng nhập
+// Every page in this group requires login
 export default async function Layout({ children }: { children: React.ReactNode }) {
   await requireAdmin();
   return (
