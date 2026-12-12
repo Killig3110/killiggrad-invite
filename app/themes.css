@@ -1,23 +1,24 @@
-/* Admin themes, one per invite template (lib/admin-theme.ts picks it). Each one only swaps the design tokens of
-   generator.module.css (.root) plus a heading font and a light background motif, so every admin page follows.
-   No data-admin-theme = the neutral default look. --gold and --navy are re-declared because they derive from others. */
+/* Themes, one per invite template, shared by the admin (lib/admin-theme.ts picks it) and the public home page
+   (app/Landing.tsx, the visitor picks it). Each one only swaps design tokens (--bg, --panel, --ink, --accent…) plus a
+   heading font and a light background motif. Apply with data-theme-root + data-admin-theme="<template>" on the
+   page root; no data-admin-theme = the neutral default look. --gold and --navy are re-declared because they derive from others. */
 
-[data-admin-root][data-admin-theme] { --gold: var(--accent); background-attachment: fixed }
-[data-admin-root][data-admin-theme] h1,
-[data-admin-root][data-admin-theme] h2 { font-family: var(--theme-head, var(--font-sans)), system-ui, sans-serif }
+[data-theme-root][data-admin-theme] { --gold: var(--accent); background-attachment: fixed }
+[data-theme-root][data-admin-theme] h1,
+[data-theme-root][data-admin-theme] h2 { font-family: var(--theme-head, var(--font-sans)), system-ui, sans-serif }
 
 /* Film roll: kraft paper, warm ink, rust red, serif */
-[data-admin-root][data-admin-theme="film"] {
+[data-theme-root][data-admin-theme="film"] {
   color-scheme: light;
   --bg: #efe5d3; --panel: #fbf6ec; --ink: #2a211b; --soft: #6b5a4a; --line: #dccbb0; --field: #fffaf1; --tint: #f3e8d6;
   --accent: #a8402c; --accent-soft: #f6e1d9; --on-accent: #fff; --navy: #2a211b; --on-navy: #fbf6ec; --stage: #2b221c;
   --theme-head: var(--th-film);
   background-image: repeating-linear-gradient(90deg, rgba(120, 90, 50, .035) 0 2px, transparent 2px 9px);
 }
-[data-admin-root][data-admin-theme="film"] h1 { font-weight: 600; letter-spacing: -.01em }
+[data-theme-root][data-admin-theme="film"] h1 { font-weight: 600; letter-spacing: -.01em }
 
 /* Diary: grid paper, ink blue, highlighter yellow, handwriting */
-[data-admin-root][data-admin-theme="diary"] {
+[data-theme-root][data-admin-theme="diary"] {
   color-scheme: light;
   --bg: #eef2f9; --panel: #fffefa; --ink: #22263a; --soft: #5d6378; --line: #d6deec; --field: #fff; --tint: #f4f6fb;
   --accent: #2f5bd3; --accent-soft: #e5ecfc; --on-accent: #fff; --navy: #22263a; --on-navy: #fff; --stage: #dfe6f3;
@@ -25,11 +26,11 @@
   background-image: linear-gradient(rgba(47, 91, 211, .07) 1px, transparent 1px), linear-gradient(90deg, rgba(47, 91, 211, .07) 1px, transparent 1px);
   background-size: 22px 22px;
 }
-[data-admin-root][data-admin-theme="diary"] h1 { font-size: clamp(30px, 5vw, 38px); font-weight: 400 }
-[data-admin-root][data-admin-theme="diary"] h2 { font-size: 20px; font-weight: 400 }
+[data-theme-root][data-admin-theme="diary"] h1 { font-size: clamp(30px, 5vw, 38px); font-weight: 400 }
+[data-theme-root][data-admin-theme="diary"] h2 { font-size: 20px; font-weight: 400 }
 
 /* Mixtape: cream label, brown, orange and mustard stripes */
-[data-admin-root][data-admin-theme="mixtape"] {
+[data-theme-root][data-admin-theme="mixtape"] {
   color-scheme: light;
   --bg: #f3e6c8; --panel: #fff8e8; --ink: #3b2a20; --soft: #75604f; --line: #e2cfa6; --field: #fffdf6; --tint: #f8edd6;
   --accent: #e8692c; --accent-soft: #fde4d4; --on-accent: #fff; --navy: #1f6f6b; --on-navy: #fff; --stage: #1f6f6b;
@@ -37,11 +38,11 @@
   background-image: linear-gradient(180deg, #e8692c 0 6px, #e8b13a 6px 12px, #1f6f6b 12px 18px, transparent 18px);
   background-repeat: no-repeat;
 }
-[data-admin-root][data-admin-theme="mixtape"] h1,
-[data-admin-root][data-admin-theme="mixtape"] h2 { font-weight: 400; letter-spacing: .01em }
+[data-theme-root][data-admin-theme="mixtape"] h1,
+[data-theme-root][data-admin-theme="mixtape"] h2 { font-weight: 400; letter-spacing: .01em }
 
 /* Terminal: dark console, green prompt, monospace everywhere */
-[data-admin-root][data-admin-theme="terminal"] {
+[data-theme-root][data-admin-theme="terminal"] {
   color-scheme: dark;
   --bg: #0b0f14; --panel: #11161d; --ink: #d6dde6; --soft: #7d8a99; --line: #232b36; --field: #0d1218; --tint: #161d26;
   --accent: #5af78e; --accent-soft: #12281b; --on-accent: #0b0f14; --navy: #d6dde6; --on-navy: #0b0f14; --stage: #05080b;
@@ -50,20 +51,20 @@
   font-family: var(--th-mono), ui-monospace, Menlo, monospace;
   background-image: radial-gradient(1200px 600px at 50% -10%, #1a2633, transparent 70%);
 }
-[data-admin-root][data-admin-theme="terminal"] h1::before { content: "~$ "; color: var(--accent) }
+[data-theme-root][data-admin-theme="terminal"] h1::before { content: "~$ "; color: var(--accent) }
 
 /* Boarding pass: sky blue, navy, white paper, mono labels */
-[data-admin-root][data-admin-theme="boarding"] {
+[data-theme-root][data-admin-theme="boarding"] {
   color-scheme: light;
   --bg: #e4f1fa; --panel: #fffdf8; --ink: #14284b; --soft: #5d6b80; --line: #d9e1ec; --field: #fff; --tint: #eef5fb;
   --accent: #2563c9; --accent-soft: #e1ebfa; --on-accent: #fff; --navy: #14284b; --on-navy: #fff; --stage: #9fcdeb;
   --theme-head: var(--th-boarding);
   background-image: radial-gradient(90px 30px at 85% 8%, #fff 60%, transparent 62%), radial-gradient(70px 26px at 12% 40%, #fff 60%, transparent 62%), linear-gradient(#cfe6f5, #eef6fb 60%);
 }
-[data-admin-root][data-admin-theme="boarding"] h1 { text-transform: uppercase; letter-spacing: .02em }
+[data-theme-root][data-admin-theme="boarding"] h1 { text-transform: uppercase; letter-spacing: .02em }
 
 /* Schoolyard: summer sky, flame-tree red, sunshine yellow, rounded */
-[data-admin-root][data-admin-theme="schoolyard"] {
+[data-theme-root][data-admin-theme="schoolyard"] {
   color-scheme: light;
   --bg: #eaf7ff; --panel: #fff; --ink: #1d3557; --soft: #5b6b82; --line: #cfe7f7; --field: #fff; --tint: #f2faff;
   --accent: #ef4a2b; --accent-soft: #fde6e1; --on-accent: #fff; --navy: #1d3557; --on-navy: #fff; --stage: #5fc3ff;
@@ -71,10 +72,10 @@
   background-image: radial-gradient(circle at 100% 0, #ffc531 0 60px, rgba(255, 197, 49, .25) 60px 90px, transparent 90px);
   background-repeat: no-repeat;
 }
-[data-admin-root][data-admin-theme="schoolyard"] h1 { font-weight: 800 }
+[data-theme-root][data-admin-theme="schoolyard"] h1 { font-weight: 800 }
 
 /* Timetable: lavender dots, pastel blocks, red-ink accent */
-[data-admin-root][data-admin-theme="timetable"] {
+[data-theme-root][data-admin-theme="timetable"] {
   color-scheme: light;
   --bg: #f6f3ff; --panel: #fff; --ink: #2b2d42; --soft: #6b6f85; --line: #e3ddff; --field: #fff; --tint: #f6f3ff;
   --accent: #3a6ff7; --accent-soft: #e6ecfe; --on-accent: #fff; --navy: #2b2d42; --on-navy: #fff; --stage: #ddd5ff;
@@ -85,7 +86,7 @@
 }
 
 /* Cute: candy pink, mint and butter, round font */
-[data-admin-root][data-admin-theme="cute"] {
+[data-theme-root][data-admin-theme="cute"] {
   color-scheme: light;
   --bg: #fff5f8; --panel: #fff; --ink: #4a3b52; --soft: #8a7a92; --line: #f6dbe5; --field: #fff; --tint: #fff0f5;
   --accent: #ff6f91; --accent-soft: #ffe4ec; --on-accent: #fff; --navy: #4a3b52; --on-navy: #fff; --stage: #ffd6e3;
@@ -93,34 +94,34 @@
   background-image: radial-gradient(circle at 10% 20%, #ffd6e3 0 6px, transparent 7px), radial-gradient(circle at 80% 10%, #d4f5e6 0 8px, transparent 9px), radial-gradient(circle at 70% 70%, #fff0b3 0 6px, transparent 7px), radial-gradient(circle at 25% 80%, #e3d6ff 0 7px, transparent 8px);
   background-size: 180px 180px;
 }
-[data-admin-root][data-admin-theme="cute"] h1 { font-weight: 800 }
+[data-theme-root][data-admin-theme="cute"] h1 { font-weight: 800 }
 
 /* Movie trailer: black, gold, condensed titles */
-[data-admin-root][data-admin-theme="trailer"] {
+[data-theme-root][data-admin-theme="trailer"] {
   color-scheme: dark;
   --bg: #050505; --panel: #111; --ink: #f3efe6; --soft: #a39e94; --line: #2c2617; --field: #0b0b0b; --tint: #17140d;
   --accent: #e9c46a; --accent-soft: #2a2312; --on-accent: #050505; --navy: #f3efe6; --on-navy: #050505; --stage: #000;
   --theme-head: var(--th-trailer);
 }
-[data-admin-root][data-admin-theme="trailer"] h1 { font-weight: 400; text-transform: uppercase; letter-spacing: .03em; font-size: clamp(30px, 5vw, 40px) }
-[data-admin-root][data-admin-theme="trailer"] h2 { font-weight: 400; text-transform: uppercase; letter-spacing: .04em }
+[data-theme-root][data-admin-theme="trailer"] h1 { font-weight: 400; text-transform: uppercase; letter-spacing: .03em; font-size: clamp(30px, 5vw, 40px) }
+[data-theme-root][data-admin-theme="trailer"] h2 { font-weight: 400; text-transform: uppercase; letter-spacing: .04em }
 
 /* Viewfinder: camera black, REC red, focus green */
-[data-admin-root][data-admin-theme="viewfinder"] {
+[data-theme-root][data-admin-theme="viewfinder"] {
   color-scheme: dark;
   --bg: #000; --panel: #121212; --ink: #ececec; --soft: #8d8d8d; --line: #2a2a2a; --field: #0a0a0a; --tint: #191919;
   --accent: #ff3b30; --accent-soft: #2b1110; --on-accent: #fff; --navy: #ececec; --on-navy: #000; --stage: #000;
   --ok: #b6ff3b;
   --theme-head: var(--th-viewfinder);
 }
-[data-admin-root][data-admin-theme="viewfinder"] h1::before { content: "● "; color: var(--accent); font-size: .6em; vertical-align: .25em }
+[data-theme-root][data-admin-theme="viewfinder"] h1::before { content: "● "; color: var(--accent); font-size: .6em; vertical-align: .25em }
 
 /* Neon night: deep purple night, hot pink and cyan glow */
-[data-admin-root][data-admin-theme="neon"] {
+[data-theme-root][data-admin-theme="neon"] {
   color-scheme: dark;
   --bg: #07040f; --panel: #120c22; --ink: #f5f1ff; --soft: #b3a8d1; --line: #2a1f45; --field: #0c0818; --tint: #1a1230;
   --accent: #ff4fb8; --accent-soft: #2e0f26; --on-accent: #fff; --navy: #f5f1ff; --on-navy: #07040f; --stage: #07040f;
   --theme-head: var(--th-neon);
   background-image: radial-gradient(700px 400px at 90% -10%, rgba(255, 79, 184, .16), transparent 70%), radial-gradient(600px 400px at 0% 110%, rgba(56, 242, 255, .1), transparent 70%);
 }
-[data-admin-root][data-admin-theme="neon"] h1 { text-shadow: 0 0 12px rgba(255, 79, 184, .55) }
+[data-theme-root][data-admin-theme="neon"] h1 { text-shadow: 0 0 12px rgba(255, 79, 184, .55) }

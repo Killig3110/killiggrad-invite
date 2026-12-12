@@ -5,6 +5,7 @@ import "server-only";
 import { cookies } from "next/headers";
 import { getSession } from "./auth";
 import { getInvite } from "./content";
+import { cleanSiteTheme, SITE_THEME_COOKIE } from "./site-theme";
 import { normalizeTemplateId, templateOptions } from "./templates-meta";
 
 export const THEME_COOKIE = "kg_admin_theme";
@@ -19,7 +20,7 @@ export async function adminTheme(): Promise<{ pref: ThemePref; theme: string }> 
   if (pref === "default") return { pref, theme: "" };
   if (pref !== "auto") return { pref, theme: pref };
   const session = await getSession();
-  if (!session) return { pref, theme: "" }; // login page: neutral
+  if (!session) return { pref, theme: cleanSiteTheme((await cookies()).get(SITE_THEME_COOKIE)?.value) }; // login page: the home page's look
   try {
     const id = normalizeTemplateId((await getInvite(session.owner)).template) ?? "";
     return { pref, theme: IDS.has(id) ? id : "" };
