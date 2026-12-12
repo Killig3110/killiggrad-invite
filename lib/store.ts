@@ -24,6 +24,7 @@ const ownerQ = (owner: string) => {
 
 /** Strip what people often paste along with the value: spaces, quotes, a trailing slash or /rest/v1, upper case. */
 const tidy = (v: string | undefined) => (v ?? "").trim().replace(/^["'`]+|["'`]+$/g, "").trim();
+export const supabaseUrl = () => url();
 const url = () => {
   const v = tidy(process.env.SUPABASE_URL);
   // Also accept the dashboard address or the bare project id
@@ -50,7 +51,7 @@ export function storeSetupProblem(): "noSupabase" | "badSupabaseUrl" | "badSupab
 
 /* ---------- Supabase REST ---------- */
 
-function headers(extra: Record<string, string> = {}) {
+export function headers(extra: Record<string, string> = {}) {
   const k = secretKey();
   // New-style keys (sb_secret_...) go in apikey only; legacy service_role JWT keys also go in Authorization.
   const h: Record<string, string> = { apikey: k, "Content-Type": "application/json", ...extra };

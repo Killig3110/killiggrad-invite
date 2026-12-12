@@ -7,12 +7,15 @@
      RSVP), and a pulsing ring around it;
    - wishes rising over the card like comments on a live stream (also for the owner looking at their own invite);
    - a note when the owner wrote to the guest, and an unread dot on the chat button.
-   New wishes and unread messages are checked every 20 seconds while the page is visible (ping in reply-actions.ts).
+   New wishes and unread messages arrive at once through the live channels (lib/live-client.tsx); without them they
+   are checked every 20 seconds while the page is visible (ping in reply-actions.ts).
    token = "" for the owner viewing their own invite without a guest link: then only the wishes show. */
 import { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { common, type Lang } from "@/lib/i18n";
 import type { DayPlan } from "@/lib/day";
 import { themeVars, type GuestTheme } from "@/lib/guest-theme";
+import { LiveProvider, SAFETY_POLL_MS, useLive } from "@/lib/live-client";
+import type { LiveConfig } from "@/lib/live-types";
 import { markOpened, ping } from "./reply-actions";
 import ReplySheet, { type ContactLink, type Replies, type ReplyTab, type Rsvp, type ShownMessage } from "./ReplySheet";
 import DayHub from "./DayHub";
@@ -37,6 +40,8 @@ type Props = {
   day: { plan: DayPlan; preview: boolean; photos: number | null } | null;
   /** Wishes to float on the card (newest first); null = don't show them */
   wishes: ShownMessage[] | null;
+  /** Live update channels (lib/live.ts); null = poll only */
+  live: LiveConfig;
 };
 
 const PING_MS = 20000;
@@ -90,6 +95,14 @@ const store = {
 };
 
 export default function GuestLayer(p: Props) {
+  return (
+    <LiveProvider config={p.live}>
+      <Layer {...p} />
+    </LiveProvider>
+  );
+}
+
+function Layer(p: Props) {
   const { token, site, lang, owner, replies, contacts, day } = p;
   const t = common[lang].reply;
   const td = common[lang].day;
@@ -182,30 +195,43 @@ export default function GuestLayer(p: Props) {
   };
 
   // New wishes and unread messages
+  const alive = useRef(true);
+  const enabled = p.wishes !== null || guest;
+  const tick = useCallback(async () => {
+    if (document.hidden) return;
+    const r = await ping(site, token, lang, lastWish.current).catch(() => null);
+    if (!alive.current || !r?.ok) return;
+    if (r.wishes.length) {
+      lastWish.current = Math.max(lastWish.current, ...r.wishes.map((w) => w.id));
+      setWishes((old) => [...r.wishes.filter((w) => !old.some((o) => o.id === w.id)), ...old]);
+      setFresh((f) => [...f, ...r.wishes]);
+    }
+    if (r.unread > lastUnread.current) setToast(t.toastChat(owner));
+    lastUnread.current = r.unread;
+    setUnread(r.unread);
+  }, [site, token, lang, owner, t]);
+  const liveWish = useLive("wish", tick);
+  const liveChat = useLive("guest", tick);
+  const connected = liveWish && (!guest || liveChat);
+
   useEffect(() => {
-    if (p.wishes === null && !guest) return;
-    let stop = false;
-    const tick = async () => {
-      if (document.hidden) return;
-      const r = await ping(site, token, lang, lastWish.current).catch(() => null);
-      if (stop || !r?.ok) return;
-      if (r.wishes.length) {
-        lastWish.current = Math.max(lastWish.current, ...r.wishes.map((w) => w.id));
-        setWishes((old) => [...r.wishes.filter((w) => !old.some((o) => o.id === w.id)), ...old]);
-        setFresh((f) => [...f, ...r.wishes]);
-      }
-      if (r.unread > lastUnread.current) setToast(t.toastChat(owner));
-      lastUnread.current = r.unread;
-      setUnread(r.unread);
-    };
-    const first = setTimeout(tick, 1500);
-    const timer = setInterval(tick, PING_MS);
+    alive.current = true;
     return () => {
-      stop = true;
-      clearTimeout(first);
-      clearInterval(timer);
+      alive.current = false;
     };
-  }, [site, token, lang, guest, p.wishes, owner, t]);
+  }, []);
+
+  useEffect(() => {
+    if (!enabled) return;
+    const first = setTimeout(tick, 1500);
+    return () => clearTimeout(first);
+  }, [enabled, tick]);
+
+  useEffect(() => {
+    if (!enabled) return;
+    const timer = setInterval(tick, connected ? SAFETY_POLL_MS : PING_MS);
+    return () => clearInterval(timer);
+  }, [enabled, tick, connected]);
 
   useEffect(() => {
     if (!toast) return;

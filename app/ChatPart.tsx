@@ -1,8 +1,9 @@
 "use client";
 
 /* Private chat between a guest and the invite's owner, inside the Reply sheet and the ceremony-day sheet.
-   Checks for new messages every few seconds while it is on screen. */
-import { useEffect, useRef, useState, useTransition } from "react";
+   New messages show at once through the live channel (lib/live-client.tsx); without it, checks every few seconds. */
+import { useCallback, useEffect, useRef, useState, useTransition } from "react";
+import { SAFETY_POLL_MS, useLive } from "@/lib/live-client";
 import { common, locale, type Lang } from "@/lib/i18n";
 import { loadChat, sendChat, type ChatError, type ChatLine } from "./day-actions";
 import s from "./reply.module.css";
@@ -30,20 +31,34 @@ export default function ChatPart({ token, site, lang, owner }: { token: string; 
     });
   }
 
-  useEffect(() => {
-    let stop = false;
-    const tick = async () => {
-      if (document.hidden) return;
-      const r = await loadChat(token, site, last.current).catch(() => null);
-      if (!stop && r?.ok) add(r.lines);
-    };
-    tick();
-    const id = setInterval(tick, POLL_MS);
-    return () => {
-      stop = true;
-      clearInterval(id);
-    };
+  const alive = useRef(true);
+  const tick = useCallback(async () => {
+    if (document.hidden) return;
+    const r = await loadChat(token, site, last.current).catch(() => null);
+    if (alive.current && r?.ok) add(r.lines);
   }, [token, site]);
+  const live = useLive("guest", tick);
+
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    tick();
+  }, [tick]);
+
+  useEffect(() => {
+    const id = setInterval(tick, live ? SAFETY_POLL_MS : POLL_MS);
+    const onShow = () => !document.hidden && tick();
+    document.addEventListener("visibilitychange", onShow);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener("visibilitychange", onShow);
+    };
+  }, [tick, live]);
 
   useEffect(() => {
     box.current?.scrollTo({ top: box.current.scrollHeight });

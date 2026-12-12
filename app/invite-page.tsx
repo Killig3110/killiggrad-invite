@@ -18,6 +18,7 @@ import { gapsFor } from "@/lib/requirements";
 import { normalizeTemplateId } from "@/lib/templates-meta";
 import { guestTheme } from "@/lib/guest-theme";
 import { toShown, type ShownMessage } from "@/lib/wishes";
+import { liveConfig } from "@/lib/live";
 import type { Replies } from "./ReplySheet";
 import GuestLayer from "./GuestLayer";
 import Landing from "./Landing";
@@ -134,6 +135,8 @@ export async function InvitePage({ owner, p }: { owner: string; p: Params }) {
     loadDay(owner, guestId, invite.event.start),
     guestId ? null : ownerWishes(owner, lang),
   ]);
+  // Live channels only for those who can already read this data: a signed guest link, or the owner
+  const live = replies || day || mineWishes ? await liveConfig(owner, ["wish", "day", "guest"], guestId).catch(() => null) : null;
   const contacts = guestId ? contactLinks(invite.contacts) : [];
   const host = invite.graduate.shortName;
   const wishes = replies ? replies.messages : mineWishes;
@@ -154,6 +157,7 @@ export async function InvitePage({ owner, p }: { owner: string; p: Params }) {
         chat={!!token && canStore()}
         day={token && day ? { plan: invite.day, preview: day.preview, photos: day.photos } : null}
         wishes={wishes}
+        live={live}
       />
     </>
   );

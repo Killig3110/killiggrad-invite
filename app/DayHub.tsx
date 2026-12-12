@@ -7,7 +7,8 @@
    - Photo wall: shared photos the owner approved
    - Chat: private messages with the owner
    The owner, logged in, sees it any time with a "preview" note, to try it before the day. */
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useCallback, useEffect, useRef, useState, useTransition } from "react";
+import { SAFETY_POLL_MS, useLive } from "@/lib/live-client";
 import { common, type Lang } from "@/lib/i18n";
 import type { CheckinError } from "@/lib/checkin";
 import { LEFT, WAY, type DayPlan, type Spot } from "@/lib/day";
@@ -49,23 +50,33 @@ export default function DayHub({ token, site, lang, owner, plan, preview, photos
   const [tab, setTab] = useState<Tab>(photos !== null ? "checkin" : "spots");
   const [live, setLive] = useState<DayLive | null>(null);
 
+  // Photo wall and "who is where": at once through the live channel, otherwise every 20 seconds
+  const alive = useRef(true);
+  const tick = useCallback(async () => {
+    if (document.hidden) return;
+    const r = await loadDay(token, site).catch(() => null);
+    if (alive.current && r?.ok) setLive(r.live);
+  }, [token, site]);
+  const connected = useLive("day", tick);
+
   useEffect(() => {
-    let stop = false;
-    const tick = async () => {
-      if (document.hidden) return;
-      const r = await loadDay(token, site).catch(() => null);
-      if (!stop && r?.ok) setLive(r.live);
-    };
+    alive.current = true;
     tick();
-    const id = setInterval(tick, POLL_MS);
+    return () => {
+      alive.current = false;
+    };
+  }, [tick]);
+
+  useEffect(() => {
+    const id = setInterval(tick, connected ? SAFETY_POLL_MS : POLL_MS);
+    return () => clearInterval(id);
+  }, [tick, connected]);
+
+  useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     document.addEventListener("keydown", onKey);
-    return () => {
-      stop = true;
-      clearInterval(id);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [token, site, onClose]);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [onClose]);
 
   const tabs: { id: Tab; label: string }[] = [
     ...(photos !== null ? [{ id: "checkin" as const, label: t.checkinTitle }] : []),
