@@ -60,7 +60,7 @@ export default function CuteCard({ view }: { view: InviteView }) {
   const { phase, open, reset } = useEnvelope("dethuong:" + view.guest.raw, 700);
   const portrait: Shot = { ...photos.portrait, caption: `Ảnh tốt nghiệp của ${g.name}` };
   const shots = photos.gallery.slice(0, 6);
-  const title = "Tốt nghiệp rồi nè!".split("");
+  const title = "Tốt nghiệp rồi nè!".split(" ");
 
   if (phase !== "open")
     return (
@@ -89,9 +89,11 @@ export default function CuteCard({ view }: { view: InviteView }) {
           </div>
           <Chick className={s.chick} />
           <h1 className={s.title} aria-label="Tốt nghiệp rồi nè!">
-            {title.map((ch, i) => (
-              <span key={i} aria-hidden>
-                {ch}
+            {title.map((word, w) => (
+              <span key={w} className={s.word} aria-hidden>
+                {word.split("").map((ch, i) => (
+                  <span key={i}>{ch}</span>
+                ))}
               </span>
             ))}
           </h1>

@@ -117,11 +117,13 @@ export default function TkbCard({ view }: { view: InviteView }) {
             </tbody>
           </table>
           <p className={s.result}>
-            Xếp loại: <b>Đủ điều kiện tốt nghiệp</b>
+            <span>
+              Xếp loại: <b>Đủ điều kiện tốt nghiệp</b>
+            </span>
+            <span className={s.seal} aria-hidden>
+              Đã duyệt
+            </span>
           </p>
-          <span className={s.seal} aria-hidden>
-            Đã duyệt
-          </span>
         </section>
 
         {shots.length > 0 && (
