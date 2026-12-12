@@ -1,11 +1,13 @@
-/* Photo upload. On Vercel: the browser uploads straight to Vercel Blob; this route only issues the upload token (admin login required).
+/* Photo upload. On Vercel: the browser uploads straight to Vercel Blob; this route only issues the upload token (admin login required,
+   path inside the owner's own folder: lib/owner.ts uploadPrefix).
    Locally without Blob: receives the file and saves it to public/uploads/ for testing. */
 import { handleUpload, type HandleUploadBody } from "@vercel/blob/client";
 import { randomBytes } from "node:crypto";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { NextResponse } from "next/server";
-import { isAdmin } from "@/lib/auth";
+import { getSession, isAdmin } from "@/lib/auth";
+import { uploadPrefix } from "@/lib/owner";
 import { hasBlob } from "@/lib/content";
 
 const TYPES = ["image/jpeg", "image/png", "image/webp"];
@@ -24,7 +26,9 @@ export async function POST(req: Request): Promise<NextResponse> {
       body,
       request: req,
       onBeforeGenerateToken: async (pathname) => {
-        if (!pathname.startsWith("photos/")) throw new Error("Invalid path");
+        // Each friend uploads into their own folder only (deleting the account removes that folder)
+        const session = await getSession();
+        if (!session || !pathname.startsWith(uploadPrefix(session.owner)) || pathname.includes("..")) throw new Error("Invalid path");
         return { allowedContentTypes: TYPES, maximumSizeInBytes: MAX, addRandomSuffix: true };
       },
     });

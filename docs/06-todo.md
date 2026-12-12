@@ -10,6 +10,7 @@
 - [ ] After the friend accounts PR: run `supabase/schema.sql` again in Supabase (adds the `accounts` table and an `owner` column to every table; existing rows become yours). Then create accounts at `/admin/users`.
 - [ ] After the ceremony day PR: run `supabase/schema.sql` again (adds caption/share columns to `checkins` and the `presence` and `chats` tables). Then add meeting spots and a map at `/admin/day`.
 - [ ] After the guest UI PR: no schema change. Wishes written earlier that were never approved stay hidden; show them at `/admin/guestbook` if you want them on the invite. If a friend's invite has no English, turn English off (or on) in the English section of `/admin/content`.
+- [ ] After the account deletion PR: run `supabase/schema.sql` again (adds `accounts.delete_at`) and set `CRON_SECRET` on Vercel (see 04) so overdue deleted accounts are purged daily.
 - [ ] Review the mockup of the new link generator page (https://claude.ai/artifact/C6jibXJk59izBPBQGxSNmf).
 
 ## Possible next work

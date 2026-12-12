@@ -13,7 +13,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { adminText } from "./admin-dict";
 import type { Lang } from "./i18n";
-import { getAccount } from "./accounts";
+import { blocked, getAccount } from "./accounts";
 import { MAIN_OWNER } from "./owner";
 
 export const COOKIE = "kg_admin";
@@ -76,7 +76,7 @@ async function verify(token: string): Promise<Session | null> {
   const issuedAt = Number(friend[2]);
   if (!fresh(issuedAt)) return null;
   const a = await getAccount(friend[1]).catch(() => null);
-  if (!a || a.disabled) return null;
+  if (!a || blocked(a)) return null;
   return same(friend[3], signAccount(a.username, issuedAt, a.password_hash)) ? { owner: a.username, main: false, name: a.display_name || a.username } : null;
 }
 

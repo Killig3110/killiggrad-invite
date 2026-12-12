@@ -4,6 +4,7 @@
    1. Remind guests: a message with each guest's own link, to copy one by one or all at once.
    2. Meeting spots and map: a note for the day, a map picture with a pin per spot, the spots themselves.
    3. Who is where: what guests set on the invite, and where the owner is (shown to guests). */
+import { ownerOfPath } from "@/lib/owner";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { adminText } from "@/lib/admin-dict";
 import { LEFT, MAX_SPOTS, newSpotId, WAY, type DayPlan, type Spot } from "@/lib/day";
@@ -43,7 +44,7 @@ export default function DayAdmin({ lang, plan, path, guests, window: w, store }:
           </section>
         )}
         <Remind lang={lang} path={path} guests={guests} />
-        <Plan lang={lang} initial={plan} store={store} />
+        <Plan lang={lang} initial={plan} store={store} owner={ownerOfPath(path)} />
         <BoardView lang={lang} plan={plan} />
       </main>
     </>
@@ -117,7 +118,7 @@ function Remind({ lang, path, guests }: { lang: Lang; path: string; guests: Remi
 
 /* ---------- 2. Meeting spots and map ---------- */
 
-function Plan({ lang, initial, store }: { lang: Lang; initial: DayPlan; store: Store }) {
+function Plan({ lang, initial, store, owner }: { lang: Lang; initial: DayPlan; store: Store; owner: string }) {
   const t = adminText[lang].day;
   const te = adminText[lang].editor;
   const [plan, setPlan] = useState(initial);
@@ -160,7 +161,7 @@ function Plan({ lang, initial, store }: { lang: Lang; initial: DayPlan; store: S
     setUploading(true);
     setNote("");
     try {
-      const url = await sendPhoto(files[0], store, te);
+      const url = await sendPhoto(files[0], store, te, owner);
       setPlan((p) => ({ ...p, mapImage: url }));
     } catch (e) {
       setNote(e instanceof Error ? e.message : te.uploadFail);

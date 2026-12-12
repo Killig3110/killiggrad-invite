@@ -7,13 +7,13 @@ import { adminText } from "@/lib/admin-dict";
 import { locale, type Lang } from "@/lib/i18n";
 import { cleanUsername, invitePath, USERNAME_MAX, USERNAME_MIN } from "@/lib/owner";
 import type { AccountInfo } from "@/lib/accounts";
-import { addUser, removeUser, resetUserPassword, setUserLocked, type UserError } from "../../user-actions";
+import { addUser, removeUser, resetUserPassword, restoreUser, setUserLocked, type UserError } from "../../user-actions";
 import g from "../../generator.module.css";
 import s from "./users.module.css";
 
 type Shown = { username: string; password: string; fresh: boolean };
 
-export default function Users({ lang, initial, failed }: { lang: Lang; initial: AccountInfo[] | null; failed: boolean }) {
+export default function Users({ lang, initial, failed, purged = 0 }: { lang: Lang; initial: AccountInfo[] | null; failed: boolean; purged?: number }) {
   const t = adminText[lang].users;
   const [list, setList] = useState<AccountInfo[]>(initial ?? []);
   const [username, setUsername] = useState("");
@@ -81,10 +81,25 @@ export default function Users({ lang, initial, failed }: { lang: Lang; initial: 
     start(async () => {
       const r = await removeUser(a.username);
       if (!r.ok) return setError(errorText(r.error));
-      setList((l) => l.filter((x) => x.username !== a.username));
+      setList((l) => l.map((x) => (x.username === a.username ? { ...x, delete_at: r.deleteAt ?? null } : x)));
       if (shown?.username === a.username) setShown(null);
     });
   }
+
+  function restore(a: AccountInfo) {
+    setError("");
+    start(async () => {
+      const r = await restoreUser(a.username);
+      if (!r.ok) return setError(errorText(r.error));
+      setList((l) => l.map((x) => (x.username === a.username ? { ...x, delete_at: null } : x)));
+    });
+  }
+
+  /** Time left before a scheduled delete, e.g. "2 ngày 5 giờ" */
+  const leftUntil = (at: string) => {
+    const ms = Math.max(0, new Date(at).getTime() - Date.now());
+    return t.left(Math.floor(ms / 86400000), Math.floor((ms % 86400000) / 3600000));
+  };
 
   const info = shown ? t.infoText(`${origin}/admin/login`, shown.username, shown.password, origin + invitePath(shown.username)) : "";
   async function copyInfo() {
@@ -98,6 +113,11 @@ export default function Users({ lang, initial, failed }: { lang: Lang; initial: 
 
   return (
     <Frame t={t}>
+      {purged > 0 && (
+        <section className={`${g.section} ${g.warn}`} role="status">
+          <p>{t.purged(purged)}</p>
+        </section>
+      )}
       <section className={g.section} aria-labelledby="h-add">
         <h2 id="h-add">{t.addTitle}</h2>
         <form onSubmit={add} className={s.form}>
@@ -167,7 +187,8 @@ export default function Users({ lang, initial, failed }: { lang: Lang; initial: 
             <li key={a.username} className={s.item}>
               <div>
                 <b>
-                  {a.display_name || a.username} {a.disabled && <span className={s.tag}>{t.locked}</span>}
+                  {a.display_name || a.username} {a.disabled && !a.delete_at && <span className={s.tag}>{t.locked}</span>}
+                  {a.delete_at && <span className={s.tag}>{t.deleting(leftUntil(a.delete_at))}</span>}
                 </b>
                 <small>
                   {a.username} · {invitePath(a.username)} · {t.since(fmt.format(new Date(a.created_at)))}
@@ -177,15 +198,23 @@ export default function Users({ lang, initial, failed }: { lang: Lang; initial: 
                 <a className={g.b} href={invitePath(a.username)} target="_blank" rel="noopener">
                   {t.openInvite}
                 </a>
-                <button type="button" className={g.sm} onClick={() => reset(a)} disabled={busy}>
-                  {t.reset}
-                </button>
-                <button type="button" className={g.sm} onClick={() => lock(a)} disabled={busy} aria-pressed={a.disabled}>
-                  {a.disabled ? t.unlock : t.lock}
-                </button>
-                <button type="button" className={g.sm} onClick={() => drop(a)} disabled={busy}>
-                  {t.del}
-                </button>
+                {a.delete_at ? (
+                  <button type="button" className={`${g.sm} ${g.go}`} onClick={() => restore(a)} disabled={busy}>
+                    {t.restore}
+                  </button>
+                ) : (
+                  <>
+                    <button type="button" className={g.sm} onClick={() => reset(a)} disabled={busy}>
+                      {t.reset}
+                    </button>
+                    <button type="button" className={g.sm} onClick={() => lock(a)} disabled={busy} aria-pressed={a.disabled}>
+                      {a.disabled ? t.unlock : t.lock}
+                    </button>
+                    <button type="button" className={g.sm} onClick={() => drop(a)} disabled={busy}>
+                      {t.del}
+                    </button>
+                  </>
+                )}
               </div>
             </li>
           ))}

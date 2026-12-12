@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { upload } from "@vercel/blob/client";
 import type { Invite } from "@/lib/invite";
+import { uploadPrefix } from "@/lib/owner";
 import { templateOptions, optionText } from "@/lib/templates-meta";
 import { adminText, type AdminText } from "@/lib/admin-dict";
 import type { Lang } from "@/lib/i18n";
@@ -33,7 +34,7 @@ async function shrink(file: File, t: EditorText): Promise<Blob> {
   return new Promise((ok, fail) => c.toBlob((b) => (b ? ok(b) : fail(new Error(t.shrinkFail))), "image/jpeg", 0.85));
 }
 
-export async function sendPhoto(file: File, store: Store, t: EditorText): Promise<string> {
+export async function sendPhoto(file: File, store: Store, t: EditorText, owner: string): Promise<string> {
   const blob = await shrink(file, t);
   const base =
     file.name
@@ -42,7 +43,7 @@ export async function sendPhoto(file: File, store: Store, t: EditorText): Promis
       .replace(/[^\w-]+/g, "-")
       .slice(0, 40) || "photo";
   if (store === "blob") {
-    const r = await upload(`photos/${base}.jpg`, blob, { access: "public", handleUploadUrl: "/admin/api/upload", contentType: "image/jpeg" });
+    const r = await upload(`${uploadPrefix(owner)}${base}.jpg`, blob, { access: "public", handleUploadUrl: "/admin/api/upload", contentType: "image/jpeg" });
     return r.url;
   }
   const fd = new FormData();
@@ -297,7 +298,7 @@ export default function Editor({ initial, store, lang, owner }: { initial: Invit
     const urls: string[] = [];
     for (const f of files) {
       try {
-        urls.push(await sendPhoto(f, store, t));
+        urls.push(await sendPhoto(f, store, t, owner));
       } catch (e) {
         setStatus({ kind: "err", text: e instanceof Error ? e.message : t.uploadFail });
       }
