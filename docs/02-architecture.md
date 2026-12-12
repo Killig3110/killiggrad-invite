@@ -12,7 +12,6 @@
 ```
 app/
   page.tsx              The card (/). Reads the guest from the link, picks a template and a language, renders it + the two buttons
-  TemplateSwitcher.tsx  "Change style" button + picker sheet (changes ?m= in the URL)
   ReplySheet.tsx        "Reply" button + sheet for signed guest links: check-in photo, RSVP, guestbook, contact buttons, open beacon
   api/checkin/route.ts  Check-in photo upload (signed link, ceremony day only, JPEG/PNG/WebP up to 4 MB)
   reply-actions.ts      Public server actions: sendRsvp, sendMessage, markOpened (each verifies the signed token)
@@ -68,10 +67,10 @@ scripts/build-icons.py  Regenerates the site icons with Pillow (python3 scripts/
 ## Rendering flow
 1. `app/page.tsx` receives `searchParams` and calls `getInvite()` (reads Blob, falls back to `lib/invite.ts`).
 2. `guestFromParams()` (`lib/guest-link.ts`) reads the guest from a signed `?to=` token. A missing, unsigned or tampered token gives no guest (generic greeting). On a developer's machine only, `?title=&name=` (legacy `?xh=&ten=`) also works.
-3. Template priority: `?m=` (legacy `?mau=`) > template inside the token > `invite.template`. Old ids are mapped by `normalizeTemplateId()`.
+3. Template: the one inside the token if the invite has everything that style shows (`gapsFor` in `lib/requirements.ts`), otherwise `invite.template`. Guests can't change it; `?m=` (legacy `?mau=`) only works for the logged-in owner, to try a style. Old ids are mapped by `normalizeTemplateId()`.
 4. Language priority: `?lang=` > the `lang` cookie (set by the language button) > the language inside the token > Vietnamese.
 5. `buildView(guest, invite, lang)` swaps in the English content where the language is English, then precomputes the date and time (Asia/Ho_Chi_Minh), the Google Calendar link, the `.ics` link, Maps, and the invitation text with `{guest}` filled in.
-6. Renders the template component + `LanguageSwitcher` + `TemplateSwitcher`.
+6. Renders the template component + `LanguageSwitcher` (plus the Reply and ceremony-day buttons for signed links).
 7. `generateMetadata` sets the title and description in the chosen language (`common[lang].meta`) and the image `/og?t=<template>&to=<token>` (plus `&lang=en` in English).
 
 `/` and `/og` are dynamic (they read the latest content on every request). `/og` is CDN-cached for 1 hour.

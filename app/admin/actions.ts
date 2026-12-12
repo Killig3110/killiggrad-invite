@@ -6,7 +6,8 @@ import { redirect } from "next/navigation";
 import { checkPassword, clearFailures, endSession, loginBlocked, recordFailure, requireAdmin, startAccountSession, startSession } from "@/lib/auth";
 import { checkAccount } from "@/lib/accounts";
 import { cleanUsername, MAIN_LOGIN } from "@/lib/owner";
-import { getInvite, saveInvite } from "@/lib/content";
+import { defaultsFor, getInvite, normalize, saveInvite } from "@/lib/content";
+import { gapsFor } from "@/lib/requirements";
 import { adminLang } from "@/lib/admin-lang";
 import { adminText } from "@/lib/admin-dict";
 import type { Invite } from "@/lib/invite";
@@ -54,7 +55,11 @@ export async function save(data: unknown): Promise<SaveResult> {
   try {
     // The ceremony-day plan is edited at /admin/day: keep the saved one, not the copy this page loaded
     const current = await getInvite(owner);
-    const invite = await saveInvite(owner, { ...(data && typeof data === "object" ? data : {}), day: current.day });
+    const draft = normalize({ ...(data && typeof data === "object" ? data : {}), day: current.day }, defaultsFor(owner));
+    // Nothing half-filled goes live: the default style must show without empty spots
+    const gaps = gapsFor(draft, draft.template);
+    if (gaps.length) return { ok: false, error: adminText[await adminLang()].editor.saveMissing(gaps.length) };
+    const invite = await saveInvite(owner, draft);
     revalidatePath("/", "layout");
     return { ok: true, invite };
   } catch (e) {

@@ -29,9 +29,6 @@ export const common = {
     switchTo: "English",
     switchShort: "EN",
     switchLabel: "Switch to English",
-    changeTemplate: "Đổi mẫu",
-    pickTemplate: "Chọn kiểu thiệp bạn thích",
-    pickTemplateNote: "Thiệp vẫn ghi đúng tên bạn, chỉ đổi cách trình bày.",
     countdown: ["ngày", "giờ", "phút", "giây"],
     photoComing: "Ảnh sẽ cập nhật",
     reply: {
@@ -167,9 +164,6 @@ export const common = {
     switchTo: "Tiếng Việt",
     switchShort: "VI",
     switchLabel: "Chuyển sang tiếng Việt",
-    changeTemplate: "Change style",
-    pickTemplate: "Pick the card style you like",
-    pickTemplateNote: "The card still has your name; only the look changes.",
     countdown: ["days", "hrs", "min", "sec"],
     photoComing: "Photo coming soon",
     reply: {

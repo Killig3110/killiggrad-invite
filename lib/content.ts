@@ -22,7 +22,7 @@ const blobPath = (owner: string) => (owner === MAIN_OWNER ? "config/invite.json"
 // When running locally (no Vercel Blob), save to these files instead so the admin pages can be tried out.
 const localFile = (owner: string) =>
   owner === MAIN_OWNER ? path.join(process.cwd(), ".data", "invite.json") : path.join(process.cwd(), ".data", "u", safeOwner(owner), "invite.json");
-const defaultsFor = (owner: string): Invite => (owner === MAIN_OWNER ? mainDefaults : blankInvite);
+export const defaultsFor = (owner: string): Invite => (owner === MAIN_OWNER ? mainDefaults : blankInvite);
 
 export const hasBlob = () => !!process.env.BLOB_READ_WRITE_TOKEN;
 export const canSave = () => hasBlob() || process.env.NODE_ENV !== "production";

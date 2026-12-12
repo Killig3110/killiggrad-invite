@@ -22,7 +22,7 @@ A personal graduation invitation site. Each guest gets their own link, and the i
 ## Features
 **For guests**
 - A personal invitation that names the guest (for example "anh Tuấn") on the envelope, in the message and in the page title.
-- 11 styles, with a **Change style** button to try the others without losing the name.
+- 11 styles. The owner picks the style for each guest (or rotates them); guests can't change it.
 - Vietnamese or English, switched with the **EN / VI** button and remembered in the browser.
 - Countdown to the ceremony, photo album, a letter from the graduate.
 - **Save the date** picker: Google Calendar, iPhone/iPad Calendar or Outlook (an `.ics` file with a reminder the day before).
@@ -32,10 +32,10 @@ A personal graduation invitation site. Each guest gets their own link, and the i
 - In the same sheet: **Zalo, Messenger and Call** buttons to reach the owner, and on the ceremony day **Check in today** to send photos only the owner can see.
 
 **For the owner (`/admin`)**
-- Make a link for one guest, or for a whole list at once (one name per line; styles can rotate).
+- Make a link for one guest, or for a whole list at once (one name per line; styles can rotate among the ones that have every photo and text they need).
 - Choose the style and language of each guest's link.
 - Copy the link, copy it with a ready-made message, share it, or download a printable QR code.
-- Edit every text and photo at `/admin/content`, in Vietnamese and English. Changes apply to links already sent.
+- Edit every text and photo at `/admin/content` by clicking on the card itself, in Vietnamese and English. Missing details are listed and must be filled before saving. Changes apply to links already sent.
 
 ## Styles
 | id | Name | Look |
@@ -52,7 +52,7 @@ A personal graduation invitation site. Each guest gets their own link, and the i
 | `viewfinder` | Viewfinder | Camera viewfinder, REC, contact sheet |
 | `neon` | Neon night | Pink and cyan neon signs, city night |
 
-The default style is set in the admin (`/admin/content`). A link can carry its own style, and `?m=<id>` overrides both.
+The default style is set in the admin (`/admin/content`). A link can carry its own style, used only if the invite has everything that style shows. The logged-in owner can try any style with `?m=<id>`.
 
 ## Languages
 - Everything guests see exists in Vietnamese and English. Vietnamese is the default.
@@ -90,7 +90,7 @@ Links made before signing was added now show the generic greeting; the generator
 | `/admin/checkins` | Check-in photos guests sent on the day (private by default; approve the ones guests chose to share for the photo wall) |
 | `/admin/day` | Ceremony day: reminder messages with each guest's link, meeting spots and a map with pins, who is where right now |
 | `/admin/chat` | Private chat with each guest (unread count in the menu) |
-| `/admin/content` | Edit the graduate, date and venue, invitation, letter, photos, English version, contact button, share message |
+| `/admin/content` | The card and its details side by side: click a spot on the card to edit it, see what is still missing for each style, save only when complete |
 | `/admin/users` | Main admin only: create friend accounts (username + password), reset passwords, lock, delete |
 | `/admin/account` | Friends: see their invite address and change their password |
 
@@ -105,7 +105,6 @@ Content is saved to `config/invite.json` on Vercel Blob (a friend's to `config/u
 app/
   page.tsx              The invitation: reads the guest, picks style and language, renders it
   LanguageSwitcher.tsx  EN / VI button
-  TemplateSwitcher.tsx  Change style button and picker
   ReplySheet.tsx        Reply button: RSVP, guestbook, contact, chat, open tracking (signed links only)
   DayHub.tsx            Ceremony day banner and sheet: check-in, meeting spots, photo wall, chat
   og/route.tsx          Preview image with the guest's name
