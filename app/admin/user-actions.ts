@@ -12,6 +12,7 @@ import {
   scheduleAccountDelete,
   setAccountDisabled,
   setAccountPassword,
+  setDeviceSession,
   type AccountError,
   type AccountInfo,
 } from "@/lib/accounts";
@@ -77,6 +78,20 @@ export async function restoreUser(username: string): Promise<UserResult> {
   await requireMain();
   try {
     await cancelAccountDelete(String(username ?? ""));
+    return { ok: true };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+/** Sign one of a friend's devices out (phone or computer) */
+export async function signOutDevice(username: string, kind: string): Promise<UserResult> {
+  await requireMain();
+  if (kind !== "phone" && kind !== "computer") return { ok: false, error: "failed" };
+  try {
+    const a = await getAccount(String(username ?? ""));
+    if (!a) return { ok: false, error: "notFound" };
+    await setDeviceSession(a, kind, null);
     return { ok: true };
   } catch (e) {
     return fail(e);
