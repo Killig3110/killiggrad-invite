@@ -11,14 +11,20 @@ export function useCountdown(iso: string, lang: Lang = "vi") {
   const [left, setLeft] = useState<number | null>(null);
   useEffect(() => {
     const target = new Date(iso).getTime();
-    const tick = () => setLeft(Math.max(0, Math.floor((target - Date.now()) / 1000)));
+    const tick = () =>
+      setLeft(Math.max(0, Math.floor((target - Date.now()) / 1000)));
     tick();
     const id = setInterval(tick, 1000);
     return () => clearInterval(id);
   }, [iso]);
   const units: [string, string][] =
     left === null
-      ? [["--", d], ["--", h], ["--", m], ["--", sec]]
+      ? [
+          ["--", d],
+          ["--", h],
+          ["--", m],
+          ["--", sec],
+        ]
       : [
           [String(Math.floor(left / 86400)), d],
           [pad(Math.floor((left % 86400) / 3600)), h],
@@ -34,7 +40,12 @@ export function useEnvelope(key: string, openMs = 750) {
   const storageKey = "opened:" + key;
   useEffect(() => {
     try {
-      if (sessionStorage.getItem(storageKey) === "1") setPhase("open");
+      // The admin's visual editor opens every envelope so the whole card can be edited
+      if (
+        document.documentElement.dataset.kgOpen === "1" ||
+        sessionStorage.getItem(storageKey) === "1"
+      )
+        setPhase("open");
     } catch {}
   }, [storageKey]);
   function open() {

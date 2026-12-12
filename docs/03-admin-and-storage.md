@@ -30,7 +30,12 @@
 ## Admin language
 The admin pages are bilingual too (strings in `lib/admin-dict.ts`). The EN / VI button in the admin menu sets the same `lang` cookie as the invite. The printed QR image uses the language of the guest's link, not the admin's.
 
-## Edit form (`/admin/content`)
+## Content page (`/admin/content`)
+Two modes, switched at the top:
+- **Edit on the card** (default): the real card in a phone frame (`/admin-preview?edit=1`) with a panel beside it (below on phones). In edit mode `Preview.tsx` tags elements whose text matches a content field (name, nickname, degree, school, class, date, venue, address, city, invitation text, letter) or whose image is a content photo (portrait, stamp, album item) with `data-kg`, outlines them on hover, and posts `kg-pick` to the editor when clicked. The panel then shows the fields for that group (e.g. name + nickname + self pronoun); edits post back to the iframe and show immediately. Envelopes and gift boxes open automatically in edit mode (`data-kg-open` on `<html>`, read by `useEnvelope`) and links inside the card don't navigate. With nothing picked, the panel offers the default template, "Add photos to album" and a pointer to the full form. Matching is by text, so a template that combines two fields in one line tags only one of them; everything is also in the full form.
+- **Full form**: the original form below, plus the Preview button.
+
+### Full form
 Default template, graduate, date and venue, invitation text (`{guest}`), letter, main photo (click the photo to pick the crop focal point `position`), stamp photo, album (captions, wide photos, reorder, delete, add several), contact button, Zalo / Messenger / phone for the guests' Reply sheet (cleaned on save: a phone number or zalo.me link, a Facebook username or m.me link, a phone number), default way to address guests, message sent with the link. An "English version" section holds the English copy of the texts (`invite.en`), each field showing the Vietnamese text as a placeholder; every album photo also has an English caption. Empty English fields fall back to Vietnamese. Warns before leaving with unsaved changes.
 
 ## Link generator (`/admin`)

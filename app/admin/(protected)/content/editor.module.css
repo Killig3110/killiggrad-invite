@@ -38,16 +38,16 @@
 .add{display:grid;place-items:center;border:1.5px dashed var(--line);border-radius:10px;min-height:160px}
 .bar{position:fixed;left:0;right:0;bottom:0;background:var(--panel);border-top:1px solid var(--line);box-shadow:0 -6px 20px rgba(0,0,0,.08);z-index:5}
 .bar>div{max-width:760px;margin:0 auto;padding:12px 16px calc(12px + env(safe-area-inset-bottom));display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:14px;color:var(--soft)}
-.root .bar button:disabled{opacity:.5;cursor:default}
+[data-admin-root] .bar button:disabled{opacity:.5;cursor:default}
 .err{color:var(--red)}
 /* Live preview: side panel on wide screens, full-screen sheet on phones */
 .preview{position:fixed;z-index:20;top:0;right:0;bottom:0;width:min(460px,100vw);background:var(--panel);border-left:1px solid var(--line);box-shadow:-10px 0 30px rgba(0,0,0,.15);display:flex;flex-direction:column;gap:8px;padding:12px 16px}
 .phead{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.root .phead button{min-height:34px;font-size:13px;padding:0 12px}
+[data-admin-root] .phead button{min-height:34px;font-size:13px;padding:0 12px}
 .preview .fhint{margin:0}
 .popts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .popts label:last-child{grid-column:1/-1}
-.root .popts select,.root .popts input{min-height:38px;padding:6px 8px;font-size:14px}
+[data-admin-root] .popts select,[data-admin-root] .popts input{min-height:38px;padding:6px 8px;font-size:14px}
 .pguest{display:grid;grid-template-columns:90px 1fr;gap:6px}
 .phone{flex:1;min-height:0;display:grid;place-items:center;overflow:hidden}
 .phone iframe{width:390px;height:844px;border:0;border-radius:28px;background:#fff;box-shadow:0 0 0 8px #1b1714,0 10px 30px rgba(0,0,0,.3);position:absolute;left:0;top:0;transform-origin:0 0}
@@ -56,18 +56,18 @@
 .barBtns{display:flex;gap:8px}
 /* Mode switch: Edit on the card / Full form */
 .modes{display:inline-flex;justify-self:start;background:light-dark(#efe5d3,#2f2620);border-radius:12px;padding:4px;gap:4px}
-.root .modes button{border:0;min-height:40px;padding:0 16px;border-radius:9px;background:transparent;color:var(--soft);font-size:15px}
-.root .modes button[aria-selected="true"]{background:var(--panel);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+[data-admin-root] .modes button{border:0;min-height:40px;padding:0 16px;border-radius:9px;background:transparent;color:var(--soft);font-size:15px}
+[data-admin-root] .modes button[aria-selected="true"]{background:var(--panel);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
 /* Edit on the card */
 .visual{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
 @media(min-width:860px){.visual{grid-template-columns:minmax(0,1fr) 320px;align-items:start}}
-.vstage{height:min(80vh,860px);min-height:520px;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 0%,#4a3a2e 0,#2b221c 75%);border-radius:16px;overflow:hidden}
+.vstage{height:min(calc(100dvh - 110px),860px);min-height:480px;position:relative;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 0%,#4a3a2e 0,#2b221c 75%);border-radius:16px;overflow:hidden}
 .vstage iframe{width:390px;height:844px;border:0;border-radius:28px;background:#fff;box-shadow:0 0 0 8px #1b1714,0 10px 30px rgba(0,0,0,.4);position:absolute;left:0;top:0;transform-origin:0 0}
 .vpanel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;display:grid;gap:12px;align-content:start}
-@media(min-width:860px){.vpanel{position:sticky;top:16px}}
+@media(min-width:860px){.vpanel,.vstage{position:sticky;top:16px}}
 .vhint{margin:0;font-weight:600}
 .vgroup{display:grid;gap:12px}
 .vrow{display:flex;flex-wrap:wrap;gap:8px}
-.root .vrow button{min-height:38px;font-size:14px;padding:0 12px}
-.root .vback{justify-self:start;border:0;background:none;color:var(--gold);padding:0;min-height:32px;font-size:14px}
+[data-admin-root] .vrow button{min-height:38px;font-size:14px;padding:0 12px}
+[data-admin-root] .vback{justify-self:start;border:0;background:none;color:var(--gold);padding:0;min-height:32px;font-size:14px}
 .main.wideMain{max-width:1100px}

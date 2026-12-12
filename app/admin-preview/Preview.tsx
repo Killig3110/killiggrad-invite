@@ -24,7 +24,10 @@ export type PickMessage = { type: "kg-pick"; key: string };
 type Entry = { key: string; text: string; exact: boolean };
 
 function entriesFor(inv: Invite, v: InviteView): Entry[] {
-  const e = (key: string, text: string | undefined) => (text && text.trim() ? [{ key, text: norm(text), exact: norm(text).length < 6 }] : []);
+  const e = (key: string, text: string | undefined) =>
+    text && text.trim()
+      ? [{ key, text: norm(text), exact: norm(text).length < 6 }]
+      : [];
   return [
     ...e("graduate.name", inv.graduate.name),
     ...e("graduate.shortName", inv.graduate.shortName),
@@ -49,7 +52,8 @@ const norm = (s: string) => s.replace(/\s+/g, " ").trim().toLowerCase();
 
 function ownText(el: Element) {
   let t = "";
-  for (const n of el.childNodes) if (n.nodeType === Node.TEXT_NODE) t += n.textContent;
+  for (const n of el.childNodes)
+    if (n.nodeType === Node.TEXT_NODE) t += n.textContent;
   return norm(t);
 }
 
@@ -59,7 +63,8 @@ function matchText(own: string, entries: Entry[]) {
   for (const en of entries) {
     let s = 0;
     if (own === en.text) s = 1000 + en.text.length;
-    else if (!en.exact && en.text.length >= 4 && own.includes(en.text)) s = en.text.length;
+    else if (!en.exact && en.text.length >= 4 && own.includes(en.text))
+      s = en.text.length;
     else if (own.length >= 12 && en.text.includes(own)) s = own.length; // a paragraph of a longer text
     if (s > score) {
       score = s;
@@ -86,7 +91,10 @@ function tag(inv: Invite, v: InviteView, selected: string | null) {
   const photos: [string, string][] = [
     ["photo:portrait", inv.photos.portrait.src],
     ["photo:stamp", inv.photos.stamp],
-    ...inv.photos.gallery.map((g, i): [string, string] => [`photo:g:${i}`, g.src]),
+    ...inv.photos.gallery.map((g, i): [string, string] => [
+      `photo:g:${i}`,
+      g.src,
+    ]),
   ];
   for (const el of document.body.querySelectorAll<HTMLElement>("body *")) {
     if (el.closest("script,style,noscript")) continue;
@@ -111,8 +119,21 @@ const EDIT_CSS = `
 .kg-sel{outline:3px solid #e0a84b!important;outline-offset:3px}
 `;
 
-export default function Preview({ initial, edit = false }: { initial: Invite; edit?: boolean }) {
-  const [msg, setMsg] = useState<PreviewMessage>({ type: "kg-preview", invite: initial, template: initial.template, lang: "vi", prefix: "anh", name: "Tuấn" });
+export default function Preview({
+  initial,
+  edit = false,
+}: {
+  initial: Invite;
+  edit?: boolean;
+}) {
+  const [msg, setMsg] = useState<PreviewMessage>({
+    type: "kg-preview",
+    invite: initial,
+    template: initial.template,
+    lang: "vi",
+    prefix: "anh",
+    name: "Tuấn",
+  });
 
   useEffect(() => {
     // Opening the envelope once is enough while editing
@@ -128,7 +149,17 @@ export default function Preview({ initial, edit = false }: { initial: Invite; ed
     return () => removeEventListener("message", onMsg);
   }, []);
 
-  const view = useMemo(() => buildView(msg.name ? { prefix: msg.prefix, name: msg.name } : null, msg.invite, msg.lang), [msg]);
+  if (edit && typeof document !== "undefined")
+    document.documentElement.dataset.kgOpen = "1";
+  const view = useMemo(
+    () =>
+      buildView(
+        msg.name ? { prefix: msg.prefix, name: msg.name } : null,
+        msg.invite,
+        msg.lang,
+      ),
+    [msg],
+  );
   const tpl = getTemplate(msg.template, msg.invite.template);
 
   // Edit mode: tag elements after every render (templates load lazily and animate, so watch the DOM too)
@@ -145,15 +176,28 @@ export default function Preview({ initial, edit = false }: { initial: Invite; ed
       frame = requestAnimationFrame(() => {
         obs.disconnect();
         tag(latest.current.inv, latest.current.view, latest.current.sel);
-        obs.observe(document.body, { childList: true, subtree: true, characterData: true });
+        obs.observe(document.body, {
+          childList: true,
+          subtree: true,
+          characterData: true,
+        });
       });
     };
     const obs = new MutationObserver(run);
-    obs.observe(document.body, { childList: true, subtree: true, characterData: true });
+    obs.observe(document.body, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+    });
     run();
     const onClick = (e: MouseEvent) => {
-      const el = (e.target as Element | null)?.closest<HTMLElement>("[data-kg]");
-      if (!el) return;
+      const target = e.target as Element | null;
+      const el = target?.closest<HTMLElement>("[data-kg]");
+      if (!el) {
+        // Links (map, calendar, contact) would leave the editor
+        if (target?.closest("a")) e.preventDefault();
+        return;
+      }
       e.preventDefault();
       e.stopPropagation();
       const pick: PickMessage = { type: "kg-pick", key: el.dataset.kg! };

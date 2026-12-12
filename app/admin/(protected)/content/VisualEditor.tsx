@@ -22,7 +22,10 @@ type Props = {
 /** Fields shown together when one of them is clicked */
 const GROUPS: { id: string; keys: string[] }[] = [
   { id: "me", keys: ["graduate.name", "graduate.shortName"] },
-  { id: "study", keys: ["graduate.degree", "graduate.school", "graduate.classOf"] },
+  {
+    id: "study",
+    keys: ["graduate.degree", "graduate.school", "graduate.classOf"],
+  },
   { id: "when", keys: ["event.start"] },
   { id: "where", keys: ["event.venue", "event.address", "event.city"] },
   { id: "message", keys: ["message"] },
@@ -32,6 +35,7 @@ const GROUPS: { id: string; keys: string[] }[] = [
 export default function VisualEditor({ d, t, lang, setD, withUpload }: Props) {
   const frame = useRef<HTMLIFrameElement>(null);
   const box = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
   const [ready, setReady] = useState(false);
   const [scale, setScale] = useState(1);
   const [sel, setSel] = useState<string | null>(null);
@@ -41,7 +45,17 @@ export default function VisualEditor({ d, t, lang, setD, withUpload }: Props) {
     const onMsg = (e: MessageEvent) => {
       if (e.origin !== location.origin) return;
       if (e.data?.type === "kg-preview-ready") setReady(true);
-      if (e.data?.type === "kg-pick") setSel((e.data as PickMessage).key);
+      if (e.data?.type === "kg-pick") {
+        setSel((e.data as PickMessage).key);
+        // On phones the panel sits under the card: bring it into view
+        if (!matchMedia("(min-width: 860px)").matches)
+          requestAnimationFrame(() =>
+            panelRef.current?.scrollIntoView({
+              behavior: "smooth",
+              block: "start",
+            }),
+          );
+      }
     };
     addEventListener("message", onMsg);
     return () => removeEventListener("message", onMsg);
@@ -50,7 +64,15 @@ export default function VisualEditor({ d, t, lang, setD, withUpload }: Props) {
   useEffect(() => {
     const el = box.current;
     if (!el) return;
-    const ro = new ResizeObserver(([e]) => setScale(Math.min(1, (e.contentRect.height - 16) / 844, (e.contentRect.width - 16) / 390)));
+    const ro = new ResizeObserver(([e]) =>
+      setScale(
+        Math.min(
+          1,
+          (e.contentRect.height - 16) / 844,
+          (e.contentRect.width - 16) / 390,
+        ),
+      ),
+    );
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
@@ -58,20 +80,38 @@ export default function VisualEditor({ d, t, lang, setD, withUpload }: Props) {
   useEffect(() => {
     if (!ready) return;
     const id = setTimeout(() => {
-      const msg: PreviewMessage = { type: "kg-preview", invite: d, template: view, lang: "vi", prefix: "anh", name: "Tuấn", selected: sel };
+      const msg: PreviewMessage = {
+        type: "kg-preview",
+        invite: d,
+        template: view,
+        lang: "vi",
+        prefix: "anh",
+        name: "Tuấn",
+        selected: sel,
+      };
       frame.current?.contentWindow?.postMessage(msg, location.origin);
     }, 120);
     return () => clearTimeout(id);
   }, [ready, d, view, sel]);
 
-  const setG = (k: keyof Invite["graduate"], v: string) => setD((x) => ({ ...x, graduate: { ...x.graduate, [k]: v } }));
-  const setE = (k: keyof Invite["event"], v: string | number) => setD((x) => ({ ...x, event: { ...x.event, [k]: v } }));
-  const setPhotos = (p: Partial<Invite["photos"]>) => setD((x) => ({ ...x, photos: { ...x.photos, ...p } }));
+  const setG = (k: keyof Invite["graduate"], v: string) =>
+    setD((x) => ({ ...x, graduate: { ...x.graduate, [k]: v } }));
+  const setE = (k: keyof Invite["event"], v: string | number) =>
+    setD((x) => ({ ...x, event: { ...x.event, [k]: v } }));
+  const setPhotos = (p: Partial<Invite["photos"]>) =>
+    setD((x) => ({ ...x, photos: { ...x.photos, ...p } }));
   const setShot = (i: number, p: Partial<Shot>) =>
-    setD((x) => ({ ...x, photos: { ...x.photos, gallery: x.photos.gallery.map((g, j) => (j === i ? { ...g, ...p } : g)) } }));
+    setD((x) => ({
+      ...x,
+      photos: {
+        ...x.photos,
+        gallery: x.photos.gallery.map((g, j) => (j === i ? { ...g, ...p } : g)),
+      },
+    }));
   const date = d.event.start.slice(0, 10);
   const time = d.event.start.slice(11, 16);
-  const setStart = (nd: string, nt: string) => setE("start", `${nd}T${nt}:00+07:00`);
+  const setStart = (nd: string, nt: string) =>
+    setE("start", `${nd}T${nt}:00+07:00`);
 
   const group = sel ? GROUPS.find((g) => g.keys.includes(sel))?.id : null;
   const auto = (key: string) => sel === key; // focus the clicked field
@@ -87,13 +127,29 @@ export default function VisualEditor({ d, t, lang, setD, withUpload }: Props) {
             hint={t.portraitHint}
             src={d.photos.portrait.src}
             position={d.photos.portrait.position}
-            onPosition={(position) => setPhotos({ portrait: { ...d.photos.portrait, position } })}
-            onFile={(f) => withUpload([f], ([src]) => setPhotos({ portrait: { ...d.photos.portrait, src, position: "50% 40%" } }))}
+            onPosition={(position) =>
+              setPhotos({ portrait: { ...d.photos.portrait, position } })
+            }
+            onFile={(f) =>
+              withUpload([f], ([src]) =>
+                setPhotos({
+                  portrait: { ...d.photos.portrait, src, position: "50% 40%" },
+                }),
+              )
+            }
           />
         );
       if (sel === "photo:stamp")
         return (
-          <PhotoSlot t={t} title={t.stamp} hint={t.stampHint} src={d.photos.stamp} onFile={(f) => withUpload([f], ([src]) => setPhotos({ stamp: src }))} />
+          <PhotoSlot
+            t={t}
+            title={t.stamp}
+            hint={t.stampHint}
+            src={d.photos.stamp}
+            onFile={(f) =>
+              withUpload([f], ([src]) => setPhotos({ stamp: src }))
+            }
+          />
         );
       const i = Number(sel.split(":")[2]);
       const p = d.photos.gallery[i];
@@ -117,23 +173,38 @@ export default function VisualEditor({ d, t, lang, setD, withUpload }: Props) {
             onFile={(f) => withUpload([f], ([src]) => setShot(i, { src }))}
           />
           <Field label={t.caption}>
-            <input value={p.caption} maxLength={60} autoFocus onChange={(e) => setShot(i, { caption: e.target.value })} />
+            <input
+              value={p.caption}
+              maxLength={60}
+              autoFocus
+              onChange={(e) => setShot(i, { caption: e.target.value })}
+            />
           </Field>
           <label className={s.check}>
-            <input type="checkbox" checked={!!p.wide} onChange={(e) => setShot(i, { wide: e.target.checked })} />
+            <input
+              type="checkbox"
+              checked={!!p.wide}
+              onChange={(e) => setShot(i, { wide: e.target.checked })}
+            />
             {t.wide}
           </label>
           <div className={s.vrow}>
             <button type="button" disabled={i === 0} onClick={() => move(-1)}>
               {t.vEarlier}
             </button>
-            <button type="button" disabled={i === n - 1} onClick={() => move(1)}>
+            <button
+              type="button"
+              disabled={i === n - 1}
+              onClick={() => move(1)}
+            >
               {t.vLater}
             </button>
             <button
               type="button"
               onClick={() => {
-                setPhotos({ gallery: d.photos.gallery.filter((_, j) => j !== i) });
+                setPhotos({
+                  gallery: d.photos.gallery.filter((_, j) => j !== i),
+                });
                 setSel(null);
               }}
             >
@@ -148,13 +219,27 @@ export default function VisualEditor({ d, t, lang, setD, withUpload }: Props) {
         return (
           <div className={s.vgroup}>
             <Field label={t.fullName}>
-              <input value={d.graduate.name} maxLength={80} autoFocus={auto("graduate.name")} onChange={(e) => setG("name", e.target.value)} />
+              <input
+                value={d.graduate.name}
+                maxLength={80}
+                autoFocus={auto("graduate.name")}
+                onChange={(e) => setG("name", e.target.value)}
+              />
             </Field>
             <Field label={t.shortName} hint={t.shortNameHint}>
-              <input value={d.graduate.shortName} maxLength={40} autoFocus={auto("graduate.shortName")} onChange={(e) => setG("shortName", e.target.value)} />
+              <input
+                value={d.graduate.shortName}
+                maxLength={40}
+                autoFocus={auto("graduate.shortName")}
+                onChange={(e) => setG("shortName", e.target.value)}
+              />
             </Field>
             <Field label={t.self} hint={t.selfHint}>
-              <input value={d.graduate.selfPronoun} maxLength={20} onChange={(e) => setG("selfPronoun", e.target.value)} />
+              <input
+                value={d.graduate.selfPronoun}
+                maxLength={20}
+                onChange={(e) => setG("selfPronoun", e.target.value)}
+              />
             </Field>
           </div>
         );
@@ -162,13 +247,28 @@ export default function VisualEditor({ d, t, lang, setD, withUpload }: Props) {
         return (
           <div className={s.vgroup}>
             <Field label={t.degree}>
-              <input value={d.graduate.degree} maxLength={120} autoFocus={auto("graduate.degree")} onChange={(e) => setG("degree", e.target.value)} />
+              <input
+                value={d.graduate.degree}
+                maxLength={120}
+                autoFocus={auto("graduate.degree")}
+                onChange={(e) => setG("degree", e.target.value)}
+              />
             </Field>
             <Field label={t.school}>
-              <input value={d.graduate.school} maxLength={160} autoFocus={auto("graduate.school")} onChange={(e) => setG("school", e.target.value)} />
+              <input
+                value={d.graduate.school}
+                maxLength={160}
+                autoFocus={auto("graduate.school")}
+                onChange={(e) => setG("school", e.target.value)}
+              />
             </Field>
             <Field label={t.classOf}>
-              <input value={d.graduate.classOf} maxLength={10} autoFocus={auto("graduate.classOf")} onChange={(e) => setG("classOf", e.target.value)} />
+              <input
+                value={d.graduate.classOf}
+                maxLength={10}
+                autoFocus={auto("graduate.classOf")}
+                onChange={(e) => setG("classOf", e.target.value)}
+              />
             </Field>
           </div>
         );
@@ -176,10 +276,23 @@ export default function VisualEditor({ d, t, lang, setD, withUpload }: Props) {
         return (
           <div className={s.vgroup}>
             <Field label={t.date}>
-              <input type="date" value={date} autoFocus onChange={(e) => e.target.value && setStart(e.target.value, time)} />
+              <input
+                type="date"
+                value={date}
+                autoFocus
+                onChange={(e) =>
+                  e.target.value && setStart(e.target.value, time)
+                }
+              />
             </Field>
             <Field label={t.time} hint={t.timeHint}>
-              <input type="time" value={time} onChange={(e) => e.target.value && setStart(date, e.target.value)} />
+              <input
+                type="time"
+                value={time}
+                onChange={(e) =>
+                  e.target.value && setStart(date, e.target.value)
+                }
+              />
             </Field>
             <Field label={t.duration} hint={t.durationHint}>
               <input
@@ -188,7 +301,9 @@ export default function VisualEditor({ d, t, lang, setD, withUpload }: Props) {
                 max={720}
                 step={15}
                 value={d.event.durationMinutes}
-                onChange={(e) => setE("durationMinutes", Number(e.target.value))}
+                onChange={(e) =>
+                  setE("durationMinutes", Number(e.target.value))
+                }
               />
             </Field>
           </div>
@@ -197,16 +312,36 @@ export default function VisualEditor({ d, t, lang, setD, withUpload }: Props) {
         return (
           <div className={s.vgroup}>
             <Field label={t.venue}>
-              <input value={d.event.venue} maxLength={160} autoFocus={auto("event.venue")} onChange={(e) => setE("venue", e.target.value)} />
+              <input
+                value={d.event.venue}
+                maxLength={160}
+                autoFocus={auto("event.venue")}
+                onChange={(e) => setE("venue", e.target.value)}
+              />
             </Field>
             <Field label={t.address}>
-              <input value={d.event.address} maxLength={200} autoFocus={auto("event.address")} onChange={(e) => setE("address", e.target.value)} />
+              <input
+                value={d.event.address}
+                maxLength={200}
+                autoFocus={auto("event.address")}
+                onChange={(e) => setE("address", e.target.value)}
+              />
             </Field>
             <Field label={t.city} hint={t.cityHint}>
-              <input value={d.event.city} maxLength={30} autoFocus={auto("event.city")} onChange={(e) => setE("city", e.target.value)} />
+              <input
+                value={d.event.city}
+                maxLength={30}
+                autoFocus={auto("event.city")}
+                onChange={(e) => setE("city", e.target.value)}
+              />
             </Field>
             <Field label={t.map} hint={t.mapHint}>
-              <input type="url" value={d.event.mapUrl} onChange={(e) => setE("mapUrl", e.target.value)} placeholder="https://maps.app.goo.gl/..." />
+              <input
+                type="url"
+                value={d.event.mapUrl}
+                onChange={(e) => setE("mapUrl", e.target.value)}
+                placeholder="https://maps.app.goo.gl/..."
+              />
             </Field>
           </div>
         );
@@ -215,7 +350,10 @@ export default function VisualEditor({ d, t, lang, setD, withUpload }: Props) {
         const k = group;
         return (
           <div className={s.vgroup}>
-            <Field label={k === "message" ? t.message : t.letter} hint={`${t.guestHint1}{guest}${t.guestHint2}`}>
+            <Field
+              label={k === "message" ? t.message : t.letter}
+              hint={`${t.guestHint1}{guest}${t.guestHint2}`}
+            >
               <textarea
                 value={d[k]}
                 rows={k === "message" ? 4 : 9}
@@ -235,14 +373,33 @@ export default function VisualEditor({ d, t, lang, setD, withUpload }: Props) {
   return (
     <div className={s.visual}>
       <div className={s.vstage} ref={box}>
-        <div className={s.fitbox} style={{ width: 390 * scale, height: 844 * scale }}>
-          <iframe ref={frame} src="/admin-preview?edit=1" title={t.modeVisual} style={{ transform: `scale(${scale})` }} />
+        <div
+          className={s.fitbox}
+          style={{ width: 390 * scale, height: 844 * scale }}
+        >
+          <iframe
+            ref={frame}
+            src="/admin-preview?edit=1"
+            title={t.modeVisual}
+            style={{ transform: `scale(${scale})` }}
+          />
         </div>
       </div>
-      <div className={s.vpanel}>
+      <div className={s.vpanel} ref={panelRef}>
         {body ? (
           <>
-            <button type="button" className={s.vback} onClick={() => setSel(null)}>
+            <button
+              type="button"
+              className={s.vback}
+              onClick={() => {
+                setSel(null);
+                if (!matchMedia("(min-width: 860px)").matches)
+                  box.current?.scrollIntoView({
+                    behavior: "smooth",
+                    block: "start",
+                  });
+              }}
+            >
               {t.vBack}
             </button>
             <div key={sel ?? ""}>{body}</div>
@@ -270,8 +427,19 @@ export default function VisualEditor({ d, t, lang, setD, withUpload }: Props) {
                 multiple
                 label={t.vAddPhotos}
                 onFiles={(fs) =>
-                  withUpload(fs.slice(0, 16 - d.photos.gallery.length), (urls) =>
-                    setD((x) => ({ ...x, photos: { ...x.photos, gallery: [...x.photos.gallery, ...urls.map((src) => ({ src, caption: "" }))] } })),
+                  withUpload(
+                    fs.slice(0, 16 - d.photos.gallery.length),
+                    (urls) =>
+                      setD((x) => ({
+                        ...x,
+                        photos: {
+                          ...x.photos,
+                          gallery: [
+                            ...x.photos.gallery,
+                            ...urls.map((src) => ({ src, caption: "" })),
+                          ],
+                        },
+                      })),
                   )
                 }
               />
