@@ -176,7 +176,7 @@ alter table public.login_fails enable row level security;
 
 -- Count one miss in one statement (a new window starts when the old one has ended). Returns the count so far.
 create or replace function public.login_fail(k text, window_seconds integer) returns integer
-language sql as $$
+language sql set search_path = public, pg_temp as $$
   insert into public.login_fails as f (key, count, until) values (k, 1, now() + make_interval(secs => window_seconds))
   on conflict (key) do update set
     count = case when f.until < now() then 1 else f.count + 1 end,
