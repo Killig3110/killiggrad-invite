@@ -38,7 +38,7 @@ export default function NewspaperCard({ view }: { view: InviteView }) {
 
         <p className={s.kick}>Tin nóng</p>
         <h2 className={s.big}>{g.shortName} chính thức ra trường sau bốn năm “chiến đấu”</h2>
-        <p className={s.dek}>Tân {lowerFirst(g.degree)} mời bạn bè tới chung vui trong ngày khoác áo cử nhân.</p>
+        <p className={s.dek}>Tân khoa {lowerFirst(g.degree)} mời bạn bè tới chung vui trong ngày khoác áo cử nhân.</p>
 
         <figure className={s.photo}>
           <div className={s.ht}>

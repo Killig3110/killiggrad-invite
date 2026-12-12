@@ -1,6 +1,6 @@
 /* Chuẩn bị dữ liệu hiển thị (chạy trên server) để mọi mẫu thiệp dùng chung.
    Một mẫu thiệp mới chỉ cần nhận InviteView và tự lo phần giao diện. */
-import { invite, capitalize, initials, type Invite } from "./invite";
+import { capitalize, initials, type Invite } from "./invite";
 import { guestCall, guestLabel, type Guest } from "./guest";
 
 const TZ = "Asia/Ho_Chi_Minh";
@@ -40,7 +40,7 @@ function ticketNumber(s: string) {
   return String(h + 1).padStart(3, "0");
 }
 
-export function buildView(guest: Guest | null): InviteView {
+export function buildView(guest: Guest | null, invite: Invite): InviteView {
   const { graduate: g, event: e } = invite;
   const start = new Date(e.start);
   const end = new Date(start.getTime() + e.durationMinutes * 60000);

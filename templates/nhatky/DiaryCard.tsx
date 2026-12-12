@@ -43,7 +43,7 @@ export default function DiaryCard({ view }: { view: InviteView }) {
           <div className={`${s.doodle} ${s.d1}`} aria-hidden="true">
             đây là
             <br />
-            mình nè!
+            {g.selfPronoun} nè!
             <svg width="40" height="50" viewBox="0 0 40 50" fill="none" stroke="#2f5bd3" strokeWidth="2.5" strokeLinecap="round">
               <path d="M30 4C10 10 6 28 14 44M14 44l-6-8M14 44l8-6" />
             </svg>

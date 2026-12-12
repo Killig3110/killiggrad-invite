@@ -1,8 +1,6 @@
-import type { Metadata } from "next";
-import Generator from "./Generator";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = { title: "Tạo link thiệp mời", robots: { index: false, follow: false } };
-
+// Trang tạo link đã chuyển vào khu admin (cần đăng nhập)
 export default function Page() {
-  return <Generator />;
+  redirect("/admin");
 }

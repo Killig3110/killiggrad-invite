@@ -1,7 +1,8 @@
 import { ImageResponse } from "next/og";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { invite, capitalize, initials } from "@/lib/invite";
+import { capitalize, initials } from "@/lib/invite";
+import { getInvite } from "@/lib/content";
 import { decodeGuest, guestLabel } from "@/lib/guest";
 import { buildView } from "@/lib/view";
 
@@ -13,14 +14,15 @@ export async function GET(req: Request) {
   const sp = new URL(req.url).searchParams;
   const to = sp.get("to") ?? "";
   const guest = to ? decodeGuest(to) : null;
+  const invite = await getInvite();
   const name = capitalize(guestLabel(guest) || invite.fallbackGuest);
-  const view = buildView(guest);
+  const view = buildView(guest, invite);
   const g = invite.graduate;
   const opts = (fonts: { name: string; data: Buffer; weight: 500 | 700 | 900 }[]) => ({
     width: 1200,
     height: 630,
     fonts: fonts.map((f) => ({ ...f, style: "normal" as const })),
-    headers: { "Cache-Control": "public, max-age=86400, s-maxage=31536000, immutable" },
+    headers: { "Cache-Control": "public, max-age=3600, s-maxage=3600, stale-while-revalidate=86400" },
   });
 
     // Kiểu "Cuộn phim": phong bì kraft, tên viết tay, dấu bưu điện
