@@ -35,7 +35,7 @@ templates/
   index.ts        Registry mẫu (dynamic import) + getTemplate(id, fallback)
   film/ nhatky/ bao/ mixtape/   Mỗi mẫu một component nhận { view: InviteView }
   shared/         Pic (next/image hoặc khung trống), icons
-public/photos/test/   Ảnh test của Phát (9 ảnh từ Drive Img_test)
+public/photos/test/   Ảnh test của Thanh Duy (9 ảnh từ Drive Img_test)
 assets/               TTF cho ảnh /og (DancingScript, Fraunces, Inter)
 ```
 
