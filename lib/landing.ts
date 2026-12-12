@@ -14,8 +14,10 @@ export const landingText = {
   vi: {
     meta: "Thiệp mời tốt nghiệp · mỗi khách một link riêng",
     metaDesc: "11 mẫu thiệp tốt nghiệp online: gửi mỗi khách một link có tên riêng, nhận xác nhận và lời chúc, check-in trong ngày lễ.",
-    brand: "Thiệp tốt nghiệp",
+    brand: "KilligGrad",
     login: "Đăng nhập",
+    theme: "Giao diện trang",
+    themeDefault: "Mặc định",
     eyebrow: "Thiệp mời tốt nghiệp online",
     title: "Mỗi khách một tấm thiệp, có tên riêng của họ",
     lead: "Chọn một trong 11 mẫu, điền thông tin và ảnh của bạn, rồi gửi cho từng người một link riêng. Khách xác nhận tham dự, gửi lời chúc và check-in ngay trên thiệp.",
@@ -41,8 +43,10 @@ export const landingText = {
   en: {
     meta: "Graduation invitations · a personal link for every guest",
     metaDesc: "11 online graduation invitation styles: send each guest a link with their own name, collect RSVPs and wishes, check in on the day.",
-    brand: "Graduation invites",
+    brand: "KilligGrad",
     login: "Log in",
+    theme: "Page look",
+    themeDefault: "Default",
     eyebrow: "Online graduation invitations",
     title: "One invitation per guest, with their own name on it",
     lead: "Pick one of 11 styles, add your details and photos, then send everyone their own link. Guests RSVP, leave wishes and check in right on the card.",

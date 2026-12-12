@@ -12,10 +12,9 @@ export default function LoginForm({ problem, lang }: { problem: string | null; l
   return (
     <main className={s.auth}>
       <div className={s.authBox}>
-        <span className={s.logo} aria-hidden>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M2 9l10-5 10 5-10 5zM6 11v5c3 2.5 9 2.5 12 0v-5M22 9v6" />
-          </svg>
+        <span className={`${s.logo} ${s.brandSeal}`} aria-hidden>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/icon.png" alt="" width={64} height={64} />
         </span>
         <h1>{t.title}</h1>
         <p>{t.intro}</p>

@@ -2,7 +2,12 @@
    Shows what the site does and every template as a live sample (app/demo/[template]), with a button that emails
    the site owner to request an account (lib/landing.ts). Nobody's real invite is shown here. */
 import { Suspense } from "react";
+import { cookies } from "next/headers";
 import { Inter } from "next/font/google";
+import { cleanSiteTheme, SITE_THEME_COOKIE } from "@/lib/site-theme";
+import { themeFonts } from "./theme-fonts";
+import SiteThemePicker from "./SiteThemePicker";
+import "./themes.css";
 import type { Lang } from "@/lib/i18n";
 import { landingText, requestEmail, requestMailto } from "@/lib/landing";
 import { optionText, templateOptions } from "@/lib/templates-meta";
@@ -22,24 +27,28 @@ const Svg = ({ d, className }: { d: React.ReactNode; className?: string }) => (
     {d}
   </svg>
 );
-const CAP = <path d="M2 9l10-5 10 5-10 5zM6 11v5c3 2.5 9 2.5 12 0v-5M22 9v6" />;
 const MAIL = <path d="M3 6h18v12H3zM3 7l9 6 9-6" />;
 
-export default function Landing({ lang }: { lang: Lang }) {
+export default async function Landing({ lang }: { lang: Lang }) {
+  const theme = cleanSiteTheme((await cookies()).get(SITE_THEME_COOKIE)?.value);
   const t = landingText[lang];
   const mail = requestMailto(lang);
   const q = lang === "en" ? "&lang=en" : "";
+  // The big sample follows the look the visitor picked
+  const hero = templateOptions.find((o) => o.id === theme) ?? templateOptions[0];
   return (
-    <div className={`${s.page} ${sans.variable}`}>
+    <div className={`${s.page} ${sans.variable} ${themeFonts}`} data-theme-root data-admin-theme={theme || undefined}>
       <header className={s.top}>
         <div className={s.wrap}>
           <span className={s.brand}>
             <span className={s.logo}>
-              <Svg d={CAP} />
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/icon.png" alt="" width={64} height={64} />
             </span>
             {t.brand}
           </span>
           <nav className={s.topNav}>
+            <SiteThemePicker initial={theme} lang={lang} label={t.theme} defaultLabel={t.themeDefault} className={s.themePick} />
             <Suspense>
               <LanguageSwitcher current={lang} className={s.ghost} />
             </Suspense>
@@ -67,9 +76,9 @@ export default function Landing({ lang }: { lang: Lang }) {
             </div>
             <p className={s.note}>{t.note}</p>
           </div>
-          <a className={s.heroPhone} href={`/demo/film${lang === "en" ? "?lang=en" : ""}`} aria-label={`${t.open}: ${optionText(templateOptions[0], lang).label}`}>
+          <a className={s.heroPhone} href={`/demo/${hero.id}${lang === "en" ? "?lang=en" : ""}`} aria-label={`${t.open}: ${optionText(hero, lang).label}`} data-hero-demo>
             <span className={s.phone} data-size="lg">
-              <iframe src={`/demo/film?embed=1${q}`} title={optionText(templateOptions[0], lang).label} tabIndex={-1} />
+              <iframe src={`/demo/${hero.id}?embed=1${q}`} title={optionText(hero, lang).label} tabIndex={-1} />
             </span>
           </a>
         </section>
