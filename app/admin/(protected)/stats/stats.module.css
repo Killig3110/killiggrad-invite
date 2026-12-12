@@ -8,6 +8,6 @@
 .table thead th{border-top:0;font-size:13px;color:var(--soft);font-weight:600}
 .table tbody th{font-weight:600}
 .table small{display:block;color:var(--soft);font-size:12px;margin-top:2px}
-.ok{color:light-dark(#2f6b3a,#8fd19e);font-weight:600}
-.no{color:light-dark(#9a3b2e,#f0a597);font-weight:600}
+.ok{color:var(--ok);font-weight:600}
+.no{color:var(--red);font-weight:600}
 .dim{color:var(--soft)}

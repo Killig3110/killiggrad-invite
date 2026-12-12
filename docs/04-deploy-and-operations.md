@@ -16,6 +16,7 @@ The project is connected to the GitHub repo. Every merge into `main` deploys aut
 | `SUPABASE_URL` | Yes (to make links) | Project URL, `https://<ref>.supabase.co` (Supabase > Project Settings > Data API) |
 | `SUPABASE_SECRET_KEY` | Yes (to make links) | Secret key `sb_secret_...` (Supabase > Project Settings > API Keys > Secret keys). Server only: never give it a `NEXT_PUBLIC_` name or paste it anywhere else |
 | `BLOB_READ_WRITE_TOKEN` | Yes (to save) | Added by Vercel when a Blob store is connected to the project |
+| `ACCOUNT_REQUEST_EMAIL` | No | Where the home page's "Request an account" button sends its email. Defaults to the address in `lib/landing.ts` |
 | `NEXT_PUBLIC_SITE_URL` | No | Set when using a custom domain so preview images use it. Defaults to `VERCEL_PROJECT_PRODUCTION_URL` |
 
 Environment variable changes only take effect after a **Redeploy**.

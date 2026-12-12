@@ -30,9 +30,13 @@ A personal graduation invitation site. Each guest gets their own link, and the i
 - A 1200×630 preview image with the guest's name when the link is pasted into Zalo, Messenger or Facebook.
 - A button row over the invite, in the template's colours: **RSVP / Reply** (attendance, wishes, private chat), **Today** on the ceremony day, and the owner's Zalo / Messenger / phone right there. A hint bubble with a bouncing arrow points at the button the guest hasn't used yet.
 - Wishes show at once (no approval) and rise over the card like live-stream comments, for guests and for the owner viewing their own invite. The owner can hide or delete them. A note and an unread dot tell the guest when the owner wrote to them. The invite notes when a guest opens their link, and says so on the page.
-- In the same sheet: **Zalo, Messenger and Call** buttons to reach the owner, and on the ceremony day **Check in today** to send photos only the owner can see.
+- On the ceremony day **Today** opens check-in (photos only the owner sees, or shared on the photo wall), meeting spots and chat.
+
+**For visitors without a link**
+- `/` (and `/<username>`) without a guest link shows a home page instead of anyone's invite: what the site does, all 11 styles as live samples with made-up content (`/demo/<style>`), and a **Request an account** button that opens an email to the site owner (`ACCOUNT_REQUEST_EMAIL`). The owner, logged in, still sees their own invite there.
 
 **For the owner (`/admin`)**
+- A clean, flat admin (no gradients) with a sidebar: Invite, Guest replies, Ceremony day, Account; a top bar with a menu on phones. Counts of new replies show next to each page.
 - Make a link for one guest, or for a whole list at once (one name per line; styles can rotate among the ones that have every photo and text they need).
 - Choose the style and language of each guest's link.
 - Copy the link, copy it with a ready-made message, share it, or download a printable QR code.
