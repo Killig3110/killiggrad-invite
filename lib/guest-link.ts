@@ -24,30 +24,37 @@ export function linkSetupProblem(): "noLinkSecret" | null {
 /* Local dev without a secret uses a throwaway key so the admin page can be tried. Never in production. */
 const key = () => (secret().length >= MIN_LINK_SECRET ? secret() : isProd() ? "" : "dev-only-throwaway-guest-link-key-000");
 
-function sig(payload: string, owner: string) {
+/* v = link version (guests.link_v). Version 1 links are signed exactly as before, so links already sent keep
+   working; a revoked link's guest gets version 2, 3… and the token ends in ".<v>". */
+function sig(payload: string, owner: string, v = 1) {
   const scope = owner === MAIN_OWNER ? "kg-guest-v1|" : `kg-guest-v2|${owner}|`;
-  return createHmac("sha256", key()).update(scope + payload).digest("base64url").slice(0, SIG_LEN);
+  return createHmac("sha256", key())
+    .update(scope + payload + (v > 1 ? `|link-v${v}` : ""))
+    .digest("base64url")
+    .slice(0, SIG_LEN);
 }
 
-export type SignedGuest = Guest & { id: string };
+export type SignedGuest = Guest & { id: string; /** link version, 1 for links without one */ v?: number };
 
 /** Build the signed ?to= token for a stored guest (must have an id) of an owner's invite */
 export function signGuest(g: SignedGuest, owner: string) {
   if (!key()) throw new Error("NO_LINK_SECRET");
+  const v = Math.max(1, Math.floor(g.v ?? 1));
   const payload = encodeGuest(g.prefix, g.name, g.template, g.lang, g.id);
-  return `${payload}.${sig(payload, owner)}`;
+  return v > 1 ? `${payload}.${sig(payload, owner, v)}.${v}` : `${payload}.${sig(payload, owner)}`;
 }
 
 /** Read a ?to= token for an owner's invite. Wrong or missing signature, another owner's link, or no secret:
     returns null (generic greeting). */
 export function verifyGuestToken(token: string, owner: string): SignedGuest | null {
-  const m = /^([A-Za-z0-9_-]{1,240})\.([A-Za-z0-9_-]{12})$/.exec(token);
+  const m = /^([A-Za-z0-9_-]{1,240})\.([A-Za-z0-9_-]{12})(?:\.([1-9]\d{0,3}))?$/.exec(token);
   if (!m || !key()) return null;
+  const v = m[3] ? Number(m[3]) : 1;
   const a = Buffer.from(m[2]);
-  const b = Buffer.from(sig(m[1], owner));
+  const b = Buffer.from(sig(m[1], owner, v));
   if (a.length !== b.length || !timingSafeEqual(a, b)) return null;
   const g = decodeGuest(m[1]);
-  return g?.id ? (g as SignedGuest) : null;
+  return g?.id ? { ...(g as SignedGuest), v } : null;
 }
 
 type Params = Record<string, string | string[] | undefined>;

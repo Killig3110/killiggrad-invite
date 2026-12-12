@@ -2,8 +2,10 @@
    Used by every guest action: the link must be signed for that invite, the invite's account must be active,
    and the guest must still exist on the server and belong to that invite. Server only. */
 import "server-only";
+import { cache } from "react";
+import type { Guest } from "./guest";
 import { ownerActive } from "./accounts";
-import { verifyGuestToken } from "./guest-link";
+import { verifyGuestToken, type SignedGuest } from "./guest-link";
 import { MAIN_OWNER, ownerFromSegment } from "./owner";
 import { canStore, getGuest, type StoredGuest } from "./store";
 
@@ -18,8 +20,25 @@ export async function guestOf(token: unknown, site: unknown): Promise<StoredGues
   try {
     if (!(await ownerActive(owner))) return "badLink";
     const stored = await getGuest(g.id);
-    return stored && stored.owner === owner ? stored : "badLink"; // deleted guests can't reply
+    // deleted guests and revoked links (an older link version) can't reply
+    return stored && stored.owner === owner && (stored.link_v ?? 1) === (g.v ?? 1) ? stored : "badLink";
   } catch {
     return "failed";
   }
+}
+
+const linkLive = cache(async (id: string, v: number, owner: string): Promise<boolean> => {
+  try {
+    const stored = await getGuest(id);
+    return !!stored && stored.owner === owner && (stored.link_v ?? 1) === v;
+  } catch {
+    return true; // storage down: don't break invites already sent; replies are still checked by guestOf
+  }
+});
+
+/** The guest of a signed link, or null when that guest was deleted or the link was revoked (then the invite shows
+    the generic greeting). Unsigned dev links pass through. Read once per request. */
+export async function liveGuest<G extends SignedGuest | Guest | null>(g: G, owner: string): Promise<G | null> {
+  if (!g || !("id" in g) || !g.id || !canStore()) return g;
+  return (await linkLive(g.id, (g as SignedGuest).v ?? 1, owner)) ? g : null;
 }

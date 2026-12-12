@@ -38,6 +38,13 @@
 ## Photo cleanup (`lib/photo-cleanup.ts`)
 After each save of `/admin/content` or `/admin/day`, photos that left the invite are deleted from Blob, and so are uploads in the owner's folder that no invite uses and that are older than 3 days (a draft kept in the browser keeps its photos meanwhile). A photo any other invite still points to is never deleted.
 
+## Export and new links (`app/admin/ExportDialogs.tsx`, `app/admin/export.ts`)
+On Send invites, each guest's **Export** button opens their printable QR card (site logo, QR with the logo in the middle, "To <guest>" and "From <graduate>") and their card image (the `/og` preview at `?scale=2`, 2400 × 1260), each as PNG, JPG or PDF. **Export all** does the same for every guest shown in the list: one PDF with a page per file, or a ZIP of PNG/JPG. All made in the browser (pdf-lib, fflate loaded on demand).
+**New link** (same dialog) raises `guests.link_v`: the link already sent stops opening their card and a new one is shown; replies stay. Version 1 links are signed as before; later versions end in `.<v>`. The invite, `/og`, replies and check-in all check the version (`lib/guest-access.ts` `liveGuest`/`guestOf`). A deleted guest's link also stops opening their card. Needs `link_v`: run `supabase/schema.sql` again.
+
+## Security headers (`next.config.ts`)
+CSP without script-src (frame-ancestors, object-src, base-uri, form-action, upgrade-insecure-requests), X-Frame-Options, HSTS, COOP, nosniff, Referrer-Policy, Permissions-Policy.
+
 ## Spam limits (`lib/rate-limit.ts`)
 Wishes, RSVP, chat and check-in photos have short-burst limits per guest link and per IP (for example 3 wishes a minute), on top of the totals in `lib/store.ts`. Over the limit the guest sees "sending too fast, wait a minute". Counters live in server memory, so they are one layer, not a guarantee.
 
