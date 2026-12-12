@@ -8,6 +8,8 @@ import { useCountdown, useEnvelope } from "@/lib/hooks";
 import Pic, { type Shot } from "../shared/Pic";
 import s from "./cute.module.css";
 import AddToCalendar from "../shared/AddToCalendar";
+import { tr } from "@/lib/i18n";
+import { text } from "./text";
 
 const head = Baloo_2({ subsets: ["latin", "vietnamese"], weight: ["700", "800"], variable: "--f-head" });
 const body = Quicksand({ subsets: ["latin", "vietnamese"], weight: ["500", "700"], variable: "--f-body" });
@@ -56,25 +58,26 @@ function Gift() {
 
 export default function CuteCard({ view }: { view: InviteView }) {
   const { graduate: g, date: d, event: e, photos, links } = view;
-  const { units, done } = useCountdown(d.iso);
+  const t = tr(text, view.lang);
+  const { units, done } = useCountdown(d.iso, view.lang);
   const { phase, open, reset } = useEnvelope("cute:" + view.guest.raw, 700);
-  const portrait: Shot = { ...photos.portrait, caption: `Ảnh tốt nghiệp của ${g.name}` };
+  const portrait: Shot = { ...photos.portrait, caption: t.portrait(g.name) };
   const shots = photos.gallery.slice(0, 6);
-  const title = "Tốt nghiệp rồi nè!".split("");
+  const title = t.title.split("");
 
   if (phase !== "open")
     return (
       <div className={`${s.root} ${head.variable} ${body.variable} ${hand.variable}`}>
         <main className={s.intro}>
-          <p className={s.for}>Có một món quà cho</p>
+          <p className={s.for}>{t.giftFor}</p>
           <h1 className={s.introName}>{view.guest.label}</h1>
-          <button type="button" className={`${s.gift} ${phase === "opening" ? s.opening : ""}`} onClick={open} aria-label="Mở hộp quà để xem thiệp">
+          <button type="button" className={`${s.gift} ${phase === "opening" ? s.opening : ""}`} onClick={open} aria-label={t.openAria}>
             <Gift />
           </button>
           <button type="button" className={s.openBtn} onClick={open}>
-            Mở quà nè
+            {t.open}
           </button>
-          <p className={s.from}>từ {g.shortName}, Khoá {g.classOf}</p>
+          <p className={s.from}>{t.from(g.shortName, g.classOf)}</p>
         </main>
       </div>
     );
@@ -84,11 +87,11 @@ export default function CuteCard({ view }: { view: InviteView }) {
       <main className={s.card}>
         <section className={s.hero}>
           <div className={s.bubble}>
-            <b>{view.guest.label} ơi!</b>
-            Tới dự lễ tốt nghiệp của {g.shortName} nha!
+            <b>{t.hey(view.guest.label)}</b>
+            {t.come(g.shortName)}
           </div>
           <Chick className={s.chick} />
-          <h1 className={s.title} aria-label="Tốt nghiệp rồi nè!">
+          <h1 className={s.title} aria-label={t.title}>
             {title.map((ch, i) => (
               <span key={i} aria-hidden>
                 {ch}
@@ -108,38 +111,38 @@ export default function CuteCard({ view }: { view: InviteView }) {
             ✦
           </span>
           <div className={s.blob}>
-            <Pic shot={portrait} sizes="(max-width: 560px) 80vw, 440px" priority blankClass={s.blank} />
+            <Pic shot={portrait} sizes="(max-width: 560px) 80vw, 440px" priority blankClass={s.blank} lang={view.lang} />
           </div>
         </figure>
 
         <p className={s.msg}>{view.message}</p>
 
-        <section className={s.info} aria-label="Thông tin buổi lễ">
+        <section className={s.info} aria-label={t.info}>
           <div className={s.pink}>
-            <small>Ngày nào?</small>
+            <small>{t.when}</small>
             <b>{d.short}</b>
             <span>{d.weekday}</span>
           </div>
           <div className={s.mint}>
-            <small>Mấy giờ?</small>
+            <small>{t.time}</small>
             <b>{d.time}</b>
             <span>
-              {d.daypart}, tới khoảng {d.endTime}
+              {t.until(d.daypart, d.endTime)}
             </span>
           </div>
           <div className={s.yellow}>
-            <small>Ở đâu?</small>
+            <small>{t.where}</small>
             <b>{e.venue}</b>
             <span>{e.address}</span>
           </div>
         </section>
 
-        <section className={s.count} aria-label="Đếm ngược tới ngày lễ">
+        <section className={s.count} aria-label={t.countdown}>
           {done ? (
-            <p>Tới ngày rồi nè, gặp nhau ở trường nha!</p>
+            <p>{t.arrived}</p>
           ) : (
             <>
-              <p>Còn xíu xiu nữa thôi</p>
+              <p>{t.soon}</p>
               <div>
                 {units.map(([v, l]) => (
                   <span key={l}>
@@ -154,11 +157,11 @@ export default function CuteCard({ view }: { view: InviteView }) {
 
         {shots.length > 0 && (
           <section className={s.album}>
-            <h2>Những khoảnh khắc đáng yêu</h2>
+            <h2>{t.album}</h2>
             <div className={s.grid}>
               {shots.map((sh, i) => (
                 <figure key={i}>
-                  <Pic shot={sh} sizes="(max-width: 560px) 44vw, 250px" blankClass={s.blank} />
+                  <Pic shot={sh} sizes="(max-width: 560px) 44vw, 250px" blankClass={s.blank} lang={view.lang} />
                   <figcaption>{sh.caption}</figcaption>
                 </figure>
               ))}
@@ -167,23 +170,23 @@ export default function CuteCard({ view }: { view: InviteView }) {
         )}
 
         <section className={s.letter}>
-          <h2>Thư nhỏ gửi {view.guest.raw}</h2>
+          <h2>{t.letter(view.lang === "en" ? view.guest.label : view.guest.raw)}</h2>
           <p>{view.letter}</p>
           <p className={s.sig}>♡ {g.shortName}</p>
         </section>
 
         <button type="button" className={s.again} onClick={reset}>
-          Gói quà lại
+          {t.wrap}
         </button>
       </main>
 
-      <nav className={s.bar} aria-label="Hành động">
+      <nav className={s.bar} aria-label={t.actions}>
         <div>
-          <AddToCalendar links={links}>
-            Lưu lịch
+          <AddToCalendar links={links} lang={view.lang}>
+            {t.saveDate}
           </AddToCalendar>
           <a href={links.map} target="_blank" rel="noopener noreferrer">
-            Chỉ đường
+            {t.directions}
           </a>
           {links.contact && (
             <a className={s.go} href={links.contact} target="_blank" rel="noopener noreferrer">

@@ -5,6 +5,8 @@ import "server-only";
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { adminText } from "./admin-dict";
+import type { Lang } from "./i18n";
 
 export const COOKIE = "kg_admin";
 const MAX_AGE = 60 * 60 * 24 * 7; // 7 days
@@ -15,10 +17,11 @@ const password = () => process.env.ADMIN_PASSWORD ?? "";
 const secret = () => process.env.SESSION_SECRET ?? "";
 
 /** null = fully configured; otherwise a hint about what to fix on Vercel */
-export function adminSetupProblem(): string | null {
-  if (!password()) return "Chưa đặt mật khẩu admin (biến ADMIN_PASSWORD).";
-  if (password().length < MIN_PASSWORD) return `Mật khẩu admin (ADMIN_PASSWORD) cần ít nhất ${MIN_PASSWORD} ký tự.`;
-  if (secret().length < MIN_SECRET) return `Chưa đặt khoá phiên SESSION_SECRET (chuỗi ngẫu nhiên, ít nhất ${MIN_SECRET} ký tự).`;
+export function adminSetupProblem(lang: Lang = "vi"): string | null {
+  const t = adminText[lang].login;
+  if (!password()) return t.noPassword;
+  if (password().length < MIN_PASSWORD) return t.shortPassword(MIN_PASSWORD);
+  if (secret().length < MIN_SECRET) return t.noSecret(MIN_SECRET);
   return null;
 }
 export const adminConfigured = () => adminSetupProblem() === null;

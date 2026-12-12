@@ -11,8 +11,9 @@
 ## Folder layout
 ```
 app/
-  page.tsx              The card (/). Reads the guest from the link, picks a template, renders it + the Change template button
-  TemplateSwitcher.tsx  "Change template" button + picker sheet (changes ?m= in the URL)
+  page.tsx              The card (/). Reads the guest from the link, picks a template and a language, renders it + the two buttons
+  TemplateSwitcher.tsx  "Change style" button + picker sheet (changes ?m= in the URL)
+  LanguageSwitcher.tsx  "EN / VI" button: saves the choice in the "lang" cookie and renders the page again
   og/route.tsx          1200x630 preview image (kraft envelope with the guest's name)
   calendar.ics/route.ts .ics calendar file (iPhone Calendar, Outlook...) built from the saved admin content
   admin/
@@ -22,20 +23,24 @@ app/
     (protected)/page.tsx    /admin = link generator (Generator.tsx), each guest gets a QR code (GuestQr.tsx)
     (protected)/content/    /admin/content = form to edit content and photos (Editor.tsx)
     actions.ts          Server actions: login, logout, save
+    (the admin menu has its own EN / VI button using the same "lang" cookie)
     api/upload/route.ts Issues Blob upload tokens (or saves locally when running on your machine)
 lib/
   invite.ts       DEFAULT content (used until something is saved in admin) + the Invite type
   content.ts      getInvite() / saveInvite() / normalize(): read, write and sanitise content
   auth.ts         Admin password, session cookie
+  i18n.ts         Languages (vi default, en), pickLang(), tr(), shared guest-facing strings (common)
+  admin-dict.ts   Admin page strings in both languages; admin-lang.ts reads the admin's language from the cookie
   guest.ts        Encode / decode the guest's name in the link
-  view.ts         buildView(guest, invite) -> InviteView (display data shared by all templates)
+  view.ts         buildView(guest, invite, lang) -> InviteView (display data shared by all templates, already in the chosen language)
   calendar.ts     Calendar event: Google Calendar link + .ics file contents
   hooks.ts        useCountdown, useEnvelope (client)
   templates-meta.ts  Template list (id, name, description, colour) = rotation order; legacy id mapping
   site.ts         Base URL for Open Graph
 templates/
   index.ts        Template registry (dynamic import) + getTemplate(id, fallback)
-  film/ diary/ mixtape/ terminal/ boarding/ schoolyard/ timetable/ cute/   One component per template, accepting { view: InviteView }
+  film/ diary/ mixtape/ terminal/ boarding/ schoolyard/ timetable/ cute/   One component per template, accepting { view: InviteView },
+                  plus text.ts with that template's fixed strings as { vi, en }
   shared/         Pic (next/image or an empty frame), icons, AddToCalendar (Add to calendar button)
 public/photos/test/   Thanh Duy's test photos (9 photos from Drive Img_test)
 assets/               TTF fonts for the /og image (DancingScript, Fraunces, Inter)
@@ -45,24 +50,33 @@ assets/               TTF fonts for the /og image (DancingScript, Fraunces, Inte
 1. `app/page.tsx` receives `searchParams` and calls `getInvite()` (reads Blob, falls back to `lib/invite.ts`).
 2. `guestFromParams()` reads the guest from `?to=` or from `?title=&name=` (legacy `?xh=&ten=`).
 3. Template priority: `?m=` (legacy `?mau=`) > template inside the token > `invite.template`. Old ids are mapped by `normalizeTemplateId()`.
-4. `buildView(guest, invite)` precomputes the date and time (Asia/Ho_Chi_Minh), the Google Calendar link, the `.ics` link, Maps, and the invitation text with `{guest}` filled in.
-5. Renders the template component + `TemplateSwitcher`.
-6. `generateMetadata` sets the title ("Thư mời {guest} · Tốt nghiệp {name}") and the image `/og?t=<template>&to=<token>`.
+4. Language priority: `?lang=` > the `lang` cookie (set by the language button) > the language inside the token > Vietnamese.
+5. `buildView(guest, invite, lang)` swaps in the English content where the language is English, then precomputes the date and time (Asia/Ho_Chi_Minh), the Google Calendar link, the `.ics` link, Maps, and the invitation text with `{guest}` filled in.
+6. Renders the template component + `LanguageSwitcher` + `TemplateSwitcher`.
+7. `generateMetadata` sets the title and description in the chosen language (`common[lang].meta`) and the image `/og?t=<template>&to=<token>` (plus `&lang=en` in English).
 
 `/` and `/og` are dynamic (they read the latest content on every request). `/og` is CDN-cached for 1 hour.
 
 ## Guest link format
-- `?to=` + base64url(UTF-8 `"honorific|name|template"`), e.g. `anh|Tuấn|film`. The template may be empty.
+- `?to=` + base64url(UTF-8 `"honorific|name|template|lang"`), e.g. `anh|Tuấn|film` or `anh|Tuấn||en`. The template may be empty; the language is only added for English.
 - Hand-typed link: `?title=anh&name=Tuấn&m=schoolyard` (legacy `?xh=anh&ten=Tuấn&mau=...` still works).
 - Names go through `clean()`: NFC, control characters and `|` removed, at most 60 characters. React escapes them when rendering.
 - Anyone who edits the link can change the displayed name. Acceptable for an invitation sent to friends.
+
+## Languages (Vietnamese and English)
+- Everything guests see is in both languages. Vietnamese is the default; the "EN / VI" button switches and the choice is remembered for a year (cookie `lang`). `?lang=en` in a link forces English for that visit.
+- Fixed strings: shared ones in `lib/i18n.ts` (`common`: switch buttons, countdown units, calendar picker, page title, preview image), per-template ones in `templates/<id>/text.ts`. Use them with `const t = tr(text, view.lang)`.
+- Content the admin edits has an English copy in `invite.en` (degree, school, ceremony name, city, venue, address, invitation, letter, contact button, share message) plus `captionEn` per album photo. An empty English field falls back to the Vietnamese text.
+- In English the guest is named without the Vietnamese honorific (`guestNameEn()`: "anh Tuấn" becomes "Tuấn", "cả nhà" becomes "everyone"); without a name it is "Friend" / "you". Dates use the `en-GB` locale.
+- The admin can pick the language of each guest's link (it goes into the token) and gets the English share message for English links. Maps always search the Vietnamese address.
+- When adding text to a template, add it to both `vi` and `en` in its `text.ts`, never as a literal in the component.
 
 ## Old paths and ids
 Links already sent to guests must keep working. `next.config.ts` redirects (308) the old Vietnamese paths: `/tao-link` → `/admin`, `/admin/dang-nhap` → `/admin/login`, `/admin/thong-tin` → `/admin/content`, `/lich.ics` → `/calendar.ics`. Old template ids inside tokens, `?m=` or saved content are mapped: `nhatky` → `diary`, `chuyenbay` → `boarding`, `santruong` → `schoolyard`, `tkb` → `timetable`, `dethuong` → `cute`. Removed templates (`bao`, `apphich`) fall back to the default template.
 
 ## Adding a template
-Create `templates/<id>/` with a component accepting `{ view: InviteView }`, register it in `templates/index.ts` and `lib/templates-meta.ts`.
-Calendar button: use `<AddToCalendar links={view.links}>…</AddToCalendar>` (from `templates/shared/AddToCalendar`) instead of writing `<a href={links.calendar}>` yourself. It renders an `<a>`, so it still picks up the template's button bar style (`.bar a`); pass `className` if needed.
+Create `templates/<id>/` with a component accepting `{ view: InviteView }` and a `text.ts` with its strings as `{ vi, en }` (add `labelEn`/`descEn` in `lib/templates-meta.ts` too), register it in `templates/index.ts` and `lib/templates-meta.ts`.
+Calendar button: use `<AddToCalendar links={view.links} lang={view.lang}>…</AddToCalendar>` (from `templates/shared/AddToCalendar`) instead of writing `<a href={links.calendar}>` yourself. It renders an `<a>`, so it still picks up the template's button bar style (`.bar a`); pass `className` if needed.
 
 The original mockups of the first 4 templates are in the project folder `ux/templates/*.html` (preview: https://claude.ai/artifact/DFi1hyQk9qf24HHgVneX9Q).
 

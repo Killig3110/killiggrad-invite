@@ -1,11 +1,13 @@
 "use client";
 /* Behaviour shared by all templates: countdown and envelope. */
 import { useEffect, useState } from "react";
+import { common, type Lang } from "./i18n";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
 /** Returns null until running in the browser (avoids hydration mismatch), 0 once the time has come. */
-export function useCountdown(iso: string) {
+export function useCountdown(iso: string, lang: Lang = "vi") {
+  const [d, h, m, sec] = common[lang].countdown;
   const [left, setLeft] = useState<number | null>(null);
   useEffect(() => {
     const target = new Date(iso).getTime();
@@ -16,12 +18,12 @@ export function useCountdown(iso: string) {
   }, [iso]);
   const units: [string, string][] =
     left === null
-      ? [["--", "ngày"], ["--", "giờ"], ["--", "phút"], ["--", "giây"]]
+      ? [["--", d], ["--", h], ["--", m], ["--", sec]]
       : [
-          [String(Math.floor(left / 86400)), "ngày"],
-          [pad(Math.floor((left % 86400) / 3600)), "giờ"],
-          [pad(Math.floor((left % 3600) / 60)), "phút"],
-          [pad(left % 60), "giây"],
+          [String(Math.floor(left / 86400)), d],
+          [pad(Math.floor((left % 86400) / 3600)), h],
+          [pad(Math.floor((left % 3600) / 60)), m],
+          [pad(left % 60), sec],
         ];
   return { left, units, done: left === 0 };
 }

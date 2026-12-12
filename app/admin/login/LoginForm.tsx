@@ -2,16 +2,19 @@
 
 import { useActionState } from "react";
 import { login } from "../actions";
+import { adminText } from "@/lib/admin-dict";
+import type { Lang } from "@/lib/i18n";
 import s from "../generator.module.css";
 
-export default function LoginForm({ problem }: { problem: string | null }) {
+export default function LoginForm({ problem, lang }: { problem: string | null; lang: Lang }) {
+  const t = adminText[lang].login;
   const [error, action, pending] = useActionState(login, null);
   return (
     <>
       <header className={s.header}>
         <div>
-          <h1>Đăng nhập admin</h1>
-          <p>Khu này chỉ dành cho chủ thiệp: tạo link mời và sửa thông tin thiệp.</p>
+          <h1>{t.title}</h1>
+          <p>{t.intro}</p>
         </div>
       </header>
       <main className={s.main}>
@@ -19,7 +22,7 @@ export default function LoginForm({ problem }: { problem: string | null }) {
           {!problem ? (
             <form action={action} style={{ display: "grid", gap: 14 }}>
               <label>
-                Mật khẩu
+                {t.password}
                 <input type="password" name="password" autoComplete="current-password" required autoFocus />
               </label>
               {error && (
@@ -28,13 +31,12 @@ export default function LoginForm({ problem }: { problem: string | null }) {
                 </p>
               )}
               <button className={s.go} disabled={pending}>
-                {pending ? "Đang kiểm tra..." : "Vào trang admin"}
+                {pending ? t.checking : t.enter}
               </button>
             </form>
           ) : (
             <p className={s.hint} style={{ margin: 0 }}>
-              {problem} Vào Vercel, mở project, chọn Settings, Environment Variables, đặt <b>ADMIN_PASSWORD</b> (ít nhất 16 ký tự) và{" "}
-              <b>SESSION_SECRET</b> (chuỗi ngẫu nhiên, ít nhất 32 ký tự) rồi Redeploy.
+              {problem} {t.setup}
             </p>
           )}
         </section>

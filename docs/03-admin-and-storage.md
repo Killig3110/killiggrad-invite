@@ -27,8 +27,11 @@
 - Locally: the file is POSTed to the same route and saved to `public/uploads/` (gitignored).
 - Removing a photo from the album does **not** delete the file on Blob (kept simple). Hobby includes 1 GB; a 2000px photo is about 300 to 600 KB, so there is plenty of room.
 
+## Admin language
+The admin pages are bilingual too (strings in `lib/admin-dict.ts`). The EN / VI button in the admin menu sets the same `lang` cookie as the invite. The printed QR image uses the language of the guest's link, not the admin's.
+
 ## Edit form (`/admin/content`)
-Default template, graduate, date and venue, invitation text (`{guest}`), letter, main photo (click the photo to pick the crop focal point `position`), stamp photo, album (captions, wide photos, reorder, delete, add several), contact button, default way to address guests, message sent with the link. Warns before leaving with unsaved changes.
+Default template, graduate, date and venue, invitation text (`{guest}`), letter, main photo (click the photo to pick the crop focal point `position`), stamp photo, album (captions, wide photos, reorder, delete, add several), contact button, default way to address guests, message sent with the link. An "English version" section holds the English copy of the texts (`invite.en`), each field showing the Vietnamese text as a placeholder; every album photo also has an English caption. Empty English fields fall back to Vietnamese. Warns before leaving with unsaved changes.
 
 ## Link generator (`/admin`)
-One person (honorific, name, template) or a whole list (one person per line, the honorific is detected, templates rotate or one is chosen). Buttons to copy the link, copy the message, share, and a QR code per guest. History is kept in localStorage `killiggrad.links` (only in that browser). There is a redesign mockup (not built yet): https://claude.ai/artifact/C6jibXJk59izBPBQGxSNmf.
+One person (honorific, name, template, invite language) or a whole list (one person per line, the honorific is detected, templates rotate or one is chosen, one language for the whole list). English links copy the English share message. Buttons to copy the link, copy the message, share, and a QR code per guest. History is kept in localStorage `killiggrad.links` (only in that browser). There is a redesign mockup (not built yet): https://claude.ai/artifact/C6jibXJk59izBPBQGxSNmf.

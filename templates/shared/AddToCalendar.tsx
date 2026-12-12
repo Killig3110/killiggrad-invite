@@ -6,15 +6,16 @@
    and it still opens Google Calendar before JavaScript has run.
 
    In a new template:
-     <AddToCalendar links={view.links}>Save the date</AddToCalendar>
+     <AddToCalendar links={view.links} lang={view.lang}>{t.saveDate}</AddToCalendar>
    (className / children per template, e.g. add a <CalendarIcon />) */
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import type { InviteView } from "@/lib/view";
+import { common, type Lang } from "@/lib/i18n";
 import s from "./calendar.module.css";
 
 type Device = "ios" | "android" | "other";
-type Props = { links: Pick<InviteView["links"], "calendar" | "ics">; className?: string; children: ReactNode };
+type Props = { links: Pick<InviteView["links"], "calendar" | "ics">; lang?: Lang; className?: string; children: ReactNode };
 
 function detect(): { device: Device; inApp: boolean } {
   const ua = navigator.userAgent;
@@ -47,7 +48,8 @@ const ICONS = {
   ),
 };
 
-export default function AddToCalendar({ links, className, children }: Props) {
+export default function AddToCalendar({ links, lang = "vi", className, children }: Props) {
+  const t = common[lang].calendar;
   const [open, setOpen] = useState(false);
   const [env, setEnv] = useState<{ device: Device; inApp: boolean } | null>(null);
   const first = useRef<HTMLAnchorElement>(null);
@@ -73,26 +75,26 @@ export default function AddToCalendar({ links, className, children }: Props) {
     {
       id: "google" as const,
       title: "Google Calendar",
-      sub: "Điện thoại Android, máy tính",
+      sub: t.googleSub,
       href: links.calendar,
       newTab: true,
       suggest: device === "android" || device === "other",
     },
     {
       id: "apple" as const,
-      title: "Lịch iPhone / iPad",
-      sub: "Ứng dụng Lịch của Apple",
+      title: t.apple,
+      sub: t.appleSub,
       href: links.ics,
       newTab: false, // open straight in Safari so the "Add to Calendar" sheet shows
       suggest: device === "ios",
     },
     {
       id: "ics" as const,
-      title: "Outlook, lịch khác",
-      sub: "Tải file .ics rồi mở bằng ứng dụng lịch",
+      title: t.other,
+      sub: t.otherSub,
       href: links.ics,
       newTab: false,
-      download: "le-tot-nghiep.ics",
+      download: t.fileName,
       suggest: false,
     },
   ];
@@ -122,8 +124,8 @@ export default function AddToCalendar({ links, className, children }: Props) {
             <div className={s.scrim} onClick={close} />
             <div className={s.sheet} role="dialog" aria-modal="true" aria-labelledby="cal-h">
               <div className={s.head}>
-                <h2 id="cal-h">Thêm vào lịch của bạn</h2>
-                <button type="button" className={s.x} onClick={close} aria-label="Đóng">
+                <h2 id="cal-h">{t.heading}</h2>
+                <button type="button" className={s.x} onClick={close} aria-label={t.close}>
                   ×
                 </button>
               </div>
@@ -145,15 +147,13 @@ export default function AddToCalendar({ links, className, children }: Props) {
                         <b>{o.title}</b>
                         <small>{o.sub}</small>
                       </span>
-                      {o.suggest && env && <em>Hợp với máy bạn</em>}
+                      {o.suggest && env && <em>{t.suggested}</em>}
                     </a>
                   </li>
                 ))}
               </ul>
               {env?.inApp && (
-                <p className={s.note}>
-                  Đang mở trong Zalo hay Messenger? Nếu bấm không thêm được, chọn nút ⋯ ở góc rồi “Mở bằng trình duyệt” (Safari, Chrome) và thử lại.
-                </p>
+                <p className={s.note}>{t.inApp}</p>
               )}
             </div>
           </>,

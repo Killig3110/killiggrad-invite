@@ -5,6 +5,8 @@
 import { useEffect, useState } from "react";
 import QRCode from "qrcode";
 import s from "./generator.module.css";
+import { adminText } from "@/lib/admin-dict";
+import type { Lang } from "@/lib/i18n";
 
 const QR_OPTS = { errorCorrectionLevel: "M" as const, color: { dark: "#000000", light: "#ffffff" } };
 
@@ -23,7 +25,7 @@ export function slug(text: string) {
 }
 
 /** Printable PNG: 1080 x 1290, white background */
-async function printable(link: string, label: string) {
+async function printable(link: string, label: string, scanText: string) {
   const W = 1080;
   const PAD = 60;
   const QR = W - PAD * 2;
@@ -53,13 +55,13 @@ async function printable(link: string, label: string) {
   ctx.fillText(label, W / 2, PAD + QR + 90);
   ctx.fillStyle = "#6b5b4d";
   ctx.font = `400 36px ${fam}`;
-  ctx.fillText("Quét mã để mở thiệp", W / 2, PAD + QR + 150);
+  ctx.fillText(scanText, W / 2, PAD + QR + 150);
 
   return new Promise<Blob>((ok, fail) => c.toBlob((b) => (b ? ok(b) : fail(new Error("toBlob"))), "image/png"));
 }
 
-export async function downloadQr(link: string, label: string) {
-  const blob = await printable(link, label);
+export async function downloadQr(link: string, label: string, scanText: string) {
+  const blob = await printable(link, label, scanText);
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
@@ -70,7 +72,9 @@ export async function downloadQr(link: string, label: string) {
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
-export default function GuestQr({ link, label, size = 168 }: { link: string; label: string; size?: number }) {
+/** lang = language of the admin page; cardLang = language of the guest's invite, used on the printed image */
+export default function GuestQr({ link, label, size = 168, lang, cardLang }: { link: string; label: string; size?: number; lang: Lang; cardLang: Lang }) {
+  const t = adminText[lang].qr;
   const [src, setSrc] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -87,23 +91,23 @@ export default function GuestQr({ link, label, size = 168 }: { link: string; lab
   return (
     <div className={s.qr}>
       <div className={s.qrimg} style={{ width: size, height: size }}>
-        {src && <img src={src} width={size} height={size} alt={`Mã QR mở thiệp của ${label}`} />}
+        {src && <img src={src} width={size} height={size} alt={t.alt(label)} />}
       </div>
       <div className={s.qrside}>
-        <p>Quét mã này bằng camera điện thoại là mở đúng thiệp của {label}. Tải về để in lên thiệp giấy.</p>
+        <p>{t.note(label)}</p>
         <button
           type="button"
           disabled={busy}
           onClick={async () => {
             setBusy(true);
             try {
-              await downloadQr(link, label);
+              await downloadQr(link, label, adminText[cardLang].qr.scan);
             } finally {
               setBusy(false);
             }
           }}
         >
-          {busy ? "Đang tạo ảnh…" : "Tải mã QR"}
+          {busy ? t.making : t.download}
         </button>
       </div>
     </div>

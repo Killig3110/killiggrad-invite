@@ -2,6 +2,7 @@
    (iPhone/iPad Calendar, Outlook, Samsung Calendar...). Both are built from the same content the admin saved,
    so changing the date at /admin/content also changes the calendar entry for guests who add it afterwards. */
 import type { Invite } from "./invite";
+import { common, type Lang } from "./i18n";
 
 export type CalendarEvent = {
   title: string;
@@ -11,12 +12,13 @@ export type CalendarEvent = {
   details: string;
 };
 
-export function calendarEvent(invite: Invite): CalendarEvent {
+/** invite should already be in the target language (see localizeInvite in lib/view.ts) */
+export function calendarEvent(invite: Invite, lang: Lang = "vi"): CalendarEvent {
   const { graduate: g, event: e } = invite;
   const start = new Date(e.start);
   const end = new Date(start.getTime() + e.durationMinutes * 60000);
   return {
-    title: `${e.title} của ${g.shortName} 🎓`,
+    title: common[lang].calendar.eventTitle(e.title, g.shortName),
     start,
     end,
     location: [e.venue, e.address].filter(Boolean).join(", "),
@@ -41,8 +43,8 @@ export function googleCalendarUrl(ev: CalendarEvent) {
 }
 
 /** Path of the .ics file. Includes the start time so browsers don't reuse an old file after the date changes in admin. */
-export function icsPath(ev: CalendarEvent) {
-  return `/calendar.ics?v=${Math.floor(ev.start.getTime() / 1000).toString(36)}`;
+export function icsPath(ev: CalendarEvent, lang: Lang = "vi") {
+  return `/calendar.ics?v=${Math.floor(ev.start.getTime() / 1000).toString(36)}${lang === "vi" ? "" : `&lang=${lang}`}`;
 }
 
 /** Escape characters per RFC 5545: \ ; , and newlines */
@@ -69,7 +71,7 @@ function fold(line: string) {
   return out.join("\r\n ");
 }
 
-export function buildIcs(ev: CalendarEvent, opts: { url?: string; now?: Date } = {}) {
+export function buildIcs(ev: CalendarEvent, opts: { url?: string; now?: Date; lang?: Lang } = {}) {
   const lines = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
@@ -88,7 +90,7 @@ export function buildIcs(ev: CalendarEvent, opts: { url?: string; now?: Date } =
     ...(opts.url ? [`URL:${opts.url}`] : []),
     "BEGIN:VALARM",
     "ACTION:DISPLAY",
-    `DESCRIPTION:${esc(`Ngày mai: ${ev.title}`)}`,
+    `DESCRIPTION:${esc(common[opts.lang ?? "vi"].calendar.reminder(ev.title))}`,
     "TRIGGER:-P1D",
     "END:VALARM",
     "END:VEVENT",

@@ -26,7 +26,9 @@ Go to **`/admin/content`**, edit, then Save (Vercel Blob must be enabled, see be
 3. An empty `""` photo shows a placeholder frame. Next.js optimises images; originals around 2000px are enough.
 
 ## How links work
-`https://your-site/?to=YW5ofFR1deG6pW4`: the token is "honorific|name|template" (UTF-8, base64url), so Vietnamese names with diacritics survive. Hand-typed links work too: `?title=anh&name=Tuấn&m=film`.
+`https://your-site/?to=YW5ofFR1deG6pW4`: the token is "honorific|name|template|lang" (UTF-8, base64url), so Vietnamese names with diacritics survive. Hand-typed links work too: `?title=anh&name=Tuấn&m=film&lang=en`.
+
+The invite is bilingual (Vietnamese by default, English with the EN / VI button, remembered per browser). The admin chooses the language of each guest's link and can edit the English texts under "English version". Details: `docs/02-architecture.md`, section Languages.
 Anyone who edits the link can change the displayed name. Fine for an invitation sent to friends.
 
 ## Running locally

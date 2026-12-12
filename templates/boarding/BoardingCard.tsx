@@ -9,6 +9,8 @@ import Pic, { type Shot } from "../shared/Pic";
 import { CalendarIcon, ChatIcon, PinIcon } from "../shared/icons";
 import s from "./boarding.module.css";
 import AddToCalendar from "../shared/AddToCalendar";
+import { tr } from "@/lib/i18n";
+import { text } from "./text";
 
 const body = Be_Vietnam_Pro({ subsets: ["latin", "vietnamese"], weight: ["400", "600", "800"], variable: "--f-body" });
 const mono = Space_Mono({ subsets: ["latin", "vietnamese"], weight: ["400", "700"], variable: "--f-mono" });
@@ -35,8 +37,9 @@ function Barcode({ seed }: { seed: string }) {
 
 export default function BoardingCard({ view }: { view: InviteView }) {
   const { graduate: g, date: d, event: e, photos, links } = view;
-  const { units, done } = useCountdown(d.iso);
-  const portrait: Shot = { ...photos.portrait, caption: `Cơ trưởng ${g.name}` };
+  const { units, done } = useCountdown(d.iso, view.lang);
+  const t = tr(text, view.lang);
+  const portrait: Shot = { ...photos.portrait, caption: t.captainPhoto(g.name) };
   const stops = photos.gallery.slice(0, 6);
   const flight = `TN${g.classOf}`;
   const seat = `${(Number(view.guest.number) % 30) + 1}${"ABCDEF"[Number(view.guest.number) % 6]}`;
@@ -49,50 +52,50 @@ export default function BoardingCard({ view }: { view: InviteView }) {
             ✈
           </span>
           <div>
-            <small>Hãng bay Tốt Nghiệp</small>
-            <h1>Thẻ lên tàu bay</h1>
+            <small>{t.airline}</small>
+            <h1>{t.title}</h1>
           </div>
         </header>
 
-        <section className={s.pass} aria-label="Thẻ lên tàu bay">
+        <section className={s.pass} aria-label={t.title}>
           <div className={s.route}>
             <div>
-              <b>SV</b>
-              <small>Sinh viên</small>
+              <b>{t.from[0]}</b>
+              <small>{t.from[1]}</small>
             </div>
             <div className={s.plane} aria-hidden>
               <span />✈<span />
             </div>
             <div>
-              <b>CN</b>
-              <small>Cử nhân</small>
+              <b>{t.to[0]}</b>
+              <small>{t.to[1]}</small>
             </div>
           </div>
 
           <div className={s.passenger}>
-            <small>Hành khách</small>
+            <small>{t.passenger}</small>
             <strong>{view.guest.label}</strong>
           </div>
 
           <dl className={s.grid}>
             <div>
-              <dt>Chuyến bay</dt>
+              <dt>{t.flight}</dt>
               <dd>{flight}</dd>
             </div>
             <div>
-              <dt>Ngày</dt>
+              <dt>{t.date}</dt>
               <dd>{d.short}</dd>
             </div>
             <div>
-              <dt>Cất cánh</dt>
+              <dt>{t.departs}</dt>
               <dd>{d.time}</dd>
             </div>
             <div>
-              <dt>Ghế</dt>
+              <dt>{t.seat}</dt>
               <dd>{seat}</dd>
             </div>
             <div className={s.wide}>
-              <dt>Cửa ra tàu bay</dt>
+              <dt>{t.gate}</dt>
               <dd>
                 {e.venue}
                 <small>{e.address}</small>
@@ -104,35 +107,33 @@ export default function BoardingCard({ view }: { view: InviteView }) {
 
           <div className={s.stub}>
             <div>
-              <small>Hạng vé</small>
-              <b>Khách quý</b>
-              <small>
-                Số vé {flight}-{view.guest.number}
-              </small>
+              <small>{t.class}</small>
+              <b>{t.vip}</b>
+              <small>{t.ticketNo(`${flight}-${view.guest.number}`)}</small>
             </div>
             <Barcode seed={view.guest.raw + view.guest.number} />
           </div>
         </section>
 
         <section className={s.note}>
-          <p className={s.hi}>{view.guest.label} ơi,</p>
+          <p className={s.hi}>{t.hi(view.guest.label)}</p>
           <p>{view.message}</p>
         </section>
 
-        <section className={s.board} aria-label="Bảng giờ bay">
-          <h2>Khởi hành</h2>
+        <section className={s.board} aria-label={t.board}>
+          <h2>{t.departures}</h2>
           <div className={s.row}>
             <span>{d.time}</span>
             <span>{flight}</span>
-            <span className={s.dest}>Lễ tốt nghiệp</span>
-            <span className={s.on}>Đúng giờ</span>
+            <span className={s.dest}>{t.destination}</span>
+            <span className={s.on}>{t.onTime}</span>
           </div>
           <p className={s.when}>
-            {d.weekday}, {d.short} · ra cửa trước {d.time} {d.daypart} · hạ cánh khoảng {d.endTime}
+            {t.when(d.weekday, d.short, d.time, d.daypart, d.endTime)}
           </p>
-          <div className={s.flaps} aria-label="Đếm ngược tới giờ cất cánh">
+          <div className={s.flaps} aria-label={t.countdown}>
             {done ? (
-              <p className={s.on}>Đã tới giờ cất cánh!</p>
+              <p className={s.on}>{t.takeOff}</p>
             ) : (
               units.map(([v, l]) => (
                 <span key={l} className={s.flap}>
@@ -146,9 +147,9 @@ export default function BoardingCard({ view }: { view: InviteView }) {
 
         <section className={s.captain}>
           <figure>
-            <Pic shot={portrait} sizes="(max-width: 560px) 92vw, 520px" priority blankClass={s.blank} />
+            <Pic shot={portrait} sizes="(max-width: 560px) 92vw, 520px" priority blankClass={s.blank} lang={view.lang} />
             <figcaption>
-              <small>Cơ trưởng chuyến bay</small>
+              <small>{t.captain}</small>
               <b>{g.name}</b>
               <span>
                 {g.degree} · {g.school}
@@ -159,14 +160,14 @@ export default function BoardingCard({ view }: { view: InviteView }) {
 
         {stops.length > 0 && (
           <section className={s.trip}>
-            <h2>Hành trình bốn năm</h2>
-            <div className={s.cards} tabIndex={0} aria-label="Ảnh kỷ niệm, vuốt ngang để xem">
+            <h2>{t.journey}</h2>
+            <div className={s.cards} tabIndex={0} aria-label={t.journeyHint}>
               {stops.map((sh, i) => (
                 <figure key={i} className={s.post}>
-                  <Pic shot={sh} sizes="(max-width: 560px) 62vw, 260px" blankClass={s.blank} />
+                  <Pic shot={sh} sizes="(max-width: 560px) 62vw, 260px" blankClass={s.blank} lang={view.lang} />
                   <figcaption>{sh.caption}</figcaption>
                   <span className={s.stamp} aria-hidden>
-                    Chặng {i + 1}
+                    {t.leg(i + 1)}
                   </span>
                 </figure>
               ))}
@@ -175,21 +176,21 @@ export default function BoardingCard({ view }: { view: InviteView }) {
         )}
 
         <section className={s.letter}>
-          <h2>Lời nhắn từ cơ trưởng</h2>
+          <h2>{t.message}</h2>
           <p>{view.letter}</p>
           <p className={s.sig}>{g.shortName}</p>
         </section>
       </main>
 
-      <nav className={s.bar} aria-label="Hành động">
+      <nav className={s.bar} aria-label={t.actions}>
         <div>
-          <AddToCalendar links={links}>
+          <AddToCalendar links={links} lang={view.lang}>
             <CalendarIcon />
-            Lưu lịch
+            {t.saveDate}
           </AddToCalendar>
           <a href={links.map} target="_blank" rel="noopener noreferrer">
             <PinIcon />
-            Chỉ đường
+            {t.directions}
           </a>
           {links.contact && (
             <a className={s.go} href={links.contact} target="_blank" rel="noopener noreferrer">

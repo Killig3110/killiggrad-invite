@@ -41,16 +41,16 @@ export const invite = {
     // Order = order on the film strip. The "Film roll" template uses the first 5 photos for the polaroid board
     // (photos with wide: true span the whole row) and photos 6 to 9 as side decorations on desktop.
     gallery: [
-      { src: "/photos/test/p0281.jpg", caption: "Bên dòng suối" },
-      { src: "/photos/test/p0414.jpg", caption: "Selfie mỗi sáng" },
-      { src: "/photos/test/p0277.jpg", caption: "Góc sách cũ", wide: true },
-      { src: "/photos/test/p0279.jpg", caption: "Một tối se lạnh" },
-      { src: "/photos/test/p0361.jpg", caption: "Giữa biển người" },
-      { src: "/photos/test/p0336.jpg", caption: "Nghĩ gì đó" },
-      { src: "/photos/test/p0278.jpg", caption: "Cười lên nào" },
-      { src: "/photos/test/p0327.jpg", caption: "Đi mua đồ" },
-      { src: "/photos/test/p0282.jpg", caption: "Like cái nha" },
-    ] as { src: string; caption: string; position?: string; wide?: boolean }[],
+      { src: "/photos/test/p0281.jpg", caption: "Bên dòng suối", captionEn: "By the stream" },
+      { src: "/photos/test/p0414.jpg", caption: "Selfie mỗi sáng", captionEn: "Morning selfie" },
+      { src: "/photos/test/p0277.jpg", caption: "Góc sách cũ", captionEn: "Old book corner", wide: true },
+      { src: "/photos/test/p0279.jpg", caption: "Một tối se lạnh", captionEn: "A chilly evening" },
+      { src: "/photos/test/p0361.jpg", caption: "Giữa biển người", captionEn: "In the crowd" },
+      { src: "/photos/test/p0336.jpg", caption: "Nghĩ gì đó", captionEn: "Lost in thought" },
+      { src: "/photos/test/p0278.jpg", caption: "Cười lên nào", captionEn: "Smile!" },
+      { src: "/photos/test/p0327.jpg", caption: "Đi mua đồ", captionEn: "Shopping run" },
+      { src: "/photos/test/p0282.jpg", caption: "Like cái nha", captionEn: "Give it a like" },
+    ] as { src: string; caption: string; captionEn?: string; position?: string; wide?: boolean }[],
   },
 
   // "Let me know" button: a Zalo link (https://zalo.me/09xxxxxxxx) or Messenger (https://m.me/facebook.name). Empty = hide the button.
@@ -60,6 +60,25 @@ export const invite = {
   fallbackGuest: "bạn",
   // Suggested message on the link generator page. {guest} = honorific + name, {call} = honorific (or name), {link} = the link
   shareTemplate: "Gửi {guest}, mời {call} đến chung vui ngày tốt nghiệp của tui nha 🎓 {link}",
+
+  /* ENGLISH versions of the texts above, shown when the card is read in English.
+     An empty "" falls back to the Vietnamese text. Names, dates and photos are shared.
+     In English, {guest} becomes the guest's name (no Vietnamese honorific), or "you" when the link has no name. */
+  en: {
+    degree: "Information Technology",
+    school: "Ho Chi Minh City University of Technology and Engineering (HCMUTE)",
+    title: "Graduation Ceremony",
+    city: "Saigon",
+    venue: "Ho Chi Minh City University of Technology and Engineering",
+    address: "01 Vo Van Ngan, Thu Duc, Ho Chi Minh City",
+    message:
+      "Four years, countless late-night deadlines and more than a few packs of instant noodles. My graduation day would mean so much more with {guest} there.",
+    letter:
+      "Life has no second time, so love yourself a little more and cherish the people who are still by your side! Thank you for being with me through all my student years. See you at school, and remember to smile big so I can take your picture.",
+    contactLabel: "Let me know",
+    // {guest} = name, {call} = name (or "you"), {link} = the link
+    shareTemplate: "Hi {guest}, I'd love for you to come celebrate my graduation 🎓 {link}",
+  },
 };
 
 export type Invite = typeof invite;
