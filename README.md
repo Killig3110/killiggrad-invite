@@ -1,28 +1,32 @@
-# Thiệp mời tốt nghiệp + trang tạo link
+# Thiệp mời tốt nghiệp + trang tạo link theo tên khách
 
-Trang tĩnh thuần (HTML/CSS/JS), không cần server hay database, deploy miễn phí.
+Next.js (App Router), không database. Deploy miễn phí trên **Vercel (gói Hobby)**.
 
-| File | Dùng để |
-|---|---|
-| `config.js` | **Thông tin thiệp: chỉ cần sửa file này** (tên, trường, ngày giờ, địa điểm, lời nhắn, link Zalo/Messenger) |
-| `index.html` | Thiệp mời. Đọc tên khách từ link `?to=...` |
-| `tao-link.html` | Trang tạo link riêng cho từng khách (một người hoặc cả danh sách) |
-| `link.js` | Mã hoá tên khách vào link (không cần sửa) |
-| `photo.jpg` | (tuỳ chọn) ảnh chân dung, rồi đặt `photo: "photo.jpg"` trong `config.js` |
+- `/` thiệp mời. Đọc tên khách từ link `?to=...` và gọi đúng tên họ.
+- `/tao-link` trang tạo link cho một người hoặc cả danh sách, kèm lời nhắn để gửi Zalo/Messenger.
+- `/og?to=...` ảnh xem trước 1200×630 có tên khách, hiện khi dán link vào Zalo/Messenger/Facebook.
+
+## Sửa thông tin thiệp
+Mọi thứ nằm trong **`lib/invite.ts`**: tên, ngành, trường, ngày giờ, địa điểm, lời nhắn, link Zalo/Messenger. Hiện đang là dữ liệu mẫu.
+
+### Thêm ảnh (sau buổi chụp pre-grad)
+1. Bỏ ảnh vào `public/photos/`, ví dụ `public/photos/chan-dung.jpg`.
+2. Trong `lib/invite.ts`, phần `photos`:
+   - `portrait: "/photos/chan-dung.jpg"` cho ảnh lớn ở đầu thiệp (ảnh dọc đẹp nhất, mặt nằm ở nửa trên ảnh vì chữ đè lên nửa dưới).
+   - `gallery`: mỗi ảnh một dòng `{ src: "/photos/1.jpg", caption: "Chú thích" }`. Thêm bớt dòng tuỳ ý, xoá hết thì phần bộ ảnh tự ẩn.
+3. Ảnh nào để trống `""` sẽ hiện khung ảnh tạm. Next.js tự nén ảnh, nên cứ để ảnh gốc khoảng 2000px là đủ.
 
 ## Cách link hoạt động
-`https://ten-trang/?to=YW5ofFR1deG6pW4` → mã trong link là "danh xưng|tên" (UTF‑8, base64url),
-nên tên tiếng Việt có dấu không bị lỗi và link nhìn gọn. Link gõ tay cũng chạy: `?xh=anh&ten=Tuấn`.
+`https://ten-trang/?to=YW5ofFR1deG6pW4`: mã là "danh xưng|tên" (UTF-8, base64url) nên tên tiếng Việt có dấu không lỗi. Link gõ tay cũng chạy: `?xh=anh&ten=Tuấn`.
+Ai sửa link cũng đổi được tên hiển thị. Với thiệp gửi bạn bè thì không sao.
 
-Lưu ý: ai cũng có thể sửa link để đổi tên hiển thị. Với thiệp gửi bạn bè thì không sao.
-Bản xem trước khi dán link vào Zalo/Messenger hiện tiêu đề chung (trang tĩnh không thể đổi theo tên khách).
+## Chạy trên máy
+```bash
+npm install
+npm run dev   # http://localhost:3000/tao-link
+```
 
-## Deploy miễn phí (chọn 1)
-- **Netlify Drop**: vào https://app.netlify.com/drop, kéo thả cả thư mục. Xong.
-- **Cloudflare Pages**: Workers & Pages → Create → Pages → Upload assets → kéo thả thư mục.
-- **GitHub Pages**: đẩy thư mục lên repo, Settings → Pages → Deploy from branch `main` / root.
-
-Sau khi deploy, mở `https://ten-trang/tao-link.html` để tạo link. Nếu muốn, điền `siteUrl` trong `config.js`.
-
-## Thử trên máy
-`python3 -m http.server` trong thư mục này, rồi mở http://localhost:8000/tao-link.html
+## Deploy lên Vercel (miễn phí)
+1. Vào https://vercel.com/new, đăng nhập bằng GitHub, chọn repo này, bấm Deploy (không cần cấu hình gì).
+2. Mở `https://<ten-du-an>.vercel.app/tao-link` để tạo link.
+3. Nếu gắn tên miền riêng, đặt biến môi trường `NEXT_PUBLIC_SITE_URL=https://ten-mien-cua-ban` để ảnh xem trước dùng đúng tên miền.

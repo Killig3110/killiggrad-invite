@@ -1,0 +1,171 @@
+"use client";
+
+import type { InviteView } from "@/lib/view";
+import { useCountdown, useEnvelope } from "@/lib/hooks";
+import Photo from "./Photo";
+import Ornament from "./Ornament";
+import FilmStrip from "./FilmStrip";
+import s from "./classic.module.css";
+
+const Pin = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z" fill="none" stroke="currentColor" strokeWidth="1.6" />
+    <circle cx="12" cy="10" r="2.6" fill="currentColor" />
+  </svg>
+);
+
+export default function ClassicCard({ view }: { view: InviteView }) {
+  const g = view.graduate;
+  const { phase, open } = useEnvelope(view.guest.label);
+  const { units, done } = useCountdown(view.date.iso);
+  const p = {
+    guestLabel: view.guest.label,
+    initials: view.initials,
+    message: view.message,
+    photos: view.photos,
+    venue: view.event.venue,
+    address: view.event.address,
+    date: { weekday: view.date.weekday, day: view.date.day, monthYear: `Tháng ${Number(view.date.month)} · ${view.date.year}`, time: view.date.time },
+    calendarUrl: view.links.calendar,
+    mapUrl: view.links.map,
+    contactUrl: view.links.contact,
+    contactLabel: view.links.contactLabel,
+  };
+  const v = (i: number) => ({ "--i": i }) as React.CSSProperties;
+  const gallery = p.photos.gallery;
+
+  return (
+    <div className={s.root}>
+      {/* ---------- Phong bì ---------- */}
+      <div
+        className={`${s.envelope} ${phase !== "closed" ? s.opening : ""} ${phase === "open" ? s.gone : ""}`}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="envTo"
+        aria-hidden={phase === "open"}
+      >
+        <div className={s.env}>
+          <div className={s.envBody} onClick={open}>
+            <div className={s.flap} />
+            <div className={s.seal} aria-hidden="true">
+              {p.initials}
+            </div>
+            <div className={s.toLabel}>
+              <small>Gửi</small>
+              <b id="envTo">{p.guestLabel}</b>
+            </div>
+          </div>
+          <p>Bạn có một thiệp mời tốt nghiệp</p>
+          <button className={s.openBtn} type="button" onClick={open} autoFocus>
+            Mở thiệp
+          </button>
+        </div>
+      </div>
+
+      <main className={`${s.main} ${phase === "open" ? s.shown : ""}`} aria-hidden={phase !== "open"}>
+        {/* ---------- Ảnh chính ---------- */}
+        <header className={s.hero}>
+          <div className={s.heroPhoto}>
+            <Photo src={p.photos.portrait.src} alt={`Ảnh tốt nghiệp của ${g.name}`} sizes="(max-width: 560px) 100vw, 560px" priority monogram={p.initials} label="Ảnh chân dung sẽ cập nhật" />
+          </div>
+          <div className={s.heroText}>
+            <p className={`${s.kicker} ${s.reveal}`} style={v(0)}>
+              Lễ tốt nghiệp · Khoá {g.classOf}
+            </p>
+            <h1 className={s.reveal} style={v(1)}>
+              {g.name}
+            </h1>
+            <p className={`${s.heroDeg} ${s.reveal}`} style={v(2)}>
+              {g.degree}
+            </p>
+          </div>
+          <span className={s.cue} aria-hidden="true" />
+        </header>
+
+        {/* ---------- Lời mời ---------- */}
+        <section className={s.invite}>
+          <Ornament className={`${s.orn} ${s.reveal}`} />
+          <p className={`${s.inviteTo} ${s.reveal}`} style={v(3)}>
+            Thân mời
+          </p>
+          <p className={`${s.guest} ${s.reveal}`} style={v(4)}>
+            {p.guestLabel}
+          </p>
+          <p className={`${s.lead} ${s.reveal}`} style={v(5)}>
+            đến chung vui cùng {g.selfPronoun} trong ngày {g.selfPronoun} nhận bằng tốt nghiệp tại
+          </p>
+          <p className={`${s.school} ${s.reveal}`} style={v(5)}>
+            {g.school}
+          </p>
+        </section>
+
+        {/* ---------- Thời gian, địa điểm ---------- */}
+        <section className={s.details} aria-label="Thời gian và địa điểm">
+          <div className={s.frame}>
+            <div className={s.dateRow}>
+              <span className={s.dWeek}>{p.date.weekday}</span>
+              <span className={s.dDay}>{p.date.day}</span>
+              <span className={s.dMonth}>{p.date.monthYear}</span>
+            </div>
+            <p className={s.time}>Bắt đầu lúc {p.date.time}</p>
+            <div className={s.place}>
+              <Pin />
+              <div>
+                <b>{p.venue}</b>
+                <span>{p.address}</span>
+              </div>
+            </div>
+            {done ? (
+              <p className={s.countDone}>Cảm ơn vì đã đến chung vui!</p>
+            ) : (
+              <div className={s.count} aria-label="Đếm ngược đến ngày tốt nghiệp">
+                {units.map(([val, l]) => (
+                  <div key={l}>
+                    <strong>{val}</strong>
+                    <span>{l}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </section>
+
+        {/* ---------- Cuộn phim ảnh ---------- */}
+        {gallery.length > 0 && (
+          <section className={s.gallery} aria-labelledby="g-h">
+            <div className={s.gHead}>
+              <h2 id="g-h">Những khoảnh khắc</h2>
+            </div>
+            <FilmStrip shots={gallery} />
+          </section>
+        )}
+
+        {/* ---------- Lời nhắn ---------- */}
+        <section className={s.note}>
+          <span className={s.quote} aria-hidden="true">
+            “
+          </span>
+          <p className={s.msg}>{p.message}</p>
+          <p className={s.sign}>{g.shortName}</p>
+          <Ornament className={s.orn} />
+        </section>
+
+        <nav className={s.abar} aria-label="Hành động">
+          <div className={s.row}>
+            {p.contactUrl && (
+              <a className={`${s.btn} ${s.go}`} href={p.contactUrl} target="_blank" rel="noopener noreferrer">
+                {p.contactLabel}
+              </a>
+            )}
+            <a className={`${s.btn} ${p.contactUrl ? "" : s.go}`} href={p.calendarUrl} target="_blank" rel="noopener noreferrer">
+              Thêm vào lịch
+            </a>
+            <a className={s.btn} href={p.mapUrl} target="_blank" rel="noopener noreferrer">
+              Chỉ đường
+            </a>
+          </div>
+        </nav>
+      </main>
+    </div>
+  );
+}
