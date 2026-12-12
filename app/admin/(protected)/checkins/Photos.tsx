@@ -1,14 +1,16 @@
 "use client";
 
-/* Check-in photos guests sent, newest first. Images load through an admin-only route. */
+/* Check-in photos guests sent, newest first. Images load through an admin-only route.
+   Photos a guest chose to share can be put on the shared photo wall that other guests see on the day. */
 import { useState, useTransition } from "react";
 import { adminText } from "@/lib/admin-dict";
 import { locale, type Lang } from "@/lib/i18n";
 import { removeCheckin } from "../../checkin-actions";
+import { approveWall } from "../../day-actions";
 import g from "../../generator.module.css";
 import s from "./photos.module.css";
 
-export type Photo = { id: number; who: string; at: string };
+export type Photo = { id: number; who: string; at: string; caption: string; shared: boolean; approved: boolean };
 
 export default function Photos({ lang, initial, window: w }: { lang: Lang; initial: Photo[] | null; window: { from: number; to: number } | null }) {
   const t = adminText[lang].checkins;
@@ -17,6 +19,14 @@ export default function Photos({ lang, initial, window: w }: { lang: Lang; initi
   const [busy, start] = useTransition();
   const fmt = new Intl.DateTimeFormat(locale(lang), { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Ho_Chi_Minh" });
   const who = (p: Photo) => p.who || t.unknown;
+
+  function wall(p: Photo, on: boolean) {
+    setError("");
+    start(async () => {
+      if (await approveWall(p.id, on)) setList((l) => l.map((x) => (x.id === p.id ? { ...x, approved: on } : x)));
+      else setError(t.failed);
+    });
+  }
 
   function drop(p: Photo) {
     if (!confirm(t.delConfirm(who(p)))) return;
@@ -44,6 +54,7 @@ export default function Photos({ lang, initial, window: w }: { lang: Lang; initi
           <section className={g.section} aria-labelledby="h-photos">
             <h2 id="h-photos">{t.count(list.length)}</h2>
             {w && <p className={g.hint}>{t.window(fmt.format(w.from), fmt.format(w.to))}</p>}
+            <p className={g.hint}>{t.wallNote}</p>
             {error && (
               <p className={g.warn} role="alert">
                 {error}
@@ -58,9 +69,16 @@ export default function Photos({ lang, initial, window: w }: { lang: Lang; initi
                       <img src={`/admin/api/checkin/${p.id}`} alt={who(p)} loading="lazy" />
                     </a>
                     <div className={s.meta}>
+                      {p.caption && <q>{p.caption}</q>}
                       <span>{who(p)}</span>
                       <span>{fmt.format(new Date(p.at))}</span>
+                      <em data-on={p.approved}>{p.approved ? t.onWall : p.shared ? t.wantsShare : t.private}</em>
                     </div>
+                    {p.shared && (
+                      <button type="button" onClick={() => wall(p, !p.approved)} disabled={busy}>
+                        {p.approved ? t.offWall : t.toWall}
+                      </button>
+                    )}
                     <button type="button" onClick={() => drop(p)} disabled={busy}>
                       {t.del}
                     </button>

@@ -3,30 +3,13 @@
 /* Server actions guests use from the invite: RSVP, guestbook message, and "opened the link".
    Each one only works with a signed guest link of that invite (site = the invite's owner, lib/owner.ts) whose guest
    still exists on the server. */
-import { verifyGuestToken } from "@/lib/guest-link";
 import { isOwner } from "@/lib/auth";
-import { ownerActive } from "@/lib/accounts";
-import { MAIN_OWNER, ownerFromSegment } from "@/lib/owner";
-import { addMessage, canStore, getGuest, recordOpen, saveRsvp, type StoredGuest } from "@/lib/store";
+import { guestOf } from "@/lib/guest-access";
+import { addMessage, recordOpen, saveRsvp } from "@/lib/store";
 
 export type ReplyError = "badLink" | "noStore" | "empty" | "tooMany" | "failed";
 export type RsvpResult = { ok: true; attending: boolean; companions: number } | { ok: false; error: ReplyError };
 export type MessageResult = { ok: true } | { ok: false; error: ReplyError };
-
-async function guestOf(token: unknown, site: unknown): Promise<StoredGuest | ReplyError> {
-  if (!canStore()) return "noStore";
-  const owner = site === MAIN_OWNER ? MAIN_OWNER : ownerFromSegment(String(site ?? ""));
-  if (!owner) return "badLink";
-  const g = verifyGuestToken(String(token ?? ""), owner);
-  if (!g) return "badLink";
-  try {
-    if (!(await ownerActive(owner))) return "badLink";
-    const stored = await getGuest(g.id);
-    return stored && stored.owner === owner ? stored : "badLink"; // deleted guests can't reply
-  } catch {
-    return "failed";
-  }
-}
 
 export async function sendRsvp(token: string, site: string, attending: boolean, companions: number): Promise<RsvpResult> {
   const g = await guestOf(token, site);

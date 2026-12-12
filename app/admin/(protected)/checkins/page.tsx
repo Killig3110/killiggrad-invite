@@ -14,7 +14,7 @@ export default async function Page() {
     try {
       const [rows, guests] = await Promise.all([listCheckins(owner), listGuests(owner)]);
       const names = new Map(guests.map((g) => [g.id, guestLabel({ prefix: g.prefix, name: g.name })]));
-      photos = rows.map((c) => ({ id: c.id, who: names.get(c.guest_id) ?? "", at: c.created_at }));
+      photos = rows.map((c) => ({ id: c.id, who: names.get(c.guest_id) ?? "", at: c.created_at, caption: c.caption, shared: c.shared, approved: c.approved }));
     } catch {
       photos = null;
     }

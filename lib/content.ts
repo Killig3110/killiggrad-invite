@@ -10,6 +10,7 @@ import path from "node:path";
 import { blankInvite, invite as mainDefaults, type Invite } from "./invite";
 import { normalizeTemplateId, templateOptions } from "./templates-meta";
 import { normalizeContacts } from "./contact";
+import { normalizeDay } from "./day";
 import { MAIN_OWNER } from "./owner";
 
 const safeOwner = (owner: string) => {
@@ -172,6 +173,7 @@ export function normalize(input: unknown, d: Invite = mainDefaults): Invite {
     contactUrl: httpUrl(i.contactUrl, d.contactUrl),
     contactLabel: str(i.contactLabel, d.contactLabel, 40) || d.contactLabel,
     contacts: i.contacts === undefined ? d.contacts : normalizeContacts(i.contacts),
+    day: i.day === undefined ? d.day : normalizeDay(i.day, isPhotoSrc),
     fallbackGuest: str(i.fallbackGuest, d.fallbackGuest, 20) || d.fallbackGuest,
     shareTemplate: str(i.shareTemplate, d.shareTemplate, 500) || d.shareTemplate,
   };

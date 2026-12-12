@@ -66,6 +66,13 @@ Totals (guests, opened, coming, not coming, total people = guests coming plus th
 ## Check-in photos (`/admin/checkins`)
 Photos guests sent, newest first, with the guest's name and time. Images load through `/admin/api/checkin/<id>`, which requires login and redirects to a Supabase link that expires after 60 seconds, so the bucket stays private. Delete removes the file and the row. The page shows the window in which guests can send photos; the admin can test any time by opening a guest's link while logged in.
 
+## Ceremony day (`/admin/day`, `/admin/chat`)
+- **Remind guests**: two message templates (the day before, the morning of) with `{guest}` and `{link}`; copy one guest's message or all of them, for guests who said they are coming or everyone except those who said no.
+- **Meeting spots**: a short welcome line, an optional map image (a screenshot of Google Maps or a campus plan), up to 12 spots with name, note and Google Maps link. Pick "Pin on image" and click the map to place a spot. Saved inside the invite content (`day`), edited only here.
+- **Who is where**: the host sets their own spot; guests set theirs from the invite. Table `presence (owner, who, spot, updated_at)`; entries older than 12 hours are ignored. Refreshed every 15 seconds.
+- **Photo wall**: guests tick "share on the photo wall" when sending a check-in photo (columns `caption`, `shared`, `approved` on `checkins`). Nothing appears until the host approves it at `/admin/checkins`. Wall photos load through `/api/photo/<id>` with the guest's signed link.
+- **Chat**: table `chats (guest_id, owner, from_owner, body, seen)`, max 500 characters per message and 300 per guest. Guests poll every 5 seconds; the inbox shows unread counts.
+
 ## Live preview on the content page
 The **Preview** button next to Save opens a panel (full screen on phones, a side panel on wide screens) with a phone-sized iframe of `/admin-preview`. The editor posts the unsaved draft to it with `postMessage` (same origin only, debounced 250 ms); the iframe runs `buildView()` in the browser and renders the chosen template, sample guest and language. Nothing is saved until Save.
 
