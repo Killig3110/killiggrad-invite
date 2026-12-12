@@ -10,6 +10,7 @@ import s from "./terminal.module.css";
 import AddToCalendar from "../shared/AddToCalendar";
 import { tr } from "@/lib/i18n";
 import { text } from "./text";
+import Intro from "./Intro";
 
 const mono = JetBrains_Mono({ subsets: ["latin", "vietnamese"], weight: ["400", "700"], variable: "--f-mono" });
 
@@ -44,6 +45,7 @@ export default function TerminalCard({ view }: { view: InviteView }) {
 
   return (
     <div className={`${s.root} ${mono.variable}`}>
+      <Intro view={view} />
       <main className={s.win}>
         <header className={s.bar}>
           <span className={s.dots} aria-hidden>

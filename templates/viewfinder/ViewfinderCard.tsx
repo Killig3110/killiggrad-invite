@@ -12,6 +12,7 @@ import AddToCalendar from "../shared/AddToCalendar";
 import { tr } from "@/lib/i18n";
 import { text } from "./text";
 import s from "./viewfinder.module.css";
+import Intro from "./Intro";
 
 const head = Chakra_Petch({ subsets: ["latin", "vietnamese"], weight: ["500", "700"], variable: "--f-head" });
 const mono = JetBrains_Mono({ subsets: ["latin", "vietnamese"], weight: ["400", "700"], variable: "--f-mono" });
@@ -26,6 +27,7 @@ export default function ViewfinderCard({ view }: { view: InviteView }) {
 
   return (
     <div className={`${s.root} ${head.variable} ${mono.variable}`}>
+      <Intro view={view} />
       <main className={s.card}>
         <header className={s.status} aria-hidden>
           <span className={s.rec}>

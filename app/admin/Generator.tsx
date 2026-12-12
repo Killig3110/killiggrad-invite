@@ -11,6 +11,7 @@ import { common, isLang, type Lang } from "@/lib/i18n";
 import { createGuests, loadGuests, removeGuest, type GuestError, type GuestLink } from "./guest-actions";
 import s from "./generator.module.css";
 import GuestQr from "./GuestQr";
+import IntroPreview from "./IntroPreview";
 
 /* Old history (from before signed links) lives in localStorage. Only read to offer remaking signed links. */
 type OldSaved = Guest & { t: number };
@@ -287,7 +288,6 @@ export default function Generator({ shareTemplate, shareTemplateEn, lang, proble
     return !needle || label(g).toLowerCase().includes(needle);
   });
 
-  const pvName = current.lang === "en" ? guestNameEn(current) : label(current);
   const ogSrc = existing
     ? `/og?${new URLSearchParams({ t: tpl || existing.template || "", to: existing.token, ...(cardLang === "en" ? { lang: "en" } : {}) })}`
     : `/og?${new URLSearchParams({ t: tpl, ...(cardLang === "en" ? { lang: "en" } : {}) })}`;
@@ -602,16 +602,14 @@ export default function Generator({ shareTemplate, shareTemplateEn, lang, proble
               <span>{t.pvLive}</span>
             </div>
             <div className={s.stage}>
-              <div className={s.env} aria-hidden="true">
-                <div className={s.flap} />
-                <div className={s.seal}>{monogram}</div>
-                <div className={s.to}>
-                  <small>{cardLang === "en" ? adminText.en.gen.dear : adminText.vi.gen.dear}</small>
-                  <b key={pvName} className={pvName ? s.pop : s.ph}>
-                    {pvName || (cardLang === "en" ? "friend" : "bạn")}
-                  </b>
-                </div>
-              </div>
+              <IntroPreview
+                template={tpl}
+                prefix={clean(prefix)}
+                name={clean(name) || (cardLang === "en" ? "Alex" : "Tuấn")}
+                lang={cardLang}
+                replayLabel={t.replay}
+                title={t.pvTitle}
+              />
               <p>{t.pvFirst}</p>
             </div>
           </section>

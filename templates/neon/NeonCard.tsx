@@ -11,6 +11,7 @@ import AddToCalendar from "../shared/AddToCalendar";
 import { tr } from "@/lib/i18n";
 import { text } from "./text";
 import s from "./neon.module.css";
+import Intro from "./Intro";
 
 const sign = Tilt_Neon({ subsets: ["latin", "vietnamese"], weight: "400", variable: "--f-sign" });
 const head = Unbounded({ subsets: ["latin", "vietnamese"], weight: ["600", "800"], variable: "--f-head" });
@@ -25,6 +26,7 @@ export default function NeonCard({ view }: { view: InviteView }) {
 
   return (
     <div className={`${s.root} ${sign.variable} ${head.variable} ${body.variable}`}>
+      <Intro view={view} />
       <main className={s.card}>
         <section className={s.hero}>
           <p className={s.open}>

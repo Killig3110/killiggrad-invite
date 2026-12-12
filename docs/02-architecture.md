@@ -124,6 +124,19 @@ Times in the file are UTC (`DTSTART:20270108T010000Z` = 08:00 Vietnam time); cal
 ## Per-guest QR codes
 On `/admin` every link has a QR code (generated in the browser with the `qrcode` library, no external service). "Download QR" saves a 1080x1290 PNG: a large QR code, the guest's name and a "scan to open" line, for printing on paper cards. In the "Many people" and "Recently created" tables, the **QR** button on each row opens that guest's code.
 
+## Opening screens (intros)
+Every template opens with its own themed screen before the card; the guest taps (or presses Enter) to open it. Film and cute draw theirs inside the card component; the other nine use `templates/<id>/Intro.tsx` + `intro.module.css` inside the shared shell `templates/shared/Intro.tsx` (full-screen overlay, `data-phase="closed|opening"` for the CSS, fades out at the end). The opened state is kept per session through `useEnvelope`, and reduced motion skips the animation.
+- diary: a closed notebook with the guest's name on a label; the cover flips open.
+- mixtape: a cassette player; PLAY spins the reels.
+- terminal: an ssh login types itself out; Enter runs `./open_invite.sh` and the screen collapses like a CRT.
+- boarding: the boarding pass is scanned at the gate, gets a BOARDED stamp and flies up.
+- schoolyard: the school bell rings and the gate swings open, petals fall.
+- timetable: a folded note passed in class unfolds.
+- trailer: a title card billing the guest, then a 3-2-1 film leader countdown.
+- viewfinder: an out-of-focus camera screen; the shutter locks focus, the iris closes with a flash.
+- neon: an unlit neon sign with the guest's name; the switch makes it flicker on.
+The admin Send invites page shows the chosen template's real intro in a phone frame (`app/admin/IntroPreview.tsx`, an iframe of `/admin-preview` that gets `{template, prefix, name, lang, intro}` and remounts the card on each change; "Replay" shows it again).
+
 ## Template notes
 - **film** (Film roll): a kraft envelope that opens (state kept in sessionStorage), a running film strip, the main polaroid, an invitation ticket with the guest's name, a countdown, a polaroid board (first 5 photos, `wide` spans the row, with a lightbox), a letter. On desktop, 4 decorative polaroids on the sides (photos 6 to 9).
 - **diary** (Diary): grid paper, cut-out photos, stickers, sticky notes.
