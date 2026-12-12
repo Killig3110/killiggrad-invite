@@ -9,13 +9,18 @@
 - [ ] Send the missing details and photos (see 05), or enter them at `/admin/content`.
 - [ ] After the friend accounts PR: run `supabase/schema.sql` again in Supabase (adds the `accounts` table and an `owner` column to every table; existing rows become yours). Then create accounts at `/admin/users`.
 - [ ] After the ceremony day PR: run `supabase/schema.sql` again (adds caption/share columns to `checkins` and the `presence` and `chats` tables). Then add meeting spots and a map at `/admin/day`.
+- [ ] After the guest UI PR: no schema change. Wishes written earlier that were never approved stay hidden; show them at `/admin/guestbook` if you want them on the invite. If a friend's invite has no English, turn English off (or on) in the English section of `/admin/content`.
 - [ ] Review the mockup of the new link generator page (https://claude.ai/artifact/C6jibXJk59izBPBQGxSNmf).
 
 ## Possible next work
 - Delete old photo files on Blob when they are removed from the album.
 - Done so far: signed links and guest list, RSVP and moderated guestbook, open tracking, Zalo/Messenger/phone buttons, private check-in photos, admin stats page, per-template preview images, live preview in admin, redesigned Send invites page with a sent tracker.
 
+## Possible next work (notifications)
+- Real push (Web Push with a service worker) or email for new RSVPs, wishes and messages when no admin tab is open; today notifications only appear while the admin or invite page is open.
+
 ## Known limitations
+- Admin badges count from when the owner last opened each page on that browser; another browser starts counting from its first visit.
 - Deleting a guest does not invalidate a link already sent; only changing `GUEST_LINK_SECRET` does (and that invalidates all of them).
 - Supabase free projects pause after 7 days without requests (Restore in the dashboard).
 - Zalo/Messenger cache preview images: after editing the content, already-sent links may show the old image for a while.

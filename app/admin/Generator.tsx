@@ -59,6 +59,8 @@ type Props = {
   shareTemplate: string; shareTemplateEn: string; lang: Lang; problems: GuestError[]; monogram: string;
   /** Styles the invite has every photo and text for; only these can be given to guests */
   ready: string[];
+  /** The invite has an English version: offer English links */
+  english: boolean;
 };
 
 /** A stored guest as the Guest shape used by the rest of the page */
@@ -71,7 +73,7 @@ const asGuest = (g: GuestLink): Guest => ({
 const sameGuest = (a: Guest, b: Guest) =>
   a.prefix === b.prefix && a.name === b.name && (a.template ?? "") === (b.template ?? "") && (a.lang ?? "vi") === (b.lang ?? "vi");
 
-export default function Generator({ path, shareTemplate, shareTemplateEn, lang, problems, monogram, ready }: Props) {
+export default function Generator({ path, shareTemplate, shareTemplateEn, lang, problems, monogram, ready, english }: Props) {
   const t = adminText[lang].gen;
   const tplName = (id?: string) => {
     const o = templateOptions.find((x) => x.id === id);
@@ -397,10 +399,12 @@ export default function Generator({ path, shareTemplate, shareTemplateEn, lang, 
                     ))}
                   </select>
                 </label>
-                <label>
-                  {t.lang}
-                  <LangSelect value={cardLang} onChange={setCardLang} />
-                </label>
+                {english && (
+                  <label>
+                    {t.lang}
+                    <LangSelect value={cardLang} onChange={setCardLang} />
+                  </label>
+                )}
               </div>
               {ready.length < templateOptions.length && <p className={s.hint}>{t.notReadyHint(templateOptions.length - ready.length)}</p>}
               <div className={s.tone}>
@@ -468,10 +472,12 @@ export default function Generator({ path, shareTemplate, shareTemplateEn, lang, 
                     ))}
                   </select>
                 </label>
-                <label>
-                  {t.lang}
-                  <LangSelect value={bulkLang} onChange={setBulkLang} />
-                </label>
+                {english && (
+                  <label>
+                    {t.lang}
+                    <LangSelect value={bulkLang} onChange={setBulkLang} />
+                  </label>
+                )}
               </div>
               <label className={s.lbl} htmlFor="g-bulk" style={{ marginTop: 14 }}>
                 {t.pasteLabel}

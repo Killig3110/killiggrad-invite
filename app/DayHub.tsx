@@ -1,7 +1,7 @@
 "use client";
 
-/* Ceremony day, for guests with a signed link. During the check-in window (lib/checkin.ts) the invite shows a banner
-   and a "Today" pill that open a sheet with four tabs:
+/* Ceremony day, for guests with a signed link. During the check-in window (lib/checkin.ts) the guest buttons
+   (GuestLayer.tsx) show a "Today" button and a hint pointing at it; it opens this sheet with four tabs:
    - Check in: send a photo (with a caption, optionally to the shared photo wall)
    - Meeting spots: the venue map with pins, "I'm here" / "On my way", who is where, where the owner is
    - Photo wall: shared photos the owner approved
@@ -44,31 +44,12 @@ async function shrink(file: File): Promise<Blob> {
   return new Promise((ok, fail) => c.toBlob((b) => (b ? ok(b) : fail(new Error("toBlob"))), "image/jpeg", 0.85));
 }
 
-export default function DayHub({ token, site, lang, owner, plan, preview, photos }: Props) {
+export default function DayHub({ token, site, lang, owner, plan, preview, photos, onClose, onChatSeen }: Props & { onClose: () => void; onChatSeen?: () => void }) {
   const t = common[lang].day;
-  const [open, setOpen] = useState(false);
-  const [banner, setBanner] = useState(false);
   const [tab, setTab] = useState<Tab>(photos !== null ? "checkin" : "spots");
   const [live, setLive] = useState<DayLive | null>(null);
-  const key = "kg.day." + token.slice(-12);
-
-  // Show the banner once per tab until the guest opens or hides it
-  useEffect(() => {
-    try {
-      if (!sessionStorage.getItem(key)) setBanner(true);
-    } catch {
-      setBanner(true);
-    }
-  }, [key]);
-  const hideBanner = () => {
-    setBanner(false);
-    try {
-      sessionStorage.setItem(key, "1");
-    } catch {}
-  };
 
   useEffect(() => {
-    if (!open) return;
     let stop = false;
     const tick = async () => {
       if (document.hidden) return;
@@ -77,20 +58,14 @@ export default function DayHub({ token, site, lang, owner, plan, preview, photos
     };
     tick();
     const id = setInterval(tick, POLL_MS);
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     document.addEventListener("keydown", onKey);
     return () => {
       stop = true;
       clearInterval(id);
       document.removeEventListener("keydown", onKey);
     };
-  }, [open, token, site]);
-
-  function show(next?: Tab) {
-    hideBanner();
-    if (next) setTab(next);
-    setOpen(true);
-  }
+  }, [token, site, onClose]);
 
   const tabs: { id: Tab; label: string }[] = [
     ...(photos !== null ? [{ id: "checkin" as const, label: t.checkinTitle }] : []),
@@ -101,52 +76,37 @@ export default function DayHub({ token, site, lang, owner, plan, preview, photos
 
   return (
     <>
-      <button type="button" className={s.pill} aria-expanded={open} aria-controls="day-sheet" onClick={() => show()}>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-          <path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z" />
-        </svg>
-        <span className={s.label}>{t.open}</span>
-      </button>
-      {banner && !open && (
-        <div className={d.banner} role="region" aria-label={t.heading}>
-          <div>
-            <b>{t.bannerToday(owner)}</b>
-            <small>{preview ? t.bannerPreview : t.bannerSub}</small>
-          </div>
-          <button type="button" className={d.bOpen} onClick={() => show()}>
-            {t.openFull}
-          </button>
-          <button type="button" className={d.bX} onClick={hideBanner} aria-label={t.dismiss}>
+      <div className={s.scrim} onClick={onClose} />
+      <div className={s.sheet} id="day-sheet" role="dialog" aria-modal="true" aria-labelledby="day-h">
+        <div className={s.top}>
+          <h2 id="day-h">{t.bannerToday(owner)}</h2>
+          <button type="button" className={s.x} onClick={onClose} aria-label={t.close}>
             ×
           </button>
         </div>
-      )}
-      {open && (
-        <>
-          <div className={s.scrim} onClick={() => setOpen(false)} />
-          <div className={s.sheet} id="day-sheet" role="dialog" aria-modal="true" aria-labelledby="day-h">
-            <div className={s.top}>
-              <h2 id="day-h">{t.bannerToday(owner)}</h2>
-              <button type="button" className={s.x} onClick={() => setOpen(false)} aria-label={t.close}>
-                ×
-              </button>
-            </div>
-            {preview && <p className={d.preview}>{t.bannerPreview}</p>}
-            {plan.welcome && <p className={s.hint} style={{ marginTop: 8, fontSize: 14, color: "#2a211b" }}>{plan.welcome}</p>}
-            <div className={d.tabs} role="tablist">
-              {tabs.map((x) => (
-                <button key={x.id} type="button" role="tab" aria-selected={tab === x.id} onClick={() => setTab(x.id)}>
-                  {x.label}
-                </button>
-              ))}
-            </div>
-            {tab === "checkin" && photos !== null && <CheckinPart token={token} site={site} lang={lang} owner={owner} count={photos} onSent={() => loadDay(token, site).then((r) => r.ok && setLive(r.live))} />}
-            {tab === "spots" && <SpotsView lang={lang} owner={owner} plan={plan} live={live} onPick={(spot) => setMySpot(token, site, spot)} onLive={setLive} />}
-            {tab === "wall" && <Wall lang={lang} live={live} token={token} site={site} />}
-            {tab === "chat" && <ChatPart token={token} site={site} lang={lang} owner={owner} />}
-          </div>
-        </>
-      )}
+        {preview && <p className={d.preview}>{t.bannerPreview}</p>}
+        {plan.welcome && <p className={d.welcome}>{plan.welcome}</p>}
+        <div className={d.tabs} role="tablist">
+          {tabs.map((x) => (
+            <button
+              key={x.id}
+              type="button"
+              role="tab"
+              aria-selected={tab === x.id}
+              onClick={() => {
+                setTab(x.id);
+                if (x.id === "chat") onChatSeen?.();
+              }}
+            >
+              {x.label}
+            </button>
+          ))}
+        </div>
+        {tab === "checkin" && photos !== null && <CheckinPart token={token} site={site} lang={lang} owner={owner} count={photos} onSent={() => loadDay(token, site).then((r) => r.ok && setLive(r.live))} />}
+        {tab === "spots" && <SpotsView lang={lang} owner={owner} plan={plan} live={live} onPick={(spot) => setMySpot(token, site, spot)} onLive={setLive} />}
+        {tab === "wall" && <Wall lang={lang} live={live} token={token} site={site} />}
+        {tab === "chat" && <ChatPart token={token} site={site} lang={lang} owner={owner} />}
+      </div>
     </>
   );
 }

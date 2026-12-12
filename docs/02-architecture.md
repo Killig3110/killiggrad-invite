@@ -12,10 +12,13 @@
 ```
 app/
   page.tsx              The card (/). Reads the guest from the link, picks a template and a language, renders it + the two buttons
-  ReplySheet.tsx        "Reply" button + sheet for signed guest links: check-in photo, RSVP, guestbook, contact buttons, open beacon
+  GuestLayer.tsx        Everything over the invite: button row (Reply, Today, chat, Zalo/Messenger/phone) in the template's colours
+                        (lib/guest-theme.ts), hint bubble with an arrow, wishes rising like live-stream comments, chat note,
+                        open beacon; polls ping() in reply-actions.ts every 20 s
+  ReplySheet.tsx        Reply sheet for signed guest links: RSVP, wishes, chat, meeting spots
   api/checkin/route.ts  Check-in photo upload (signed link, ceremony day only, JPEG/PNG/WebP up to 4 MB)
   reply-actions.ts      Public server actions: sendRsvp, sendMessage, markOpened (each verifies the signed token)
-  LanguageSwitcher.tsx  "EN / VI" button: saves the choice in the "lang" cookie and renders the page again
+  LanguageSwitcher.tsx  "EN / VI" button (only when invite.en.on): saves the choice in the "lang" cookie and renders the page again
   og/route.tsx          1200x630 preview image with the guest's name; one design per template in og/styles.tsx
   admin-preview/        Live preview iframe for /admin/content (login required, outside /admin so admin styles don't leak)
   calendar.ics/route.ts .ics calendar file (iPhone Calendar, Outlook...) built from the saved admin content
@@ -26,7 +29,7 @@ app/
     (protected)/layout.tsx  Requires login for every page inside
     (protected)/page.tsx    /admin = link generator (Generator.tsx), each guest gets a QR code (GuestQr.tsx)
     (protected)/stats/      /admin/stats = per-guest opens, reply, guestbook and photo counts, plus totals (server component)
-    (protected)/guestbook/  /admin/guestbook = approve, hide or delete guestbook messages (Moderation.tsx)
+    (protected)/guestbook/  /admin/guestbook = hide, show again or delete wishes (Moderation.tsx)
     guestbook-actions.ts  Server actions for moderation (login required)
     (protected)/checkins/   /admin/checkins = check-in photos (Photos.tsx), delete; checkin-actions.ts
     api/checkin/[id]/   Admin-only photo route: redirects to a 60-second signed Supabase link, or sends the local file
@@ -70,7 +73,7 @@ scripts/build-icons.py  Regenerates the site icons with Pillow (python3 scripts/
 3. Template: the one inside the token if the invite has everything that style shows (`gapsFor` in `lib/requirements.ts`), otherwise `invite.template`. Guests can't change it; `?m=` (legacy `?mau=`) only works for the logged-in owner, to try a style. Old ids are mapped by `normalizeTemplateId()`.
 4. Language priority: `?lang=` > the `lang` cookie (set by the language button) > the language inside the token > Vietnamese.
 5. `buildView(guest, invite, lang)` swaps in the English content where the language is English, then precomputes the date and time (Asia/Ho_Chi_Minh), the Google Calendar link, the `.ics` link, Maps, and the invitation text with `{guest}` filled in.
-6. Renders the template component + `LanguageSwitcher` (plus the Reply and ceremony-day buttons for signed links).
+6. Renders the template component + `GuestLayer` (language button when the invite has English; button row and hints for signed links; rising wishes for guests and the logged-in owner).
 7. `generateMetadata` sets the title and description in the chosen language (`common[lang].meta`) and the image `/og?t=<template>&to=<token>` (plus `&lang=en` in English).
 
 `/` and `/og` are dynamic (they read the latest content on every request). `/og` is CDN-cached for 1 hour.
@@ -88,7 +91,7 @@ scripts/build-icons.py  Regenerates the site icons with Pillow (python3 scripts/
 - Only for signed links whose guest still exists, and only when storage is available; otherwise the invite shows as before.
 - A "Reply" pill joins the language and style pills at the top right (icon only under 400px). It opens a sheet: "I'll be there" / "Sorry, I can't make it", the number of people coming with them (0 to 10), then the guestbook.
 - RSVP: one row per guest, replaced when they change their mind.
-- Guestbook: at most 5 messages per guest, 500 characters each. New messages wait for approval in `/admin/guestbook`; only approved ones show on invites, and only to guests with a signed link. The guest sees how many of theirs are waiting.
+- Guestbook: at most 5 messages per guest, 500 characters each. Wishes show at once (stored with `approved = true`) and rise over the card for guests with a signed link and for the logged-in owner on their own invite. The owner can hide (`approved = false`) or delete them in `/admin/guestbook`. Wishes written before this change that were never approved stay hidden until shown again there.
 - Opens: the sheet component calls `markOpened` once per browser tab (sessionStorage), so link-preview bots (no JavaScript) and reloads don't count. The admin's own visits (admin cookie) are skipped. Stored as first open, last open and count.
 - Guests are told about open tracking: a small line at the bottom of the invite and in the sheet ("This card notes when you open your link, so Thanh Duy knows you've seen it.").
 - Contact buttons: Zalo (`zalo.me/<number>`), Messenger (`m.me/<username>`) and Call (`tel:`), from `invite.contacts` edited at `/admin/content`. Shown in the sheet for signed links only, so the owner's number isn't on the public page. They work even before Supabase is set up.
@@ -96,6 +99,7 @@ scripts/build-icons.py  Regenerates the site icons with Pillow (python3 scripts/
 - Strings live in `common[lang].reply` (`lib/i18n.ts`).
 
 ## Languages (Vietnamese and English)
+- English is optional per invite (`invite.en.on`, a switch in the English section of `/admin/content`). Off: the page is always Vietnamese, the EN / VI button is hidden and the link page offers no English links. Content saved before the switch existed counts as on if any English text was written.
 - Everything guests see is in both languages. Vietnamese is the default; the "EN / VI" button switches and the choice is remembered for a year (cookie `lang`). `?lang=en` in a link forces English for that visit.
 - Fixed strings: shared ones in `lib/i18n.ts` (`common`: switch buttons, countdown units, calendar picker, page title, preview image), per-template ones in `templates/<id>/text.ts`. Use them with `const t = tr(text, view.lang)`.
 - Content the admin edits has an English copy in `invite.en` (degree, school, ceremony name, city, venue, address, invitation, letter, contact button, share message) plus `captionEn` per album photo. An empty English field falls back to the Vietnamese text.

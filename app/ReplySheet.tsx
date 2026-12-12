@@ -1,21 +1,23 @@
 "use client";
 
-/* "Reply" button next to the language and style pills. Opens a sheet where the guest says whether they can come
-   (and how many people come with them), writes in the guestbook, chats privately with the owner, sees the meeting
-   spots (when the owner set some) and contacts the owner (Zalo, Messenger, phone). Only rendered for signed guest
-   links; each part shows only when it is available. Check-in photos are in the ceremony-day sheet (DayHub.tsx).
-   Also notes, once per tab, that the guest opened the link. */
+/* The Reply sheet, opened from the guest buttons (GuestLayer.tsx). Tabs: RSVP (coming or not, with how many people),
+   wishes (shown right away on the invite), private chat with the owner, and the meeting spots before the day.
+   Contact buttons (Zalo, Messenger, phone) are on the guest buttons themselves, not in here. */
 import { useEffect, useState, useTransition } from "react";
 import { common, locale, type Lang } from "@/lib/i18n";
 import type { DayPlan } from "@/lib/day";
-import { markOpened, sendMessage, sendRsvp, type ReplyError } from "./reply-actions";
+import type { ShownMessage } from "@/lib/wishes";
+import { sendMessage, sendRsvp, type ReplyError } from "./reply-actions";
 import ChatPart from "./ChatPart";
 import { SpotsView } from "./DayHub";
 import s from "./reply.module.css";
+import d from "./day.module.css";
 
-export type ShownMessage = { id: number; who: string; body: string; at: string };
-export type Replies = { rsvp: { attending: boolean; companions: number } | null; messages: ShownMessage[]; pending: number };
+export type { ShownMessage };
+export type Rsvp = { attending: boolean; companions: number } | null;
+export type Replies = { rsvp: Rsvp; messages: ShownMessage[]; pending: number };
 export type ContactLink = { kind: "zalo" | "messenger" | "phone"; href: string };
+export type ReplyTab = "rsvp" | "wish" | "chat" | "spots";
 
 type Props = {
   token: string;
@@ -24,84 +26,72 @@ type Props = {
   lang: Lang;
   owner: string;
   replies: Replies | null;
-  contacts: ContactLink[];
   /** Meeting spots to show before the day (read-only); null = none or shown in the day sheet instead */
   spots: DayPlan | null;
   /** Private chat with the owner (needs storage) */
   chat: boolean;
+  tab: ReplyTab;
+  onTab: (t: ReplyTab) => void;
+  onClose: () => void;
+  onRsvp: (r: Rsvp) => void;
+  /** A wish was sent: float it on the card right away */
+  onWish: (w: ShownMessage) => void;
+  wishes: ShownMessage[];
 };
 
 const MAX_COMPANIONS = 10;
 const MAX_MESSAGE = 500;
 
-export default function ReplySheet({ token, site, lang, owner, replies, contacts, spots, chat }: Props) {
+export default function ReplySheet({ token, site, lang, owner, replies, spots, chat, tab, onTab, onClose, onRsvp, onWish, wishes }: Props) {
   const t = common[lang].reply;
-  const [open, setOpen] = useState(false);
-
-  // Count the open once per tab (reloads don't count again)
-  useEffect(() => {
-    const key = "kg.opened." + token.slice(-12);
-    try {
-      if (sessionStorage.getItem(key)) return;
-      sessionStorage.setItem(key, "1");
-    } catch {
-      // private mode: still count
-    }
-    markOpened(token, site).catch(() => {});
-  }, [token, site]);
 
   useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [open]);
+  }, [onClose]);
 
-  if (!replies && !contacts.length && !chat) return null;
+  const tabs: { id: ReplyTab; label: string }[] = [
+    ...(replies ? [{ id: "rsvp" as const, label: t.tabRsvp }, { id: "wish" as const, label: t.tabWish }] : []),
+    ...(chat ? [{ id: "chat" as const, label: t.tabChat }] : []),
+    ...(spots ? [{ id: "spots" as const, label: t.tabSpots }] : []),
+  ];
+  const cur = tabs.some((x) => x.id === tab) ? tab : tabs[0]?.id;
 
   return (
     <>
-      <button type="button" className={s.pill} aria-expanded={open} aria-controls="reply-sheet" onClick={() => setOpen((o) => !o)}>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-          <path d="M4 5h16v11H8l-4 4z" />
-        </svg>
-        <span className={s.label}>{t.open}</span>
-      </button>
-      {open && (
-        <>
-          <div className={s.scrim} onClick={() => setOpen(false)} />
-          <div className={s.sheet} id="reply-sheet" role="dialog" aria-modal="true" aria-labelledby="reply-h">
-            <div className={s.top}>
-              <h2 id="reply-h">{t.heading}</h2>
-              <button type="button" className={s.x} onClick={() => setOpen(false)} aria-label={t.close}>
-                ×
+      <div className={s.scrim} onClick={onClose} />
+      <div className={s.sheet} id="reply-sheet" role="dialog" aria-modal="true" aria-labelledby="reply-h">
+        <div className={s.top}>
+          <h2 id="reply-h">{t.heading}</h2>
+          <button type="button" className={s.x} onClick={onClose} aria-label={t.close}>
+            ×
+          </button>
+        </div>
+        {tabs.length > 1 && (
+          <div className={d.tabs} role="tablist">
+            {tabs.map((x) => (
+              <button key={x.id} type="button" role="tab" aria-selected={cur === x.id} onClick={() => onTab(x.id)}>
+                {x.label}
               </button>
-            </div>
-            {replies && <RsvpPart token={token} site={site} lang={lang} saved={replies.rsvp} />}
-            {replies && <BookPart token={token} site={site} lang={lang} owner={owner} messages={replies.messages} pending={replies.pending} />}
-            {chat && <ChatPart token={token} site={site} lang={lang} owner={owner} />}
-            {spots && <SpotsView lang={lang} owner={owner} plan={spots} live={null} />}
-            {contacts.length > 0 && (
-              <section aria-labelledby="contact-h">
-                <h3 id="contact-h">{t.contact(owner)}</h3>
-                <div className={s.contacts}>
-                  {contacts.map((c) => (
-                    <a key={c.kind} href={c.href} target={c.kind === "phone" ? undefined : "_blank"} rel="noopener noreferrer" data-kind={c.kind}>
-                      {t[c.kind]}
-                    </a>
-                  ))}
-                </div>
-              </section>
-            )}
-            {replies && <p className={s.privacy}>{t.openNote(owner)}</p>}
+            ))}
           </div>
-        </>
-      )}
+        )}
+        {cur === "rsvp" && replies && <RsvpPart token={token} site={site} lang={lang} saved={replies.rsvp} onSaved={onRsvp} />}
+        {cur === "wish" && replies && <BookPart token={token} site={site} lang={lang} owner={owner} messages={wishes} onWish={onWish} />}
+        {cur === "chat" && chat && (
+          <section>
+            <ChatPart token={token} site={site} lang={lang} owner={owner} />
+          </section>
+        )}
+        {cur === "spots" && spots && <SpotsView lang={lang} owner={owner} plan={spots} live={null} />}
+        {replies && <p className={s.privacy}>{t.openNote(owner)}</p>}
+      </div>
     </>
   );
 }
 
-function RsvpPart({ token, site, lang, saved: initial }: { token: string; site: string; lang: Lang; saved: Replies["rsvp"] }) {
+function RsvpPart({ token, site, lang, saved: initial, onSaved }: { token: string; site: string; lang: Lang; saved: Rsvp; onSaved: (r: Rsvp) => void }) {
   const t = common[lang].reply;
   const [saved, setSaved] = useState(initial);
   const [attending, setAttending] = useState<boolean | null>(initial?.attending ?? null);
@@ -117,6 +107,7 @@ function RsvpPart({ token, site, lang, saved: initial }: { token: string; site: 
       const r = await sendRsvp(token, site, attending, attending ? companions : 0).catch(() => ({ ok: false as const, error: "failed" as ReplyError }));
       if (r.ok) {
         setSaved({ attending: r.attending, companions: r.companions });
+        onSaved({ attending: r.attending, companions: r.companions });
         setCompanions(r.companions);
         setNote(t.thanks);
       } else setNote(t.errors[r.error]);
@@ -162,10 +153,9 @@ function RsvpPart({ token, site, lang, saved: initial }: { token: string; site: 
   );
 }
 
-function BookPart({ token, site, lang, owner, messages, pending }: { token: string; site: string; lang: Lang; owner: string; messages: ShownMessage[]; pending: number }) {
+function BookPart({ token, site, lang, owner, messages, onWish }: { token: string; site: string; lang: Lang; owner: string; messages: ShownMessage[]; onWish: (w: ShownMessage) => void }) {
   const t = common[lang].reply;
   const [body, setBody] = useState("");
-  const [waiting, setWaiting] = useState(pending);
   const [note, setNote] = useState("");
   const [busy, start] = useTransition();
   const dateFmt = new Intl.DateTimeFormat(locale(lang), { day: "numeric", month: "short", timeZone: "Asia/Ho_Chi_Minh" });
@@ -175,30 +165,30 @@ function BookPart({ token, site, lang, owner, messages, pending }: { token: stri
     if (!body.trim()) return setNote(t.errors.empty);
     setNote("");
     start(async () => {
-      const r = await sendMessage(token, site, body).catch(() => ({ ok: false as const, error: "failed" as ReplyError }));
+      const r = await sendMessage(token, site, body, lang).catch(() => ({ ok: false as const, error: "failed" as ReplyError }));
       if (r.ok) {
         setBody("");
-        setWaiting((n) => n + 1);
         setNote(t.sent(owner));
+        onWish(r.wish);
       } else setNote(t.errors[r.error]);
     });
   }
 
   return (
     <section aria-labelledby="book-h">
-      <h3 id="book-h">{t.book}</h3>
+      <h3 id="book-h" className={s.hint}>
+        {t.wishIntro(owner)}
+      </h3>
       <form onSubmit={submit}>
-        <textarea value={body} onChange={(e) => setBody(e.target.value)} maxLength={MAX_MESSAGE} rows={3} placeholder={t.placeholder(owner)} aria-labelledby="book-h" />
+        <textarea value={body} onChange={(e) => setBody(e.target.value)} maxLength={MAX_MESSAGE} rows={3} placeholder={t.wishPh(owner)} aria-label={t.book} />
         <button type="submit" className={s.main} disabled={busy || !body.trim()}>
-          {busy ? t.sending : t.send}
+          {busy ? t.sending : t.sendWish}
         </button>
       </form>
-      {note ? (
+      {note && (
         <p className={s.note} role="status">
           {note}
         </p>
-      ) : (
-        waiting > 0 && <p className={s.hint}>{t.pending(waiting)}</p>
       )}
       {messages.length ? (
         <ul className={s.msgs}>

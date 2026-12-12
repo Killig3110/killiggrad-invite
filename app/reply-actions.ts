@@ -5,11 +5,13 @@
    still exists on the server. */
 import { isOwner } from "@/lib/auth";
 import { guestOf } from "@/lib/guest-access";
-import { addMessage, recordOpen, saveRsvp } from "@/lib/store";
+import { addMessage, canStore, listMessages, recordOpen, saveRsvp, unreadForGuest } from "@/lib/store";
+import { toShown, type ShownMessage } from "@/lib/wishes";
+import { isLang, type Lang } from "@/lib/i18n";
 
 export type ReplyError = "badLink" | "noStore" | "empty" | "tooMany" | "failed";
 export type RsvpResult = { ok: true; attending: boolean; companions: number } | { ok: false; error: ReplyError };
-export type MessageResult = { ok: true } | { ok: false; error: ReplyError };
+export type MessageResult = { ok: true; wish: ShownMessage } | { ok: false; error: ReplyError };
 
 export async function sendRsvp(token: string, site: string, attending: boolean, companions: number): Promise<RsvpResult> {
   const g = await guestOf(token, site);
@@ -22,12 +24,12 @@ export async function sendRsvp(token: string, site: string, attending: boolean, 
   }
 }
 
-export async function sendMessage(token: string, site: string, body: string): Promise<MessageResult> {
+export async function sendMessage(token: string, site: string, body: string, lang: Lang = "vi"): Promise<MessageResult> {
   const g = await guestOf(token, site);
   if (typeof g === "string") return { ok: false, error: g };
   try {
-    await addMessage(g, String(body ?? ""));
-    return { ok: true };
+    const m = await addMessage(g, String(body ?? ""));
+    return { ok: true, wish: toShown([m], isLang(lang) ? lang : "vi")[0] };
   } catch (e) {
     const code = e instanceof Error ? e.message : "";
     return { ok: false, error: code === "EMPTY" ? "empty" : code === "TOO_MANY" ? "tooMany" : "failed" };
@@ -42,5 +44,26 @@ export async function markOpened(token: string, site: string): Promise<void> {
     await recordOpen(g);
   } catch {
     // Tracking must never break the invite
+  }
+}
+
+export type Ping = { ok: true; unread: number; wishes: ShownMessage[] } | { ok: false };
+
+/** Checked every little while by the invite: new wishes (to float on the card) and, for a guest, how many of the
+    owner's chat messages they haven't read. Works with a signed guest link, or for the owner on their own invite. */
+export async function ping(site: string, token: string, lang: Lang, afterWish = 0): Promise<Ping> {
+  if (!canStore()) return { ok: false };
+  const g = token ? await guestOf(token, site) : "badLink";
+  const owner = typeof g === "string" ? ((await isOwner(site)) ? site : null) : g.owner;
+  if (!owner) return { ok: false };
+  try {
+    const [rows, unread] = await Promise.all([
+      listMessages(owner, { approvedOnly: true }),
+      typeof g === "string" ? Promise.resolve(0) : unreadForGuest(owner, g.id),
+    ]);
+    const after = Math.max(0, Number(afterWish) || 0);
+    return { ok: true, unread, wishes: toShown(rows.filter((m) => m.id > after), isLang(lang) ? lang : "vi") };
+  } catch {
+    return { ok: false };
   }
 }

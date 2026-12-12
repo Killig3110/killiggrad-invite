@@ -10,7 +10,7 @@ export default async function Layout({ children }: { children: React.ReactNode }
   const unread = canStore() ? await unreadForOwner(session.owner).catch(() => 0) : 0;
   return (
     <>
-      <AdminNav lang={await adminLang()} name={session.name} main={session.main} invite={invitePath(session.owner)} unread={unread} />
+      <AdminNav lang={await adminLang()} name={session.name} main={session.main} invite={invitePath(session.owner)} unread={unread} owner={session.owner} />
       {children}
     </>
   );
