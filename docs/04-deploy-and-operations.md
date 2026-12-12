@@ -12,6 +12,9 @@ The project is connected to the GitHub repo. Every merge into `main` deploys aut
 |---|---|---|
 | `ADMIN_PASSWORD` | Yes (for admin) | Admin password, at least 16 characters |
 | `SESSION_SECRET` | Yes (for admin) | Login cookie signing key, random string of at least 32 characters (`openssl rand -base64 32`). Changing it logs out everywhere |
+| `GUEST_LINK_SECRET` | Yes (to make links) | Guest link signing key, random string of at least 32 characters, different from `SESSION_SECRET`. Changing it invalidates every link already sent |
+| `SUPABASE_URL` | Yes (to make links) | Project URL, `https://<ref>.supabase.co` (Supabase > Project Settings > Data API) |
+| `SUPABASE_SECRET_KEY` | Yes (to make links) | Secret key `sb_secret_...` (Supabase > Project Settings > API Keys > Secret keys). Server only: never give it a `NEXT_PUBLIC_` name or paste it anywhere else |
 | `BLOB_READ_WRITE_TOKEN` | Yes (to save) | Added by Vercel when a Blob store is connected to the project |
 | `NEXT_PUBLIC_SITE_URL` | No | Set when using a custom domain so preview images use it. Defaults to `VERCEL_PROJECT_PRODUCTION_URL` |
 
@@ -23,12 +26,22 @@ Environment variable changes only take effect after a **Redeploy**.
 3. Connect it to the project (Production environment, optionally Preview).
 4. Redeploy.
 
+### Set up Supabase (once, free)
+1. Go to https://supabase.com, sign in with GitHub.
+2. **New project**: any name, a strong database password (save it somewhere; the site does not use it), region **Southeast Asia (Singapore)**, Free plan. Wait about a minute.
+3. **SQL Editor** > New query > paste the whole of `supabase/schema.sql` > **Run**. It is safe to run again.
+4. **Project Settings > Data API**: copy the Project URL into `SUPABASE_URL`.
+5. **Project Settings > API Keys > Secret keys**: create or reveal a secret key (`sb_secret_...`) and copy it into `SUPABASE_SECRET_KEY`. Do not use the publishable key.
+6. Add `GUEST_LINK_SECRET` (`openssl rand -base64 32`), `SUPABASE_URL` and `SUPABASE_SECRET_KEY` on Vercel for **Production and Preview**.
+
+Set the variables **before** merging the PR that needs them: the merge's own deploy then picks them up, which saves a Redeploy (deploy budget).
+
 ## Running locally
 ```bash
 npm install
 ADMIN_PASSWORD=local-test-password-123 SESSION_SECRET=$(openssl rand -base64 32) npm run dev   # http://localhost:3000/admin
 ```
-Without Blob, content is saved to `.data/invite.json` and photos to `public/uploads/`. To try with the real Blob: `vercel env pull .env.local`.
+Without Blob, content is saved to `.data/invite.json` and photos to `public/uploads/`. Without Supabase, guests are saved to `.data/guests.json`, and without `GUEST_LINK_SECRET` links are signed with a throwaway development key. To try with the real Blob: `vercel env pull .env.local`.
 
 Before opening a PR: `npx tsc --noEmit` and `npx next build`.
 

@@ -19,11 +19,12 @@ The owner (Huỳnh Thanh Duy, display name "Phat" on Claude, called the **admin*
 7. Thanh Duy wanted **roles**: admin and guest. The home page is only the card; the link generator and the content editor need a password. Chosen approach: **password-protected `/admin` + a form to edit content and photos, stored on Vercel Blob** (PR 4).
 8. **2026-12-12**: Newspaper and Poster templates removed, Schoolyard, Timetable and Cute added (PR 9). Calendar button and per-guest QR codes added (PR 8). Movie trailer, Viewfinder and Neon night added (PR 11).
 9. **2026-12-12**: code, docs and PR text moved to English; guest-facing text to become bilingual Vietnamese/English with a language switch.
+10. **2026-12-12**: Thanh Duy approved a feature package: signed guest links, a guest list on the server, RSVP, a guestbook moderated by the admin, open tracking with a visible note, contact buttons (Zalo, Messenger, phone), private check-in photos and an admin stats page. Storage: Supabase free tier. Split into small PRs; the first one adds signed links and the guest list.
 
 ## Settled decisions (don't change without asking Thanh Duy)
-- Next.js App Router, deployed on Vercel Hobby, no relational database (a feature package with RSVP/guestbook may add one; see 06).
+- Next.js App Router, deployed on Vercel Hobby. Guest data (guest list, and later RSVP, guestbook, opens, check-ins) lives in Supabase (free tier, Postgres), called through its REST API with a server-only key.
 - 11 templates (see 02), default template `film`. Newspaper and Poster were dropped because Thanh Duy didn't like them.
-- The guest's name lives in the link (no guest list on the server).
+- Guest links are signed (HMAC with `GUEST_LINK_SECRET`), so nobody can change the name in a link. Every link belongs to a guest saved on the server. Free-text `?name=` links only work on a developer's machine.
 - The admin logs in with a single password (environment variable), no user accounts.
 - Invite content and photos are stored on Vercel Blob (free), with defaults in code.
 

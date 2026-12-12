@@ -24,6 +24,7 @@ app/
     (protected)/page.tsx    /admin = link generator (Generator.tsx), each guest gets a QR code (GuestQr.tsx)
     (protected)/content/    /admin/content = form to edit content and photos (Editor.tsx)
     actions.ts          Server actions: login, logout, save
+    guest-actions.ts    Server actions for the guest list: createGuests, loadGuests, removeGuest (login required)
     (the admin menu has its own EN / VI button using the same "lang" cookie)
     api/upload/route.ts Issues Blob upload tokens (or saves locally when running on your machine)
 lib/
@@ -32,12 +33,16 @@ lib/
   auth.ts         Admin password, session cookie
   i18n.ts         Languages (vi default, en), pickLang(), tr(), shared guest-facing strings (common)
   admin-dict.ts   Admin page strings in both languages; admin-lang.ts reads the admin's language from the cookie
-  guest.ts        Encode / decode the guest's name in the link
+  guest.ts        Encode / decode the guest payload (honorific, name, template, lang, id); safe on the client
+  guest-link.ts   Server only: sign and verify guest tokens (GUEST_LINK_SECRET), guestFromParams()
+  store.ts        Server only: guest list in Supabase (REST via fetch) or .data/guests.json locally
   view.ts         buildView(guest, invite, lang) -> InviteView (display data shared by all templates, already in the chosen language)
   calendar.ts     Calendar event: Google Calendar link + .ics file contents
   hooks.ts        useCountdown, useEnvelope (client)
   templates-meta.ts  Template list (id, name, description, colour) = rotation order; legacy id mapping
   site.ts         Base URL for Open Graph
+supabase/
+  schema.sql      Tables to create once in the Supabase SQL Editor (RLS on, no policies: only the server key can read or write)
 templates/
   index.ts        Template registry (dynamic import) + getTemplate(id, fallback)
   film/ diary/ mixtape/ terminal/ boarding/ schoolyard/ timetable/ cute/ trailer/ viewfinder/ neon/   One component per template, accepting { view: InviteView },
@@ -51,7 +56,7 @@ scripts/build-icons.py  Regenerates the site icons with Pillow (python3 scripts/
 
 ## Rendering flow
 1. `app/page.tsx` receives `searchParams` and calls `getInvite()` (reads Blob, falls back to `lib/invite.ts`).
-2. `guestFromParams()` reads the guest from `?to=` or from `?title=&name=` (legacy `?xh=&ten=`).
+2. `guestFromParams()` (`lib/guest-link.ts`) reads the guest from a signed `?to=` token. A missing, unsigned or tampered token gives no guest (generic greeting). On a developer's machine only, `?title=&name=` (legacy `?xh=&ten=`) also works.
 3. Template priority: `?m=` (legacy `?mau=`) > template inside the token > `invite.template`. Old ids are mapped by `normalizeTemplateId()`.
 4. Language priority: `?lang=` > the `lang` cookie (set by the language button) > the language inside the token > Vietnamese.
 5. `buildView(guest, invite, lang)` swaps in the English content where the language is English, then precomputes the date and time (Asia/Ho_Chi_Minh), the Google Calendar link, the `.ics` link, Maps, and the invitation text with `{guest}` filled in.
@@ -61,10 +66,13 @@ scripts/build-icons.py  Regenerates the site icons with Pillow (python3 scripts/
 `/` and `/og` are dynamic (they read the latest content on every request). `/og` is CDN-cached for 1 hour.
 
 ## Guest link format
-- `?to=` + base64url(UTF-8 `"honorific|name|template|lang"`), e.g. `anh|Tuấn|film` or `anh|Tuấn||en`. The template may be empty; the language is only added for English.
-- Hand-typed link: `?title=anh&name=Tuấn&m=schoolyard` (legacy `?xh=anh&ten=Tuấn&mau=...` still works).
+- `?to=<payload>.<sig>`. The payload is base64url(UTF-8 `"honorific|name|template|lang|id"`), e.g. `anh|Tuấn|film||7ab8fwTK`. Empty fields at the end are dropped; the language is only added for English. `id` is the guest's id in the guest list.
+- `sig` is the first 12 characters of base64url(HMAC-SHA256(`GUEST_LINK_SECRET`, `"kg-guest-v1|" + payload`)), compared in constant time. Tokens without an id are rejected.
+- Links are only made in `/admin`: the server saves the guest, then signs the link. Old unsigned links (made before signing) now show the generic greeting and need to be made again (the generator offers to remake the ones it remembers).
+- Deleting a guest removes them from the list but does not invalidate a link already sent (the signature stays valid). Changing `GUEST_LINK_SECRET` invalidates every link.
+- On a developer's machine, without `GUEST_LINK_SECRET`, a fixed throwaway key is used, and hand-typed `?title=anh&name=Tuấn&m=schoolyard` (legacy `?xh=&ten=&mau=`) still works. Production never does either.
 - Names go through `clean()`: NFC, control characters and `|` removed, at most 60 characters. React escapes them when rendering.
-- Anyone who edits the link can change the displayed name. Acceptable for an invitation sent to friends.
+- The preview image `/og` also verifies the token, so a forged link gets the generic image.
 
 ## Languages (Vietnamese and English)
 - Everything guests see is in both languages. Vietnamese is the default; the "EN / VI" button switches and the choice is remembered for a year (cookie `lang`). `?lang=en` in a link forces English for that visit.

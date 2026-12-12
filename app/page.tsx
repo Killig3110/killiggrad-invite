@@ -3,7 +3,8 @@ import { Suspense } from "react";
 import { cookies } from "next/headers";
 import { capitalize, type Invite } from "@/lib/invite";
 import { getInvite } from "@/lib/content";
-import { guestFromParams, guestLabel, guestCall, guestNameEn, encodeGuest, clean, type Guest } from "@/lib/guest";
+import { guestLabel, guestCall, guestNameEn, clean, type Guest } from "@/lib/guest";
+import { guestFromParams } from "@/lib/guest-link";
 import { buildView } from "@/lib/view";
 import { common, LANG_COOKIE, pickLang } from "@/lib/i18n";
 import { getTemplate } from "@/templates";
@@ -39,7 +40,9 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
   const title = label ? m.titleGuest(label, g.shortName) : m.title(g.shortName);
   const description = label ? m.descGuest(capitalize(label), g.shortName, guestCall(guest, invite.fallbackGuest)) : m.desc(g.shortName);
   const q = new URLSearchParams({ t: tpl.id });
-  if (guest) q.set("to", encodeGuest(guest.prefix, guest.name));
+  // The preview image reuses the guest's signed token; an invalid token gets the generic greeting
+  const to = (Array.isArray(p.to) ? p.to[0] : p.to) ?? "";
+  if (guest && to) q.set("to", to);
   if (lang !== "vi") q.set("lang", lang);
   const image = `/og?${q}`;
   return {

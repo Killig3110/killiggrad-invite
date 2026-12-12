@@ -26,10 +26,9 @@ Go to **`/admin/content`**, edit, then Save (Vercel Blob must be enabled, see be
 3. An empty `""` photo shows a placeholder frame. Next.js optimises images; originals around 2000px are enough.
 
 ## How links work
-`https://your-site/?to=YW5ofFR1deG6pW4`: the token is "honorific|name|template|lang" (UTF-8, base64url), so Vietnamese names with diacritics survive. Hand-typed links work too: `?title=anh&name=Tuấn&m=film&lang=en`.
+`https://your-site/?to=<payload>.<signature>`: the payload is "honorific|name|template|lang|id" (UTF-8, base64url), so Vietnamese names with diacritics survive, and the signature (HMAC with `GUEST_LINK_SECRET`) stops anyone from changing the name. Links are made in `/admin`, which saves each guest to the guest list (Supabase). A link with a missing or wrong signature shows a generic greeting. Hand-typed `?title=anh&name=Tuấn` links only work when running locally.
 
 The invite is bilingual (Vietnamese by default, English with the EN / VI button, remembered per browser). The admin chooses the language of each guest's link and can edit the English texts under "English version". Details: `docs/02-architecture.md`, section Languages.
-Anyone who edits the link can change the displayed name. Fine for an invitation sent to friends.
 
 ## Running locally
 ```bash
@@ -40,6 +39,7 @@ ADMIN_PASSWORD=local-test-password-123 SESSION_SECRET=$(openssl rand -base64 32)
 ## Deploying to Vercel (free)
 1. Go to https://vercel.com/new, sign in with GitHub, pick this repo, click Deploy (no configuration needed).
 2. Settings > Environment Variables: add `ADMIN_PASSWORD` (admin password, at least 16 characters) and `SESSION_SECRET` (random string of at least 32 characters, from `openssl rand -base64 32`).
-3. Storage > Create Database > Blob (Public) > Connect to the project, then Redeploy.
-4. Open `https://<project-name>.vercel.app/admin` to log in, create links and edit the details.
-5. With a custom domain, set `NEXT_PUBLIC_SITE_URL=https://your-domain` so preview images use it.
+3. Storage > Create Database > Blob (Public) > Connect to the project.
+4. Create a free Supabase project, run `supabase/schema.sql`, and add `GUEST_LINK_SECRET`, `SUPABASE_URL`, `SUPABASE_SECRET_KEY` (steps in `docs/04-deploy-and-operations.md`). Then Redeploy.
+5. Open `https://<project-name>.vercel.app/admin` to log in, create links and edit the details.
+6. With a custom domain, set `NEXT_PUBLIC_SITE_URL=https://your-domain` so preview images use it.
