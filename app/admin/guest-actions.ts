@@ -9,7 +9,7 @@ import { isLang } from "@/lib/i18n";
 
 export type GuestLink = StoredGuest & { token: string };
 /** Error codes; the generator shows them in the admin's language (lib/admin-dict.ts, gen.errors) */
-export type GuestError = "noLinkSecret" | "noSupabase" | "badSupabaseUrl" | "badSupabaseKey" | "noTables" | "supabaseAuth" | "supabaseDown" | "storeFailed";
+export type GuestError = "noLinkSecret" | "noSupabase" | "badSupabaseUrl" | "badSupabaseKey" | "noTables" | "noGrants" | "supabaseAuth" | "supabaseDown" | "storeFailed";
 export type GuestResult = { ok: true; guests: GuestLink[] } | { ok: false; error: GuestError };
 
 const withToken = (g: StoredGuest): GuestLink => ({

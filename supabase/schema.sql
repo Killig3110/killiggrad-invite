@@ -73,3 +73,10 @@ create index if not exists checkins_created_at_idx on public.checkins (created_a
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values ('checkins', 'checkins', false, 4194304, array['image/jpeg', 'image/png', 'image/webp'])
 on conflict (id) do nothing;
+
+-- Let the server's secret key (service_role) read and write these tables through the Data API.
+-- New Supabase projects can be set to not expose new tables automatically; these grants make it work either way.
+-- anon / authenticated get nothing, and RLS (no policies) still blocks them.
+grant usage on schema public to service_role;
+grant select, insert, update, delete on public.guests, public.rsvps, public.messages, public.opens, public.checkins to service_role;
+grant usage, select on all sequences in schema public to service_role;
