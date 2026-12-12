@@ -5,6 +5,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { checkPassword, clearFailures, endSession, loginBlocked, recordFailure, requireAdmin, startSession } from "@/lib/auth";
 import { saveInvite } from "@/lib/content";
+import { checkMember } from "@/lib/accounts";
 import { adminLang } from "@/lib/admin-lang";
 import { adminText } from "@/lib/admin-dict";
 import type { Invite } from "@/lib/invite";
@@ -25,13 +26,18 @@ export async function login(_: string | null, form: FormData): Promise<string | 
     return t.blocked;
   }
   const pw = String(form.get("password") ?? "").slice(0, 200);
-  if (!checkPassword(pw)) {
+  const user = String(form.get("username") ?? "").trim().toLowerCase().slice(0, 60);
+  // The owner leaves the username empty (or types "admin") and uses ADMIN_PASSWORD; friends use their account
+  const owner = (!user || user === "admin") && checkPassword(pw);
+  const member = owner || !user || user === "admin" ? null : await checkMember(user, pw);
+  if (!owner && !member) {
     recordFailure(ip);
     await sleep(800); // slows down password guessing
     return t.wrong;
   }
   clearFailures(ip);
-  await startSession();
+  if (member) await startSession(member.id, member.ver);
+  else await startSession();
   redirect("/admin");
 }
 
@@ -43,9 +49,9 @@ export async function logout() {
 export type SaveResult = { ok: true; invite: Invite } | { ok: false; error: string };
 
 export async function save(data: unknown): Promise<SaveResult> {
-  await requireAdmin();
+  const me = await requireAdmin();
   try {
-    const invite = await saveInvite(data);
+    const invite = await saveInvite(data, me.id);
     revalidatePath("/", "layout");
     return { ok: true, invite };
   } catch (e) {

@@ -2,8 +2,8 @@
 
 /* Server actions guests use from the invite: RSVP, guestbook message, and "opened the link".
    Each one only works with a signed guest link whose guest still exists on the server. */
-import { verifyGuestToken } from "@/lib/guest-link";
-import { isAdmin } from "@/lib/auth";
+import { tokenGuestId, verifyGuestToken } from "@/lib/guest-link";
+import { isAdminOf } from "@/lib/auth";
 import { addMessage, canStore, getGuest, recordOpen, saveRsvp, type StoredGuest } from "@/lib/store";
 
 export type ReplyError = "badLink" | "noStore" | "empty" | "tooMany" | "failed";
@@ -12,10 +12,13 @@ export type MessageResult = { ok: true } | { ok: false; error: ReplyError };
 
 async function guestOf(token: unknown): Promise<StoredGuest | ReplyError> {
   if (!canStore()) return "noStore";
-  const g = verifyGuestToken(String(token ?? ""));
-  if (!g) return "badLink";
+  const t = String(token ?? "");
+  const id = tokenGuestId(t);
+  if (!id) return "badLink";
   try {
-    return (await getGuest(g.id)) ?? "badLink"; // deleted guests can't reply
+    const g = await getGuest(id); // deleted guests can't reply
+    // The signature is checked against the guest's own invite, so a link only works for the invite it was made for
+    return g && verifyGuestToken(t, g.owner)?.id === g.id ? g : "badLink";
   } catch {
     return "failed";
   }
@@ -46,9 +49,8 @@ export async function sendMessage(token: string, body: string): Promise<MessageR
 
 /** Called once per browser tab when a guest opens their link. The admin previewing a link is not counted. */
 export async function markOpened(token: string): Promise<void> {
-  if (await isAdmin()) return;
   const g = await guestOf(token);
-  if (typeof g === "string") return;
+  if (typeof g === "string" || (await isAdminOf(g.owner))) return;
   try {
     await recordOpen(g.id);
   } catch {

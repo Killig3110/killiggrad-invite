@@ -1,7 +1,8 @@
 # 3. Admin area and storage
 
 ## Roles
-- **Admin** (the owner): goes to `/admin`, password required. Creates guest links, edits content and photos.
+- **Owner** (Thanh Duy): logs in at `/admin` with an empty username and `ADMIN_PASSWORD`. Their invite is the home page (`/`, owner id `main`). Also manages friends' accounts at `/admin/users`.
+- **Friends** (accounts): log in with the username and password the owner made. They get the same admin pages for their own invite at `/<username>`: their own content, guests, guestbook, stats and check-ins. They never see the owner's or each other's data. They can change their password at `/admin/account`.
 - **Guests**: only open the card link. The card shows no way into admin.
 
 ## Login (`lib/auth.ts`)
@@ -14,8 +15,16 @@
 - Access is checked at 3 layers: the layout `app/admin/(protected)/layout.tsx`, each server action (`requireAdmin()`), and the upload API (`isAdmin()`).
 - `app/admin/layout.tsx` has `dynamic = "force-dynamic"` so admin pages are never built statically.
 
+## Accounts (`lib/accounts.ts`, `/admin/users`)
+- Supabase table `accounts` (id = username = invite address, name, scrypt password hash, disabled, ver, created_at); `.data/accounts.json` locally. Ids are lower-case letters, digits and dashes, 2 to 30 characters, and can't be a site route (`admin`, `api`, `og`, `main`...).
+- Session cookie v3: `<created>.<account id>.<ver>.<HMAC>`. For friends the server re-reads the account on each request (`currentUser()`, cached per request): a locked, deleted or password-changed account (ver bumped) is signed out everywhere. The owner's signature still includes the `ADMIN_PASSWORD` fingerprint.
+- The owner page creates accounts with a generated password and shows a ready-to-send message (admin URL, username, password, invite URL) once; Reset password makes a new one; Lock keeps the data but blocks login and makes `/<id>` a 404; Delete removes the account, their guests (with replies, opens and check-in files) and their saved content. Uploaded album photos stay in Blob.
+- A new account starts from `starterInvite(name)`: their name, no photos, neutral texts, date placeholder.
+- Every store function is scoped by owner: `guests.owner` (default `main`), and replies/opens/check-ins are filtered through the guest's owner with a PostgREST inner join. Single-row admin actions (approve, delete, check-in photo) check the row's guest belongs to the logged-in account.
+- Guest links of a friend are signed with their account id mixed in, so a link only opens the invite it was made for; the owner's links are signed exactly as before, so links already sent keep working. Guest actions (RSVP, guestbook, check-in upload) look the guest up by id and verify the signature against that guest's owner.
+
 ## Invite content (`lib/content.ts`)
-- `getInvite()`: reads `config/invite.json` from Vercel Blob (`get(..., { useCache: false })` to always be fresh), then `normalize()` merges it with the defaults in `lib/invite.ts`. On error or when nothing is saved, the defaults are used. `React.cache` makes each request read it only once.
+- `getInvite(owner)`: reads `config/invite.json` (owner) or `config/invites/<id>.json` (friends) from Vercel Blob (`get(..., { useCache: false })` to always be fresh), then `normalize()` merges it with the defaults in `lib/invite.ts`. On error or when nothing is saved, the defaults are used. `React.cache` makes each request read it only once.
 - `saveInvite()`: `normalize()` then `put()` overwrites the file (public, no random suffix).
 - `normalize()` validates every field: trims lengths, strips control characters, the date must be `YYYY-MM-DDTHH:MM:SS+07:00`, duration 15 to 720 minutes, the template must be in the list (old ids are mapped), links must be http(s), photos may only be `/photos/...`, `/uploads/...` or `https://*.public.blob.vercel-storage.com` URLs. At most 16 album photos.
 - Locally (no `BLOB_READ_WRITE_TOKEN`, not production): saves to `.data/invite.json` (gitignored).

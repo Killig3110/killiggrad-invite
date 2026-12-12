@@ -2,42 +2,55 @@
    Server only. */
 import "server-only";
 import { cache } from "react";
-import { get, put } from "@vercel/blob";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { del, get, put } from "@vercel/blob";
+import { mkdir, readFile, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { invite as defaults, type Invite } from "./invite";
 import { normalizeTemplateId, templateOptions } from "./templates-meta";
 import { normalizeContacts } from "./contact";
+import { cleanOwner, MAIN } from "./owner";
 
-const BLOB_PATH = "config/invite.json";
-// When running locally (no Vercel Blob), save to this file instead so the admin pages can be tried out.
-const LOCAL_FILE = path.join(process.cwd(), ".data", "invite.json");
+// The owner's invite keeps its original file; each friend's invite is config/invites/<id>.json
+const blobPath = (owner: string) => (owner === MAIN ? "config/invite.json" : `config/invites/${owner}.json`);
+// When running locally (no Vercel Blob), save to these files instead so the admin pages can be tried out.
+const localFile = (owner: string) => path.join(process.cwd(), ".data", owner === MAIN ? "invite.json" : `invite-${owner}.json`);
+function ownerKey(owner: string) {
+  const o = cleanOwner(owner);
+  if (!o) throw new Error("BAD_OWNER");
+  return o;
+}
 
 export const hasBlob = () => !!process.env.BLOB_READ_WRITE_TOKEN;
 export const canSave = () => hasBlob() || process.env.NODE_ENV !== "production";
 
-async function readStored(): Promise<unknown> {
+async function readStored(owner: string): Promise<unknown> {
   try {
     if (hasBlob()) {
-      const r = await get(BLOB_PATH, { access: "public", useCache: false });
+      const r = await get(blobPath(owner), { access: "public", useCache: false });
       if (!r || r.statusCode !== 200) return null;
       return JSON.parse(await new Response(r.stream).text());
     }
-    if (process.env.NODE_ENV !== "production") return JSON.parse(await readFile(LOCAL_FILE, "utf8"));
+    if (process.env.NODE_ENV !== "production") return JSON.parse(await readFile(localFile(owner), "utf8"));
   } catch {
     // Never saved yet, or Blob failed: use the default content
   }
   return null;
 }
 
-/** Current invite content. Multiple calls in one request read it only once. */
-export const getInvite = cache(async (): Promise<Invite> => normalize(await readStored()));
+/** An invite's current content. Multiple calls in one request read it only once.
+    A friend's invite that was never saved starts from a neutral starter, not the owner's text and photos. */
+export const getInvite = cache(async (owner: string = MAIN): Promise<Invite> => {
+  const o = ownerKey(owner);
+  const stored = await readStored(o);
+  return normalize(stored ?? (o === MAIN ? null : starterInvite()));
+});
 
-export async function saveInvite(data: unknown): Promise<Invite> {
+export async function saveInvite(data: unknown, owner: string = MAIN): Promise<Invite> {
+  const o = ownerKey(owner);
   const clean = normalize(data);
   const json = JSON.stringify(clean, null, 2);
   if (hasBlob()) {
-    await put(BLOB_PATH, json, {
+    await put(blobPath(o), json, {
       access: "public",
       addRandomSuffix: false,
       allowOverwrite: true,
@@ -45,12 +58,51 @@ export async function saveInvite(data: unknown): Promise<Invite> {
       cacheControlMaxAge: 60,
     });
   } else if (process.env.NODE_ENV !== "production") {
-    await mkdir(path.dirname(LOCAL_FILE), { recursive: true });
-    await writeFile(LOCAL_FILE, json);
+    await mkdir(path.dirname(localFile(o)), { recursive: true });
+    await writeFile(localFile(o), json);
   } else {
     throw new Error("NO_STORE");
   }
   return clean;
+}
+
+/** Remove a friend's saved invite content (when their account is deleted). Their uploaded photos stay in Blob. */
+export async function deleteInvite(owner: string) {
+  const o = ownerKey(owner);
+  if (o === MAIN) return;
+  if (hasBlob()) await del(blobPath(o)).catch(() => {});
+  else await unlink(localFile(o)).catch(() => {});
+}
+
+/** Neutral first content for a friend's new invite: their name, no photos, editable texts, date to be set */
+export function starterInvite(fullName = ""): Invite {
+  const name = fullName.trim().slice(0, 80) || "Tên của bạn";
+  const short = name.split(/\s+/).slice(-2).join(" ");
+  return normalize({
+    template: "film",
+    graduate: { name, shortName: short, selfPronoun: "mình", degree: "", school: "", classOf: String(new Date().getFullYear()) },
+    event: { ...defaults.event, city: "", venue: "", address: "", mapUrl: "" },
+    message: "Ngày mình khoác áo tốt nghiệp sẽ trọn vẹn hơn nhiều nếu có {guest} ở đó.",
+    letter: "Cảm ơn {guest} vì đã ở bên mình suốt những năm tháng sinh viên. Hẹn gặp ở lễ tốt nghiệp nha!",
+    photos: { portrait: { src: "", position: "50% 50%" }, stamp: "", gallery: [] },
+    contactUrl: "",
+    contactLabel: "Báo mình biết",
+    contacts: { zalo: "", messenger: "", phone: "" },
+    fallbackGuest: "bạn",
+    shareTemplate: "Gửi {guest}, mời {call} đến chung vui ngày tốt nghiệp của mình nha 🎓 {link}",
+    en: {
+      degree: "",
+      school: "",
+      title: "Graduation Ceremony",
+      city: "",
+      venue: "",
+      address: "",
+      message: "My graduation day would mean so much more with {guest} there.",
+      letter: "Thank you for being with me through my student years. See you at the ceremony!",
+      contactLabel: "Let me know",
+      shareTemplate: "Hi {guest}, I'd love for you to come celebrate my graduation 🎓 {link}",
+    },
+  });
 }
 
 /* ---------- Validation and sanitising ---------- */

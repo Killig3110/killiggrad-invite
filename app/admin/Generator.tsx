@@ -53,7 +53,7 @@ function loadSent(): Set<string> {
   }
 }
 
-type Props = { shareTemplate: string; shareTemplateEn: string; lang: Lang; problems: GuestError[]; monogram: string };
+type Props = { shareTemplate: string; shareTemplateEn: string; lang: Lang; problems: GuestError[]; monogram: string; owner: string };
 
 /** A stored guest as the Guest shape used by the rest of the page */
 const asGuest = (g: GuestLink): Guest => ({
@@ -65,7 +65,9 @@ const asGuest = (g: GuestLink): Guest => ({
 const sameGuest = (a: Guest, b: Guest) =>
   a.prefix === b.prefix && a.name === b.name && (a.template ?? "") === (b.template ?? "") && (a.lang ?? "vi") === (b.lang ?? "vi");
 
-export default function Generator({ shareTemplate, shareTemplateEn, lang, problems, monogram }: Props) {
+export default function Generator({ shareTemplate, shareTemplateEn, lang, problems, monogram, owner }: Props) {
+  // The owner's invite is at /, a friend's at /<id>
+  const home = owner === "main" ? "/" : `/${owner}`;
   const t = adminText[lang].gen;
   const tplName = (id?: string) => {
     const o = templateOptions.find((x) => x.id === id);
@@ -138,7 +140,7 @@ export default function Generator({ shareTemplate, shareTemplateEn, lang, proble
   const curTone = tone ?? autoTone;
   const sample = (l: Lang, tn: "close" | "polite") => (tn === "polite" ? adminText[l].gen.politeTemplate : l === "en" ? shareTemplateEn : shareTemplate);
   const template = custom ?? sample(cardLang, curTone);
-  const linkFor = (g: GuestLink) => `${origin}/?to=${g.token}`;
+  const linkFor = (g: GuestLink) => `${origin}${home}?to=${g.token}`;
   // English invites name the guest without the Vietnamese title
   const fill = (tmpl: string, g: Guest, url: string) => {
     const en = g.lang === "en";
@@ -164,7 +166,7 @@ export default function Generator({ shareTemplate, shareTemplateEn, lang, proble
   const previewMsg = fill(
     template,
     current.name || current.prefix ? current : { prefix: "", name: lang === "en" ? "friend" : "bạn" },
-    existing ? linkFor(existing) : `${origin || "https://…"}/?to=…`,
+    existing ? linkFor(existing) : `${origin || "https://…"}${home}?to=…`,
   );
 
   /* ---------- Server ---------- */
@@ -289,8 +291,8 @@ export default function Generator({ shareTemplate, shareTemplateEn, lang, proble
   });
 
   const ogSrc = existing
-    ? `/og?${new URLSearchParams({ t: tpl || existing.template || "", to: existing.token, ...(cardLang === "en" ? { lang: "en" } : {}) })}`
-    : `/og?${new URLSearchParams({ t: tpl, ...(cardLang === "en" ? { lang: "en" } : {}) })}`;
+    ? `/og?${new URLSearchParams({ t: tpl || existing.template || "", to: existing.token, ...(owner === "main" ? {} : { o: owner }), ...(cardLang === "en" ? { lang: "en" } : {}) })}`
+    : `/og?${new URLSearchParams({ t: tpl, ...(owner === "main" ? {} : { o: owner }), ...(cardLang === "en" ? { lang: "en" } : {}) })}`;
 
   return (
     <>

@@ -8,7 +8,7 @@ import { adminText } from "@/lib/admin-dict";
 import { common, LANG_COOKIE, type Lang } from "@/lib/i18n";
 import s from "../generator.module.css";
 
-export default function AdminNav({ lang }: { lang: Lang }) {
+export default function AdminNav({ lang, owner, home, who }: { lang: Lang; owner: boolean; home: string; who: string }) {
   const path = usePathname();
   const router = useRouter();
   const t = adminText[lang].nav;
@@ -18,6 +18,7 @@ export default function AdminNav({ lang }: { lang: Lang }) {
     { href: "/admin/stats", label: t.stats },
     { href: "/admin/guestbook", label: t.book },
     { href: "/admin/checkins", label: t.checkins },
+    owner ? { href: "/admin/users", label: t.users } : { href: "/admin/account", label: t.account },
   ];
 
   useEffect(() => {
@@ -33,13 +34,13 @@ export default function AdminNav({ lang }: { lang: Lang }) {
   return (
     <nav className={s.nav} aria-label={t.aria}>
       <div>
-        <span className={s.brand}>{t.brand}</span>
+        <span className={s.brand}>{who ? `${t.brand} · ${who}` : t.brand}</span>
         {items.map((i) => (
           <Link key={i.href} href={i.href} aria-current={path === i.href ? "page" : undefined}>
             {i.label}
           </Link>
         ))}
-        <a href="/" target="_blank" rel="noopener">
+        <a href={home} target="_blank" rel="noopener">
           {t.view}
         </a>
         <button type="button" onClick={switchLang} aria-label={common[lang].switchLabel}>

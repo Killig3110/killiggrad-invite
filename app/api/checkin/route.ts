@@ -1,10 +1,10 @@
 /* Check-in photo upload from the invite (signed guest links only, on the day of the ceremony).
    The browser shrinks the photo first; the file goes to a private storage bucket only the admin can see. */
 import { NextResponse } from "next/server";
-import { isAdmin } from "@/lib/auth";
+import { isAdminOf } from "@/lib/auth";
 import { checkinOpen } from "@/lib/checkin";
 import { getInvite } from "@/lib/content";
-import { verifyGuestToken } from "@/lib/guest-link";
+import { tokenGuestId, verifyGuestToken } from "@/lib/guest-link";
 import { addCheckin, canStore, getGuest, MAX_CHECKIN_BYTES } from "@/lib/store";
 
 import type { CheckinError } from "@/lib/checkin";
@@ -20,9 +20,15 @@ export async function POST(req: Request) {
   } catch {
     return fail("badPhoto");
   }
-  const token = verifyGuestToken(String(form.get("to") ?? ""));
-  if (!token) return fail("badLink", 403);
-  const [invite, admin] = await Promise.all([getInvite(), isAdmin()]);
+  const to = String(form.get("to") ?? "");
+  let guest;
+  try {
+    guest = await getGuest(tokenGuestId(to));
+  } catch {
+    return fail("failed", 500);
+  }
+  if (!guest || verifyGuestToken(to, guest.owner)?.id !== guest.id) return fail("badLink", 403);
+  const [invite, admin] = await Promise.all([getInvite(guest.owner), isAdminOf(guest.owner)]);
   if (!admin && !checkinOpen(invite.event.start)) return fail("closed", 403);
 
   const photo = form.get("photo");
@@ -32,8 +38,6 @@ export async function POST(req: Request) {
   if (!looksLikeImage(bytes, photo.type)) return fail("badPhoto");
 
   try {
-    const guest = await getGuest(token.id);
-    if (!guest) return fail("badLink", 403);
     await addCheckin(guest.id, bytes, photo.type);
     return NextResponse.json({ ok: true });
   } catch (e) {

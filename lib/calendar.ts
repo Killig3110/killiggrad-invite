@@ -43,8 +43,9 @@ export function googleCalendarUrl(ev: CalendarEvent) {
 }
 
 /** Path of the .ics file. Includes the start time so browsers don't reuse an old file after the date changes in admin. */
-export function icsPath(ev: CalendarEvent, lang: Lang = "vi") {
-  return `/calendar.ics?v=${Math.floor(ev.start.getTime() / 1000).toString(36)}${lang === "vi" ? "" : `&lang=${lang}`}`;
+export function icsPath(ev: CalendarEvent, lang: Lang = "vi", owner = "main") {
+  const o = owner === "main" ? "" : `&o=${owner}`;
+  return `/calendar.ics?v=${Math.floor(ev.start.getTime() / 1000).toString(36)}${o}${lang === "vi" ? "" : `&lang=${lang}`}`;
 }
 
 /** Escape characters per RFC 5545: \ ; , and newlines */

@@ -84,6 +84,7 @@ scripts/build-icons.py  Regenerates the site icons with Pillow (python3 scripts/
 - On a developer's machine, without `GUEST_LINK_SECRET`, a fixed throwaway key is used, and hand-typed `?title=anh&name=Tuấn&m=schoolyard` (legacy `?xh=&ten=&mau=`) still works. Production never does either.
 - Names go through `clean()`: NFC, control characters and `|` removed, at most 60 characters. React escapes them when rendering.
 - The preview image `/og` also verifies the token, so a forged link gets the generic image.
+- Friends' invites live at `/<account id>` (`app/[invite]/page.tsx`, same renderer `app/invite-page.tsx`). Their signature input is `"kg-guest-v1|" + id + "|" + payload`; `/og` and `/calendar.ics` take `?o=<id>`. See 03, Accounts.
 
 ## Replies (RSVP, guestbook, opens)
 - Only for signed links whose guest still exists, and only when storage is available; otherwise the invite shows as before.

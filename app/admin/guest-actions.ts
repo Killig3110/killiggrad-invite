@@ -14,7 +14,7 @@ export type GuestResult = { ok: true; guests: GuestLink[] } | { ok: false; error
 
 const withToken = (g: StoredGuest): GuestLink => ({
   ...g,
-  token: signGuest({ ...g, template: g.template || undefined, lang: isLang(g.lang) ? g.lang : undefined }),
+  token: signGuest({ ...g, template: g.template || undefined, lang: isLang(g.lang) ? g.lang : undefined }, g.owner),
 });
 
 function errorText(e: unknown): GuestError {
@@ -26,28 +26,28 @@ function errorText(e: unknown): GuestError {
 }
 
 export async function createGuests(list: Guest[]): Promise<GuestResult> {
-  await requireAdmin();
+  const me = await requireAdmin();
   try {
     const items = (Array.isArray(list) ? list : []).slice(0, 200);
-    return { ok: true, guests: (await addGuests(items)).map(withToken) };
+    return { ok: true, guests: (await addGuests(me.id, items)).map(withToken) };
   } catch (e) {
     return { ok: false, error: errorText(e) };
   }
 }
 
 export async function loadGuests(): Promise<GuestResult> {
-  await requireAdmin();
+  const me = await requireAdmin();
   try {
-    return { ok: true, guests: (await listGuests()).map(withToken) };
+    return { ok: true, guests: (await listGuests(me.id)).map(withToken) };
   } catch (e) {
     return { ok: false, error: errorText(e) };
   }
 }
 
 export async function removeGuest(id: string): Promise<GuestResult> {
-  await requireAdmin();
+  const me = await requireAdmin();
   try {
-    await deleteGuest(String(id));
+    await deleteGuest(me.id, String(id));
     return { ok: true, guests: [] };
   } catch (e) {
     return { ok: false, error: errorText(e) };

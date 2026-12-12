@@ -3,6 +3,8 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { capitalize, initials } from "@/lib/invite";
 import { getInvite } from "@/lib/content";
+import { inviteOwner } from "@/lib/invite-owner";
+import { MAIN } from "@/lib/owner";
 import { guestLabel, guestNameEn } from "@/lib/guest";
 import { verifyGuestToken } from "@/lib/guest-link";
 import { common, pickLang } from "@/lib/i18n";
@@ -17,11 +19,12 @@ const font = (f: string) => readFile(join(process.cwd(), "assets", f));
 
 export async function GET(req: Request) {
   const sp = new URL(req.url).searchParams;
+  const owner = (await inviteOwner(sp.get("o"))) ?? MAIN;
   const to = sp.get("to") ?? "";
-  const guest = to ? verifyGuestToken(to) : null;
+  const guest = to ? verifyGuestToken(to, owner) : null;
   const lang = pickLang(sp.get("lang"), guest?.lang);
   const t = common[lang].og;
-  const invite = await getInvite();
+  const invite = await getInvite(owner);
   const view = buildView(guest, invite, lang);
   const name = lang === "en" ? view.guest.label : capitalize(guestLabel(guest) || invite.fallbackGuest);
   const g = invite.graduate;

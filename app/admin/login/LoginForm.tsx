@@ -22,8 +22,13 @@ export default function LoginForm({ problem, lang }: { problem: string | null; l
           {!problem ? (
             <form action={action} style={{ display: "grid", gap: 14 }}>
               <label>
+                {t.username}
+                <input name="username" autoComplete="username" autoCapitalize="none" spellCheck={false} maxLength={30} autoFocus />
+                <small className={s.hint}>{t.usernameHint}</small>
+              </label>
+              <label>
                 {t.password}
-                <input type="password" name="password" autoComplete="current-password" required autoFocus />
+                <input type="password" name="password" autoComplete="current-password" required />
               </label>
               {error && (
                 <p role="alert" style={{ color: "var(--red)", margin: 0 }}>

@@ -1,12 +1,15 @@
-/* Admin login with a single password from the ADMIN_PASSWORD environment variable (Vercel > Settings > Environment Variables).
+/* Admin login. The owner logs in with ADMIN_PASSWORD (Vercel > Settings > Environment Variables); friends log in with the
+   username and password the owner created for them at /admin/users (lib/accounts.ts).
    The session cookie is signed with SESSION_SECRET (a separate key, not derived from the password) and expires after 7 days.
    Changing ADMIN_PASSWORD or SESSION_SECRET invalidates every existing session. */
 import "server-only";
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
+import { cache } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { adminText } from "./admin-dict";
 import type { Lang } from "./i18n";
+import { getAccount, MAIN, type User } from "./accounts";
 
 export const COOKIE = "kg_admin";
 const MAX_AGE = 60 * 60 * 24 * 7; // 7 days
@@ -34,39 +37,67 @@ function same(a: string, b: string) {
 
 const hmac = (data: string) => createHmac("sha256", secret()).update(data).digest("base64url");
 
-/* Token = "<created seconds>.<signature>". The signature includes a fingerprint of the password, so changing the
-   password breaks old tokens, but the cookie holds nothing that could be reversed into the password. */
-function sign(issuedAt: number) {
-  return hmac(`kg-admin-v2|${issuedAt}|${hmac("pw|" + password())}`);
+/* Token = "<created seconds>.<account id>.<account version>.<signature>". For the owner the signature includes a
+   fingerprint of ADMIN_PASSWORD, so changing it breaks old tokens. For friends, the version stored on the account
+   is bumped on a password change, lock or delete, which ends their sessions. The cookie holds nothing reversible. */
+function sign(issuedAt: number, id: string, ver: number) {
+  const pw = id === MAIN ? hmac("pw|" + password()) : "";
+  return hmac(`kg-admin-v3|${issuedAt}|${id}|${ver}|${pw}`);
 }
 
-function verify(token: string) {
-  const m = /^(\d{1,12})\.([A-Za-z0-9_-]{43})$/.exec(token);
-  if (!m) return false; // includes old-style cookies: log in again
+function parse(token: string) {
+  const m = /^(\d{1,12})\.([a-z0-9-]{2,30})\.(\d{1,9})\.([A-Za-z0-9_-]{43})$/.exec(token);
+  if (!m) return null; // includes old-style cookies: log in again
   const issuedAt = Number(m[1]);
   const age = Math.floor(Date.now() / 1000) - issuedAt;
-  if (age < -60 || age > MAX_AGE) return false; // allow 1 minute of clock skew
-  return same(m[2], sign(issuedAt));
+  if (age < -60 || age > MAX_AGE) return null; // allow 1 minute of clock skew
+  const id = m[2];
+  const ver = Number(m[3]);
+  return same(m[4], sign(issuedAt, id, ver)) ? { id, ver } : null;
 }
 
+/** Owner login: the ADMIN_PASSWORD */
 export function checkPassword(input: string) {
   return adminConfigured() && same(input, password());
 }
 
-export async function isAdmin() {
+/** Who is logged in: the owner, a friend's account, or null. Read once per request. */
+export const currentUser = cache(async (): Promise<User | null> => {
   const v = (await cookies()).get(COOKIE)?.value; // read cookies first so the page always renders dynamically
-  if (!adminConfigured()) return false;
-  return !!v && verify(v);
+  if (!adminConfigured() || !v) return null;
+  const t = parse(v);
+  if (!t) return null;
+  if (t.id === MAIN) return t.ver === 1 ? { id: MAIN, name: "", role: "owner", ver: 1 } : null;
+  const a = await getAccount(t.id);
+  return a && !a.disabled && a.ver === t.ver ? { id: a.id, name: a.name, role: "member", ver: a.ver } : null;
+});
+
+export async function isAdmin() {
+  return !!(await currentUser());
 }
 
-/** Call at the top of every admin page, server action and API route */
-export async function requireAdmin() {
-  if (!(await isAdmin())) redirect("/admin/login");
+/** Whether the visitor manages this invite (their own previews aren't counted as guest opens) */
+export async function isAdminOf(owner: string) {
+  return (await currentUser())?.id === owner;
 }
 
-export async function startSession() {
+/** Call at the top of every admin page, server action and API route. Returns who is logged in. */
+export async function requireAdmin(): Promise<User> {
+  const u = await currentUser();
+  if (!u) redirect("/admin/login");
+  return u;
+}
+
+/** Owner-only pages and actions (managing accounts) */
+export async function requireOwner(): Promise<User> {
+  const u = await requireAdmin();
+  if (u.role !== "owner") redirect("/admin");
+  return u;
+}
+
+export async function startSession(id: string = MAIN, ver = 1) {
   const issuedAt = Math.floor(Date.now() / 1000);
-  (await cookies()).set(COOKIE, `${issuedAt}.${sign(issuedAt)}`, {
+  (await cookies()).set(COOKIE, `${issuedAt}.${id}.${ver}.${sign(issuedAt, id, ver)}`, {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
