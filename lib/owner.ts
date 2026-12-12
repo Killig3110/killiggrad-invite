@@ -56,3 +56,8 @@ export const ownerFromSegment = (seg: string) => {
 
 /** Address of an owner's invite: "/" for the main admin, "/<username>" for a friend */
 export const invitePath = (owner: string) => (owner === MAIN_OWNER ? "/" : `/${owner}`);
+/** The owner of the invite at this path ("/" = main) */
+export const ownerOfPath = (path: string) => (path === "/" ? MAIN_OWNER : path.replace(/^\//, ""));
+/** Where an owner's uploaded photos go on Vercel Blob: a friend's under their own folder, so deleting the account
+    can remove them all (lib/purge.ts) and the upload route can check nobody writes into someone else's */
+export const uploadPrefix = (owner: string) => (owner === MAIN_OWNER ? "photos/" : `photos/u/${owner}/`);

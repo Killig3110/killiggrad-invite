@@ -1,0 +1,66 @@
+/* Deleting a friend's account for good, DELETE_AFTER_DAYS after the main admin pressed Delete (lib/accounts.ts).
+   Removes everything the account stored, to keep the free storage tiers light:
+   - guests and, through them, RSVPs, wishes, opens, chats and check-in photos (lib/store.ts deleteOwnerData);
+   - photos uploaded to Vercel Blob: the account's folder (photos/u/<username>/) and any older upload its invite
+     still points to, unless the main invite uses it too;
+   - the invite content and the account itself.
+   Runs when the main admin opens /admin/users and once a day from Vercel Cron (app/api/cron/purge). Server only. */
+import "server-only";
+import { del, list } from "@vercel/blob";
+import { rm } from "node:fs/promises";
+import path from "node:path";
+import { deleteAccountRow, listAccountsWithDelete } from "./accounts";
+import { deleteInvite, getInvite, hasBlob } from "./content";
+import { deleteOwnerData } from "./store";
+import { MAIN_OWNER, uploadPrefix } from "./owner";
+import type { Invite } from "./invite";
+
+const photosOf = (inv: Invite) =>
+  [inv.photos.portrait.src, inv.photos.stamp, ...inv.photos.gallery.map((g) => g.src), inv.day.mapImage].filter((u): u is string => !!u);
+
+async function deletePhotos(owner: string) {
+  const mine = photosOf(await getInvite(owner));
+  const main = new Set(photosOf(await getInvite(MAIN_OWNER)));
+  const loose = mine.filter((u) => !main.has(u));
+  if (hasBlob()) {
+    const urls = loose.filter((u) => /^https:\/\/[^/]+\.blob\.vercel-storage\.com\//.test(u));
+    let cursor: string | undefined;
+    do {
+      const page = await list({ prefix: uploadPrefix(owner), cursor, limit: 1000 });
+      urls.push(...page.blobs.map((b) => b.url));
+      cursor = page.hasMore ? page.cursor : undefined;
+    } while (cursor);
+    for (let i = 0; i < urls.length; i += 100) await del(urls.slice(i, i + 100)).catch(() => {});
+    return;
+  }
+  if (process.env.NODE_ENV === "production") return;
+  // Local dev: uploads live in public/uploads/
+  for (const u of loose) {
+    if (u.startsWith("/uploads/") && !u.includes("..")) await rm(path.join(process.cwd(), "public", u), { force: true });
+  }
+}
+
+/** Remove one account and everything it stored. Not for the main admin. */
+export async function purgeAccount(owner: string) {
+  if (owner === MAIN_OWNER) return;
+  await deleteOwnerData(owner);
+  await deletePhotos(owner).catch((e) => console.error("purge photos:", e));
+  await deleteInvite(owner);
+  await deleteAccountRow(owner);
+}
+
+/** Purge every account whose delete time has passed. Returns the usernames removed. */
+export async function purgeDueAccounts(): Promise<string[]> {
+  const now = new Date().toISOString();
+  const due = (await listAccountsWithDelete()).filter((a) => a.delete_at && a.delete_at <= now);
+  const done: string[] = [];
+  for (const a of due) {
+    try {
+      await purgeAccount(a.username);
+      done.push(a.username);
+    } catch (e) {
+      console.error("purge:", a.username, e);
+    }
+  }
+  return done;
+}

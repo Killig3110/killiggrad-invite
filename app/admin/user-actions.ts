@@ -3,24 +3,23 @@
 /* Server actions for accounts. Managing users needs the main admin; changing your own password needs a friend login. */
 import { getSession, requireAdmin, requireMain, startAccountSession } from "@/lib/auth";
 import {
+  cancelAccountDelete,
   checkAccount,
   createAccount,
-  deleteAccountRow,
   getAccount,
   MIN_ACCOUNT_PASSWORD,
   randomPassword,
+  scheduleAccountDelete,
   setAccountDisabled,
   setAccountPassword,
   type AccountError,
   type AccountInfo,
 } from "@/lib/accounts";
-import { deleteInvite } from "@/lib/content";
-import { deleteOwnerData } from "@/lib/store";
 
 export type UserError = AccountError | "failed";
-export type UserResult = { ok: true; account?: AccountInfo; password?: string } | { ok: false; error: UserError };
+export type UserResult = { ok: true; account?: AccountInfo; password?: string; deleteAt?: string } | { ok: false; error: UserError };
 
-const CODES: UserError[] = ["noStore", "short", "chars", "reserved", "taken", "weakPassword", "tooMany", "notFound"];
+const CODES: UserError[] = ["noStore", "short", "chars", "reserved", "taken", "weakPassword", "tooMany", "notFound", "needsSchema"];
 function fail(e: unknown): UserResult {
   const m = e instanceof Error ? e.message : "";
   if ((CODES as string[]).includes(m)) return { ok: false, error: m as UserError };
@@ -60,16 +59,24 @@ export async function setUserLocked(username: string, locked: boolean): Promise<
   }
 }
 
-/** Delete an account with everything it stored: guests (and their replies, messages, opens, photos) and its invite content */
+/** Delete an account: closed at once (no login, invite and links don't open), purged with everything it stored after
+    DELETE_AFTER_DAYS by lib/purge.ts. Restorable until then with restoreUser. */
 export async function removeUser(username: string): Promise<UserResult> {
   await requireMain();
   try {
     const a = await getAccount(String(username ?? ""));
     if (!a) return { ok: false, error: "notFound" };
-    await setAccountDisabled(a.username, true); // closes the invite while the data is being removed
-    await deleteOwnerData(a.username);
-    await deleteInvite(a.username);
-    await deleteAccountRow(a.username);
+    return { ok: true, deleteAt: await scheduleAccountDelete(a.username) };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+/** Cancel a delete that hasn't happened yet */
+export async function restoreUser(username: string): Promise<UserResult> {
+  await requireMain();
+  try {
+    await cancelAccountDelete(String(username ?? ""));
     return { ok: true };
   } catch (e) {
     return fail(e);

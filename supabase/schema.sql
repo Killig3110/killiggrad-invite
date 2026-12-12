@@ -73,6 +73,9 @@ create table if not exists public.accounts (
   created_at     timestamptz not null default now()
 );
 alter table public.accounts enable row level security;
+-- Delete with 3 days to restore: set when the main admin presses Delete; the account is closed at once and purged
+-- (with all its data and photos) after this time by lib/purge.ts.
+alter table public.accounts add column if not exists delete_at timestamptz;
 
 -- Whose invite each row belongs to: 'main' (the main admin, the invite at /) or a friend's username.
 -- Rows from before accounts existed become 'main'.

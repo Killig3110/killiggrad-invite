@@ -96,7 +96,7 @@ Links made before signing was added now show the generic greeting; the generator
 | `/admin/day` | Ceremony day: reminder messages with each guest's link, meeting spots and a map with pins, who is where right now |
 | `/admin/chat` | Private chat with each guest (unread count in the menu) |
 | `/admin/content` | The card and its details side by side: click a spot on the card to edit it, see what is still missing for each style, save only when complete |
-| `/admin/users` | Main admin only: create friend accounts (username + password), reset passwords, lock, delete |
+| `/admin/users` | Main admin only: create friend accounts (username + password), reset passwords, lock, delete (3-day countdown with a Restore button, then every row, photo and the invite file of that account is removed) |
 | `/admin/account` | Friends: see their invite address and change their password |
 
 **Friend accounts.** Each friend has their own invite at `/<username>` with its own content, guests, links, replies, guestbook and check-in photos, and only sees their own data in the admin. The main admin's invite stays at `/` and links already sent keep working. Needs Supabase, and `supabase/schema.sql` run again after updating.

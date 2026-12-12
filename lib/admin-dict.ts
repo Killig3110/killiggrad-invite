@@ -65,7 +65,11 @@ export const adminText = {
       unlock: "Mở khoá",
       lockNote: "Khoá: không đăng nhập được, thiệp và link của họ tạm thời không mở được.",
       del: "Xoá",
-      delConfirm: (u: string) => `Xoá hẳn tài khoản ${u} cùng toàn bộ thiệp, khách mời, lời nhắn và ảnh của họ? Không khôi phục được.`,
+      delConfirm: (u: string) => `Xoá tài khoản ${u}? Tài khoản bị khoá ngay, thiệp và link của họ không mở được nữa. Sau 3 ngày sẽ xoá hẳn toàn bộ thiệp, khách mời, lời chúc, tin nhắn và ảnh. Trong 3 ngày đó bạn vẫn bấm Khôi phục được.`,
+      deleting: (left: string) => `Xoá hẳn sau ${left}`,
+      restore: "Khôi phục",
+      left: (d: number, h: number) => (d > 0 ? `${d} ngày ${h} giờ` : h > 0 ? `${h} giờ` : "ít phút"),
+      purged: (n: number) => `Đã xoá hẳn ${n} tài khoản quá hạn 3 ngày.`,
       errors: {
         noStore: "Chưa cài Supabase.",
         short: "Tên đăng nhập cần từ 3 đến 24 ký tự.",
@@ -75,6 +79,7 @@ export const adminText = {
         weakPassword: "Mật khẩu cần ít nhất 8 ký tự.",
         tooMany: "Đã đạt tối đa 100 tài khoản.",
         notFound: "Không tìm thấy tài khoản này.",
+        needsSchema: "Cần chạy lại supabase/schema.sql trong Supabase (thêm cột delete_at) rồi mới xoá được.",
       },
     },
     account: {
@@ -519,7 +524,11 @@ export const adminText = {
       unlock: "Unlock",
       lockNote: "Locked: can't log in, and their invite and links don't open for now.",
       del: "Delete",
-      delConfirm: (u: string) => `Delete ${u} for good, with their invite, guests, messages and photos? This can't be undone.`,
+      delConfirm: (u: string) => `Delete ${u}? The account is closed at once and their invite and links stop opening. After 3 days their invite, guests, wishes, messages and photos are deleted for good. Until then you can press Restore.`,
+      deleting: (left: string) => `Deleted for good in ${left}`,
+      restore: "Restore",
+      left: (d: number, h: number) => (d > 0 ? `${d}d ${h}h` : h > 0 ? `${h}h` : "a few minutes"),
+      purged: (n: number) => `${n} account(s) past the 3 days were deleted for good.`,
       errors: {
         noStore: "Supabase isn't set up.",
         short: "The username needs 3 to 24 characters.",
@@ -529,6 +538,7 @@ export const adminText = {
         weakPassword: "The password needs at least 8 characters.",
         tooMany: "The limit of 100 accounts is reached.",
         notFound: "Account not found.",
+        needsSchema: "Run supabase/schema.sql again in Supabase (adds the delete_at column) before deleting.",
       },
     },
     account: {

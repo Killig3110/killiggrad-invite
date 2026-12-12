@@ -7,7 +7,15 @@ import { randomBytes, scrypt as scryptCb, timingSafeEqual, type ScryptOptions } 
 import { canStore, hasSupabase, readLocal, rest, writeLocal } from "./store";
 import { cleanUsername, MAIN_OWNER, usernameProblem } from "./owner";
 
-export type Account = { username: string; display_name: string; password_hash: string; disabled: boolean; created_at: string };
+export type Account = {
+  username: string;
+  display_name: string;
+  password_hash: string;
+  disabled: boolean;
+  created_at: string;
+  /** Set when the main admin deletes the account: it is closed at once and purged after this time (restorable until then) */
+  delete_at?: string | null;
+};
 /** What the admin pages may see: never the hash */
 export type AccountInfo = Omit<Account, "password_hash">;
 
@@ -15,7 +23,23 @@ export const MIN_ACCOUNT_PASSWORD = 8;
 const MAX_PASSWORD = 200;
 const MAX_ACCOUNTS = 100;
 const FILE = "accounts.json";
-const COLS = "username,display_name,password_hash,disabled,created_at";
+const COLS = "username,display_name,password_hash,disabled,created_at,delete_at";
+const OLD_COLS = "username,display_name,password_hash,disabled,created_at";
+/** Days between "Delete" and the account being purged for good */
+export const DELETE_AFTER_DAYS = 3;
+
+/** Locked, or waiting to be deleted: can't log in, invite and links closed */
+export const blocked = (a: Pick<Account, "disabled" | "delete_at">) => a.disabled || !!a.delete_at;
+
+/** Read accounts; works before schema.sql added delete_at (column missing = 42703), so an old database keeps working */
+async function select(query: string): Promise<Account[]> {
+  try {
+    return await rest<Account[]>("GET", `accounts?select=${COLS}&${query}`);
+  } catch (e) {
+    if (!(e instanceof Error && e.message.includes("_42703_"))) throw e;
+    return rest<Account[]>("GET", `accounts?select=${OLD_COLS}&${query}`);
+  }
+}
 
 const isProd = () => process.env.NODE_ENV === "production";
 const info = ({ password_hash: _, ...rest }: Account): AccountInfo => rest;
@@ -54,7 +78,7 @@ let dummy: Promise<string> | null = null;
 /* ---------- Reading ---------- */
 
 async function all(): Promise<Account[]> {
-  if (hasSupabase()) return rest<Account[]>("GET", `accounts?select=${COLS}&order=created_at.asc&limit=${MAX_ACCOUNTS}`);
+  if (hasSupabase()) return select(`order=created_at.asc&limit=${MAX_ACCOUNTS}`);
   if (isProd()) return [];
   return readLocal<Account>(FILE);
 }
@@ -63,7 +87,7 @@ export async function getAccount(username: string): Promise<Account | null> {
   const u = cleanUsername(username);
   if (!u || usernameProblem(u)) return null;
   if (hasSupabase()) {
-    const rows = await rest<Account[]>("GET", `accounts?select=${COLS}&username=eq.${u}&limit=1`);
+    const rows = await select(`username=eq.${u}&limit=1`);
     return rows[0] ?? null;
   }
   if (isProd()) return null;
@@ -72,6 +96,11 @@ export async function getAccount(username: string): Promise<Account | null> {
 
 export async function listAccounts(): Promise<AccountInfo[]> {
   return (await all()).map(info);
+}
+
+/** Accounts waiting to be deleted (for lib/purge.ts) */
+export async function listAccountsWithDelete(): Promise<AccountInfo[]> {
+  return (await all()).filter((a) => a.delete_at).map(info);
 }
 
 /** The account if the name and password are right and it isn't locked; otherwise null */
@@ -83,12 +112,12 @@ export async function checkAccount(username: string, password: string): Promise<
     await passwordMatches(pw, await dummy);
     return null;
   }
-  return (await passwordMatches(pw, a.password_hash)) && !a.disabled ? a : null;
+  return (await passwordMatches(pw, a.password_hash)) && !blocked(a) ? a : null;
 }
 
 /* ---------- Changing ---------- */
 
-export type AccountError = "noStore" | "short" | "chars" | "reserved" | "taken" | "weakPassword" | "tooMany" | "notFound";
+export type AccountError = "noStore" | "short" | "chars" | "reserved" | "taken" | "weakPassword" | "tooMany" | "notFound" | "needsSchema";
 
 function assertPassword(pw: string) {
   if (pw.length < MIN_ACCOUNT_PASSWORD || pw.length > MAX_PASSWORD) throw new Error("weakPassword");
@@ -106,7 +135,7 @@ export async function createAccount(username: string, displayName: string, passw
   const row: Account = { username: u, display_name: cleanName(displayName), password_hash: await hashPassword(password), disabled: false, created_at: new Date().toISOString() };
   if (hasSupabase()) {
     try {
-      const rows = await rest<Account[]>("POST", `accounts?select=${COLS}`, row, "return=representation");
+      const rows = await rest<Account[]>("POST", `accounts?select=${OLD_COLS}`, row, "return=representation");
       return info(rows[0] ?? row);
     } catch (e) {
       if (e instanceof Error && e.message.startsWith("SUPABASE_409")) throw new Error("taken");
@@ -117,7 +146,7 @@ export async function createAccount(username: string, displayName: string, passw
   return info(row);
 }
 
-async function update(username: string, patch: Partial<Pick<Account, "display_name" | "password_hash" | "disabled">>) {
+async function update(username: string, patch: Partial<Pick<Account, "display_name" | "password_hash" | "disabled" | "delete_at">>) {
   if (!canStore()) throw new Error("noStore");
   const u = cleanUsername(username);
   if (!u || usernameProblem(u)) throw new Error("notFound");
@@ -139,6 +168,23 @@ export async function setAccountPassword(username: string, password: string) {
 
 export async function setAccountDisabled(username: string, disabled: boolean) {
   await update(username, { disabled: !!disabled });
+}
+
+/** Delete: close the account now, purge it after DELETE_AFTER_DAYS (purgeDueAccounts). Returns when. */
+export async function scheduleAccountDelete(username: string) {
+  const at = new Date(Date.now() + DELETE_AFTER_DAYS * 86400000).toISOString();
+  try {
+    await update(username, { delete_at: at });
+  } catch (e) {
+    if (e instanceof Error && e.message.includes("_42703_")) throw new Error("needsSchema");
+    throw e;
+  }
+  return at;
+}
+
+/** Restore: cancel a scheduled delete (a lock set before stays) */
+export async function cancelAccountDelete(username: string) {
+  await update(username, { delete_at: null });
 }
 
 export async function renameAccount(username: string, displayName: string) {
@@ -170,5 +216,5 @@ export function randomPassword() {
 export const ownerActive = cache(async (owner: string): Promise<boolean> => {
   if (owner === MAIN_OWNER) return true;
   const a = await getAccount(owner).catch(() => null);
-  return !!a && !a.disabled;
+  return !!a && !blocked(a);
 });
