@@ -3,7 +3,7 @@
 A personal graduation invitation site. Each guest gets their own link, and the invitation greets them by name, in Vietnamese or English, in one of 11 visual styles. The owner manages everything from a password-protected admin area: making links, printing QR codes, and editing the text and photos.
 
 - **Live site:** https://killiggrad-invite.vercel.app
-- **Stack:** Next.js 16 (App Router), React 19, TypeScript, CSS Modules, Vercel Blob. No database.
+- **Stack:** Next.js 16 (App Router), React 19, TypeScript, CSS Modules, Vercel Blob (content and photos), Supabase free tier (guest list).
 - **Hosting:** Vercel Hobby (free plan).
 - **Full docs:** [docs/](docs/README.md) covers background, architecture, admin, deploy and open work.
 
@@ -64,25 +64,25 @@ The default style is set in the admin (`/admin/content`). A link can carry its o
 ```
 https://killiggrad-invite.vercel.app/?to=<token>
 ```
-The token is base64url of the UTF-8 string `title|name|style|lang`, so Vietnamese names keep their accents. Style and language are optional:
+The token is `<payload>.<signature>`. The payload is base64url of the UTF-8 string `title|name|style|lang|id`, so Vietnamese names keep their accents; style and language are optional, and `id` is the guest's id in the guest list. The signature is an HMAC with `GUEST_LINK_SECRET`, so nobody can change the name in a link: a missing or wrong signature shows a generic greeting.
 
-| Token text | Opens |
+| Payload text | Opens |
 |---|---|
-| `anh\|Tuấn` | Default style, Vietnamese |
-| `chị\|Lan\|cute` | Cute style, Vietnamese |
-| `\|Minh Thư\|\|en` | Default style, English |
+| `anh\|Tuấn\|\|\|7ab8fwTK` | Default style, Vietnamese |
+| `chị\|Lan\|cute\|\|fC7Gu3Z5` | Cute style, Vietnamese |
+| `\|Minh Thư\|\|en\|Q2wErT6y` | Default style, English |
 
-Hand-typed links work too: `/?title=anh&name=Tuấn&m=schoolyard&lang=en`.
+Links are only made in `/admin`, which saves each guest to the guest list first. Hand-typed links (`/?title=anh&name=Tuấn&m=schoolyard`) only work when running locally.
 
-Old links keep working: the former Vietnamese paths (`/tao-link`, `/admin/dang-nhap`, `/admin/thong-tin`, `/lich.ics`), query names (`?xh=`, `?ten=`, `?mau=`) and style ids (`nhatky`, `chuyenbay`, `santruong`, `tkb`, `dethuong`) redirect or map to the current ones.
+Old paths and ids keep working: the former Vietnamese paths (`/tao-link`, `/admin/dang-nhap`, `/admin/thong-tin`, `/lich.ics`), query names (`?xh=`, `?ten=`, `?mau=`) and style ids (`nhatky`, `chuyenbay`, `santruong`, `tkb`, `dethuong`) redirect or map to the current ones.
 
-Anyone who edits a link can change the name shown. That is acceptable for an invitation sent to friends.
+Links made before signing was added now show the generic greeting; the generator offers to remake the ones it remembers. Deleting a guest does not invalidate a link already sent; changing `GUEST_LINK_SECRET` invalidates all of them.
 
 ## Admin area
 | Path | What it does |
 |---|---|
 | `/admin/login` | Password login (one password from `ADMIN_PASSWORD`; 5 wrong tries in 15 minutes blocks the IP) |
-| `/admin` | Link generator, QR codes, history (kept in that browser only) |
+| `/admin` | Link generator, QR codes, guest list (saved on the server, with delete) |
 | `/admin/content` | Edit the graduate, date and venue, invitation, letter, photos, English version, contact button, share message |
 
 Content is saved to `config/invite.json` on Vercel Blob. Until something is saved, the defaults in `lib/invite.ts` are used. Photos are resized to 2000px and stripped of location data in the browser before upload. Sessions last 7 days and are signed with `SESSION_SECRET`.
@@ -95,13 +95,15 @@ app/
   TemplateSwitcher.tsx  Change style button and picker
   og/route.tsx          Preview image with the guest's name
   calendar.ics/         Calendar file for iPhone and Outlook
-  admin/                Login, link generator, content editor, upload API
+  admin/                Login, link generator, guest list actions, content editor, upload API
 lib/
   invite.ts             Default content and the Invite type
   content.ts            Read, save and validate content (Vercel Blob, or a local file)
   view.ts               buildView(): the display data every style uses, already translated
   i18n.ts               Languages and shared strings
   guest.ts              Guest token encoding and decoding
+  guest-link.ts         Signing and verifying guest links (server only)
+  store.ts              Guest list on Supabase, or a local file (server only)
   calendar.ts           Google Calendar link and .ics file
   auth.ts               Admin password and session
   templates-meta.ts     Style list (names, descriptions, colours) and old id mapping
@@ -111,6 +113,7 @@ templates/
 public/photos/          Default photos
 assets/                 Fonts for the preview image
 scripts/                Python scripts that draw the site icon
+supabase/schema.sql     Tables to create once in Supabase
 docs/                   Project docs
 ```
 
@@ -122,7 +125,7 @@ ADMIN_PASSWORD=local-test-password-123 \
 SESSION_SECRET=$(openssl rand -base64 32) \
 npm run dev
 ```
-Open http://localhost:3000 for the invitation and http://localhost:3000/admin for the admin. Without Vercel Blob, content is saved to `.data/invite.json` and photos to `public/uploads/` (both gitignored).
+Open http://localhost:3000 for the invitation and http://localhost:3000/admin for the admin. Without Vercel Blob, content is saved to `.data/invite.json` and photos to `public/uploads/`; without Supabase, guests go to `.data/guests.json` (all gitignored). Without `GUEST_LINK_SECRET`, links are signed with a throwaway development key.
 
 Before pushing, check types and the production build:
 ```bash
@@ -133,8 +136,9 @@ npx next build
 ## Deploying to Vercel
 1. On https://vercel.com/new, sign in with GitHub, pick this repo and deploy (no configuration needed).
 2. In Settings > Environment Variables, add `ADMIN_PASSWORD` and `SESSION_SECRET` (see below).
-3. In Storage, create a **Blob** store (Public) and connect it to the project, then redeploy.
-4. Open `/admin` on your site to log in, make links and edit the content.
+3. In Storage, create a **Blob** store (Public) and connect it to the project.
+4. Create a free Supabase project, run `supabase/schema.sql` in its SQL Editor, and add the three guest-link variables below (step by step in [docs/04-deploy-and-operations.md](docs/04-deploy-and-operations.md)). Then redeploy.
+5. Open `/admin` on your site to log in, make links and edit the content.
 
 `main` is protected: changes go through a pull request, and the Vercel preview check has to pass before merging.
 
@@ -143,6 +147,9 @@ npx next build
 |---|---|---|
 | `ADMIN_PASSWORD` | Yes | Admin password, at least 16 characters |
 | `SESSION_SECRET` | Yes | Random string of at least 32 characters (`openssl rand -base64 32`) used to sign sessions |
+| `GUEST_LINK_SECRET` | Yes | Random string of at least 32 characters, different from `SESSION_SECRET`, used to sign guest links. Changing it invalidates every link |
+| `SUPABASE_URL` | Yes | Supabase project URL, `https://<ref>.supabase.co` |
+| `SUPABASE_SECRET_KEY` | Yes | Supabase secret key (`sb_secret_...`). Server only: never give it a `NEXT_PUBLIC_` name |
 | `BLOB_READ_WRITE_TOKEN` | Set by Vercel | Added automatically when a Blob store is connected |
 | `NEXT_PUBLIC_SITE_URL` | No | Your custom domain, so preview images use it |
 

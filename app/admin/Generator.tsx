@@ -1,20 +1,22 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { PREFIXES, clean, encodeGuest, guestNameEn, parseGuestLine, type Guest } from "@/lib/guest";
+import { useEffect, useMemo, useState, useTransition } from "react";
+import { PREFIXES, clean, guestNameEn, parseGuestLine, type Guest } from "@/lib/guest";
 import { templateOptions, optionText } from "@/lib/templates-meta";
 import { adminText } from "@/lib/admin-dict";
 import { common, isLang, type Lang } from "@/lib/i18n";
+import { createGuests, loadGuests, removeGuest, type GuestError, type GuestLink } from "./guest-actions";
 import s from "./generator.module.css";
 import GuestQr from "./GuestQr";
 
-type Saved = Guest & { t: number };
+/* Old history (from before signed links) lives in localStorage. Only read to offer remaking signed links. */
+type OldSaved = Guest & { t: number };
 const KEY = "killiggrad.links";
 
-const label = (g: Guest) => [g.prefix, g.name].filter(Boolean).join(" ");
+const label = (g: { prefix: string; name: string }) => [g.prefix, g.name].filter(Boolean).join(" ");
 const ROTATE = "__rotate";
 
-function loadHist(): Saved[] {
+function loadOld(): OldSaved[] {
   try {
     const v = JSON.parse(localStorage.getItem(KEY) || "[]");
     // Also reads old history entries shaped {p, n, t}
@@ -24,7 +26,12 @@ function loadHist(): Saved[] {
   }
 }
 
-export default function Generator({ shareTemplate, shareTemplateEn, lang }: { shareTemplate: string; shareTemplateEn: string; lang: Lang }) {
+type Props = { shareTemplate: string; shareTemplateEn: string; lang: Lang; problems: GuestError[] };
+
+/** A stored guest as the Guest shape used by the rest of the page */
+const asGuest = (g: GuestLink): Guest => ({ prefix: g.prefix, name: g.name, template: g.template || undefined, lang: isLang(g.lang) && g.lang !== "vi" ? g.lang : undefined });
+
+export default function Generator({ shareTemplate, shareTemplateEn, lang, problems }: Props) {
   const t = adminText[lang].gen;
   const tplName = (id?: string) => {
     const o = templateOptions.find((x) => x.id === id);
@@ -38,16 +45,27 @@ export default function Generator({ shareTemplate, shareTemplateEn, lang }: { sh
   const [bulkLang, setBulkLang] = useState<Lang>("vi");
   const [bulkTpl, setBulkTpl] = useState(ROTATE);
   const [bulkText, setBulkText] = useState("");
-  const [bulk, setBulk] = useState<Guest[]>([]);
-  const [hist, setHist] = useState<Saved[]>([]);
+  const [made, setMade] = useState<GuestLink | null>(null); // link just made in the one-guest form
+  const [bulk, setBulk] = useState<GuestLink[]>([]);
+  const [list, setList] = useState<GuestLink[] | null>(null); // guest list from the server
+  const [old, setOld] = useState<OldSaved[]>([]);
+  const [error, setError] = useState<GuestError | null>(null);
   const [toast, setToast] = useState("");
   const [canShare, setCanShare] = useState(false);
-  const [qrFor, setQrFor] = useState<Guest | null>(null);
+  const [qrFor, setQrFor] = useState<GuestLink | null>(null);
+  const [busy, startBusy] = useTransition();
 
   useEffect(() => {
     setOrigin(location.origin);
-    setHist(loadHist());
+    setOld(loadOld());
     setCanShare(typeof navigator.share === "function");
+    loadGuests().then((r) => {
+      if (r.ok) setList(r.guests);
+      else {
+        setList([]);
+        setError(r.error);
+      }
+    });
   }, []);
 
   useEffect(() => {
@@ -63,15 +81,16 @@ export default function Generator({ shareTemplate, shareTemplateEn, lang }: { sh
     return () => clearTimeout(id);
   }, [toast]);
 
-  const linkFor = (g: Guest) => `${origin}/?to=${encodeGuest(g.prefix, g.name, g.template, g.lang)}`;
+  const linkFor = (g: GuestLink) => `${origin}/?to=${g.token}`;
   // English invites get the English message, which names the guest without the Vietnamese title
-  const msgFor = (g: Guest, link = linkFor(g)) => {
+  const msgFor = (link: GuestLink, url = linkFor(link)) => {
+    const g = asGuest(link);
     const en = g.lang === "en";
     const who = en ? guestNameEn(g) || label(g) : label(g);
     return (en ? shareTemplateEn : shareTemplate)
       .replaceAll("{guest}", who)
       .replaceAll("{call}", en ? who : g.prefix || g.name)
-      .replaceAll("{link}", link);
+      .replaceAll("{link}", url);
   };
 
   const current = useMemo<Guest>(
@@ -79,17 +98,58 @@ export default function Generator({ shareTemplate, shareTemplateEn, lang }: { sh
     [prefix, name, tpl, cardLang],
   );
   const hasCurrent = !!current.name;
+  // Editing the form after making a link hides that link until the button is pressed again
+  const madeMatches =
+    !!made && (() => {
+      const m = asGuest(made);
+      return m.prefix === current.prefix && m.name === current.name && m.template === current.template && m.lang === current.lang;
+    })();
 
-  function saveHist(next: Saved[]) {
-    const trimmed = next.slice(0, 100);
-    setHist(trimmed);
-    try {
-      localStorage.setItem(KEY, JSON.stringify(trimmed));
-    } catch {}
+  /** Store guests on the server and get signed links back */
+  function create(items: Guest[], done: (made: GuestLink[]) => void) {
+    setError(null);
+    startBusy(async () => {
+      const r = await createGuests(items);
+      if (!r.ok) {
+        setError(r.error);
+        return;
+      }
+      setList((l) => [...r.guests.slice().reverse(), ...(l ?? [])]);
+      done(r.guests);
+    });
   }
-  function remember(list: Guest[]) {
-    const rest = hist.filter((h) => !list.some((g) => g.prefix === h.prefix && g.name === h.name && g.template === h.template && g.lang === h.lang));
-    saveHist([...list.map((g) => ({ ...g, t: Date.now() })).reverse(), ...rest]);
+
+  function makeOne() {
+    if (!hasCurrent) return;
+    create([current], ([g]) => {
+      setMade(g ?? null);
+      setToast(t.madeOne);
+    });
+  }
+
+  function remakeOld() {
+    const items = old.map(({ prefix: p, name: n, template: tp, lang: l }) => ({ prefix: p, name: n, template: tp, lang: l }));
+    create(items, (gs) => {
+      setToast(t.remade(gs.length));
+      setOld([]);
+      try {
+        localStorage.removeItem(KEY);
+      } catch {}
+    });
+  }
+
+  function drop(g: GuestLink) {
+    if (!confirm(t.delConfirm(label(g)))) return;
+    startBusy(async () => {
+      const r = await removeGuest(g.id);
+      if (!r.ok) {
+        setError(r.error);
+        return;
+      }
+      setList((l) => (l ?? []).filter((x) => x.id !== g.id));
+      setBulk((b) => b.filter((x) => x.id !== g.id));
+      if (made?.id === g.id) setMade(null);
+    });
   }
 
   async function copy(text: string, done = t.copied) {
@@ -111,25 +171,32 @@ export default function Generator({ shareTemplate, shareTemplateEn, lang }: { sh
   }
 
   function makeAll() {
-    const list = bulkText
+    const items = bulkText
       .split("\n")
       .map(parseGuestLine)
       .filter((g) => g.name)
+      .slice(0, 200)
       .map((g, i) => ({
         ...g,
         template: bulkTpl === ROTATE ? templateOptions[i % templateOptions.length].id : bulkTpl || undefined,
         lang: bulkLang === "vi" ? undefined : bulkLang,
       }));
-    setBulk(list);
-    if (list.length) remember(list);
-    setToast(list.length ? t.made(list.length) : t.noNames);
+    if (!items.length) {
+      setToast(t.noNames);
+      return;
+    }
+    create(items, (gs) => {
+      setBulk(gs);
+      setBulkText("");
+      setToast(t.made(gs.length));
+    });
   }
 
-  const rows = (list: Guest[], onDelete?: (i: number) => void) => (
+  const rows = (items: GuestLink[], withDelete = false) => (
     <table className={s.table}>
       <tbody>
-        {list.map((g, i) => (
-          <tr key={`${label(g)}-${i}`}>
+        {items.map((g) => (
+          <tr key={g.id}>
             <td className={s.n}>
               {label(g)}
               <small className={s.tpl}>
@@ -145,8 +212,8 @@ export default function Generator({ shareTemplate, shareTemplateEn, lang }: { sh
               <button className={s.sm} type="button" onClick={() => setQrFor(g)} aria-label={t.qrOf(label(g))}>
                 QR
               </button>
-              {onDelete && (
-                <button className={s.sm} type="button" onClick={() => onDelete(i)} aria-label={t.delOf(label(g))}>
+              {withDelete && (
+                <button className={s.sm} type="button" disabled={busy} onClick={() => drop(g)} aria-label={t.delOf(label(g))}>
                   {t.del}
                 </button>
               )}
@@ -167,10 +234,24 @@ export default function Generator({ shareTemplate, shareTemplateEn, lang }: { sh
       </header>
 
       <main className={s.main}>
+        {(problems.length > 0 || error) && (
+          <div className={s.warn} role="alert">
+            {[...new Set([...problems, ...(error ? [error] : [])])].map((code) => (
+              <p key={code}>{t.errors[code]}</p>
+            ))}
+          </div>
+        )}
         <section className={s.section} aria-labelledby="h-one">
           <h2 id="h-one">{t.one}</h2>
           <p className={s.hint}>{t.oneHint}</p>
-          <form className={s.row} autoComplete="off" onSubmit={(e) => e.preventDefault()}>
+          <form
+            className={s.row}
+            autoComplete="off"
+            onSubmit={(e) => {
+              e.preventDefault();
+              makeOne();
+            }}
+          >
             <label>
               {t.prefix}
               <input list="prefixes" placeholder="anh" value={prefix} onChange={(e) => setPrefix(e.target.value)} />
@@ -195,41 +276,45 @@ export default function Generator({ shareTemplate, shareTemplateEn, lang }: { sh
               <LangSelect value={cardLang} onChange={setCardLang} />
             </label>
             <p className={`${s.hint} ${s.full}`}>{t.langNote}</p>
+            <div className={`${s.btns} ${s.full}`}>
+              <button className={s.go} type="submit" disabled={!hasCurrent || busy || madeMatches}>
+                {busy ? t.making : madeMatches ? t.madeOne : t.make}
+              </button>
+            </div>
           </form>
           <datalist id="prefixes">
             {PREFIXES.map((p) => (
               <option key={p} value={p} />
             ))}
           </datalist>
-          {hasCurrent && (
+          {made && madeMatches && (
             <div className={s.out}>
-              <div className={s.linkbox}>{linkFor(current)}</div>
-              <div className={s.msgbox}>{msgFor(current)}</div>
+              <div className={s.linkbox}>{linkFor(made)}</div>
+              <div className={s.msgbox}>{msgFor(made)}</div>
               <div className={s.btns}>
-                <button className={s.go} type="button" onClick={() => { copy(linkFor(current), t.copiedLink); remember([current]); }}>
+                <button className={s.go} type="button" onClick={() => copy(linkFor(made), t.copiedLink)}>
                   {t.copyLink}
                 </button>
-                <button type="button" onClick={() => { copy(msgFor(current), t.copiedWithMsg); remember([current]); }}>
+                <button type="button" onClick={() => copy(msgFor(made), t.copiedWithMsg)}>
                   {t.copyWithMsg}
                 </button>
                 {canShare && (
                   <button
                     type="button"
                     onClick={async () => {
-                      remember([current]);
                       try {
-                        await navigator.share({ title: adminText[current.lang ?? "vi"].gen.shareTitle, text: msgFor(current, "").trim(), url: linkFor(current) });
+                        await navigator.share({ title: adminText[asGuest(made).lang ?? "vi"].gen.shareTitle, text: msgFor(made, "").trim(), url: linkFor(made) });
                       } catch {}
                     }}
                   >
                     {t.share}
                   </button>
                 )}
-                <a className={s.b} href={linkFor(current)} target="_blank" rel="noopener noreferrer" onClick={() => remember([current])}>
+                <a className={s.b} href={linkFor(made)} target="_blank" rel="noopener noreferrer">
                   {t.preview}
                 </a>
               </div>
-              <GuestQr link={linkFor(current)} label={label(current)} lang={lang} cardLang={current.lang ?? "vi"} />
+              <GuestQr link={linkFor(made)} label={label(made)} lang={lang} cardLang={asGuest(made).lang ?? "vi"} />
             </div>
           )}
         </section>
@@ -255,8 +340,8 @@ export default function Generator({ shareTemplate, shareTemplateEn, lang }: { sh
           </label>
           <textarea placeholder={"anh Tuấn\nchị Lan\nMinh Thư"} value={bulkText} onChange={(e) => setBulkText(e.target.value)} />
           <div className={s.btns} style={{ marginTop: 10 }}>
-            <button className={s.go} type="button" onClick={makeAll}>
-              {t.makeAll}
+            <button className={s.go} type="button" onClick={makeAll} disabled={busy}>
+              {busy ? t.making : t.makeAll}
             </button>
             {bulk.length > 0 && (
               <button type="button" onClick={() => copy(bulk.map((g) => `${label(g)}: ${linkFor(g)}`).join("\n"), t.copiedAll(bulk.length))}>
@@ -270,18 +355,15 @@ export default function Generator({ shareTemplate, shareTemplateEn, lang }: { sh
         <section className={s.section} aria-labelledby="h-hist">
           <h2 id="h-hist">{t.recent}</h2>
           <p className={s.hint}>{t.recentHint}</p>
-          {hist.length === 0 ? (
-            <p className={s.empty}>{t.empty}</p>
-          ) : (
-            <>
-              {rows(hist, (i) => saveHist(hist.filter((_, j) => j !== i)))}
-              <div className={s.btns} style={{ marginTop: 10 }}>
-                <button type="button" className={s.sm} onClick={() => saveHist([])}>
-                  {t.clear}
-                </button>
-              </div>
-            </>
+          {old.length > 0 && (
+            <div className={s.old}>
+              <p>{t.oldNote(old.length)}</p>
+              <button type="button" className={s.sm} disabled={busy} onClick={remakeOld}>
+                {t.remakeOld(old.length)}
+              </button>
+            </div>
           )}
+          {list === null ? <p className={s.empty}>{t.loading}</p> : list.length === 0 ? <p className={s.empty}>{t.empty}</p> : rows(list, true)}
         </section>
       </main>
       {qrFor && (
@@ -289,7 +371,7 @@ export default function Generator({ shareTemplate, shareTemplateEn, lang }: { sh
           <div className={s.qrscrim} onClick={() => setQrFor(null)} />
           <div className={s.qrdlg} role="dialog" aria-modal="true" aria-labelledby="qr-h">
             <h2 id="qr-h">{t.qrOf(label(qrFor))}</h2>
-            <GuestQr link={linkFor(qrFor)} label={label(qrFor)} size={220} lang={lang} cardLang={qrFor.lang ?? "vi"} />
+            <GuestQr link={linkFor(qrFor)} label={label(qrFor)} size={220} lang={lang} cardLang={asGuest(qrFor).lang ?? "vi"} />
             <button type="button" onClick={() => setQrFor(null)}>
               {t.close}
             </button>

@@ -57,3 +57,8 @@
 .qrdlg h2{margin:0;font-size:18px}
 .qrdlg .qr{flex-direction:column;align-items:stretch}
 .qrdlg .qrimg{margin:0 auto}
+.warn{border:1px solid var(--gold);background:light-dark(#fbf1df,#2b2219);border-radius:14px;padding:12px 16px}
+.warn p{margin:4px 0;font-size:14px}
+.old{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0 0 14px;padding:12px;border:1px dashed var(--gold);border-radius:12px}
+.old p{margin:0;flex:1;min-width:220px;font-size:14px;color:var(--soft)}
+.root button:disabled{opacity:.55;cursor:default}

@@ -1,8 +1,9 @@
-/* Encode / decode the guest's name in the link: ?to=<base64url(UTF-8 "honorific|name|template|lang")>.
-   Works on both the server and in the browser. */
+/* Encode / decode the guest in the link: base64url(UTF-8 "honorific|name|template|lang|guest id").
+   Works on both the server and in the browser. Signing links and reading them from the URL live in
+   lib/guest-link.ts (server only). */
 import { isLang, type Lang } from "./i18n";
 
-export type Guest = { prefix: string; name: string; template?: string; lang?: Lang };
+export type Guest = { prefix: string; name: string; template?: string; lang?: Lang; id?: string };
 
 export const PREFIXES = ["bạn", "anh", "chị", "em", "cô", "chú", "dì", "thầy", "ông", "bà", "cả nhà", "gia đình"];
 
@@ -27,37 +28,33 @@ function fromB64Url(tok: string) {
   return new TextDecoder("utf-8", { fatal: true }).decode(Uint8Array.from(bin, (c) => c.charCodeAt(0)));
 }
 
-/** template (optional) = a template assigned to this guest; lang (optional) = the language the card opens in */
-export function encodeGuest(prefix: string, name: string, template?: string, lang?: Lang) {
+/** Guest ids are short random strings of letters and digits */
+export const cleanId = (s: unknown) => String(s ?? "").replace(/[^A-Za-z0-9]/g, "").slice(0, 16);
+
+/** template (optional) = a template assigned to this guest; lang (optional) = the language the card opens in;
+    id (optional) = id of the guest stored on the server */
+export function encodeGuest(prefix: string, name: string, template?: string, lang?: Lang, id?: string) {
   const t = clean(template).replace(/[^a-z0-9-]/g, "");
   const l = lang && lang !== "vi" ? lang : "";
-  return toB64Url(clean(prefix) + "|" + clean(name) + (t || l ? "|" + t : "") + (l ? "|" + l : ""));
+  const i = cleanId(id);
+  const tail = [t, l, i];
+  while (tail.length && !tail[tail.length - 1]) tail.pop();
+  return toB64Url([clean(prefix), clean(name), ...tail].join("|"));
 }
 
 export function decodeGuest(token: string): Guest | null {
   try {
-    if (!/^[A-Za-z0-9_-]{1,200}$/.test(token)) return null;
+    if (!/^[A-Za-z0-9_-]{1,240}$/.test(token)) return null;
     const raw = fromB64Url(token);
-    const [a, b, c, d] = raw.split("|");
+    const [a, b, c, d, e] = raw.split("|");
     const g: Guest = b === undefined ? { prefix: "", name: clean(a) } : { prefix: clean(a), name: clean(b) };
     if (c) g.template = clean(c).replace(/[^a-z0-9-]/g, "");
     if (isLang(d)) g.lang = d;
+    if (e && cleanId(e)) g.id = cleanId(e);
     return g.name || g.prefix ? g : null;
   } catch {
     return null;
   }
-}
-
-type Params = Record<string, string | string[] | undefined>;
-const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
-
-/** ?to=<token> (main) or a hand-typed link: ?title=anh&name=Tuấn&t=film (legacy ?xh=&ten=&mau= still works) */
-export function guestFromParams(p: Params): Guest | null {
-  const to = first(p.to);
-  if (to) return decodeGuest(to);
-  const name = clean(first(p.name) || first(p.ten));
-  const template = clean(first(p.t) || first(p.mau)).replace(/[^a-z0-9-]/g, "") || undefined;
-  return name ? { prefix: clean(first(p.title) || first(p.xh)), name, template } : null;
 }
 
 export const guestLabel = (g: Guest | null) => (g ? [g.prefix, g.name].filter(Boolean).join(" ") : "");
