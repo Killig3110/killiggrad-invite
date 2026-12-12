@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import { checkPassword, clearFailures, endSession, loginBlocked, recordFailure, requireAdmin, startAccountSession, startSession } from "@/lib/auth";
 import { checkAccount } from "@/lib/accounts";
 import { cleanUsername, MAIN_LOGIN } from "@/lib/owner";
-import { saveInvite } from "@/lib/content";
+import { getInvite, saveInvite } from "@/lib/content";
 import { adminLang } from "@/lib/admin-lang";
 import { adminText } from "@/lib/admin-dict";
 import type { Invite } from "@/lib/invite";
@@ -52,7 +52,9 @@ export type SaveResult = { ok: true; invite: Invite } | { ok: false; error: stri
 export async function save(data: unknown): Promise<SaveResult> {
   const { owner } = await requireAdmin();
   try {
-    const invite = await saveInvite(owner, data);
+    // The ceremony-day plan is edited at /admin/day: keep the saved one, not the copy this page loaded
+    const current = await getInvite(owner);
+    const invite = await saveInvite(owner, { ...(data && typeof data === "object" ? data : {}), day: current.day });
     revalidatePath("/", "layout");
     return { ok: true, invite };
   } catch (e) {

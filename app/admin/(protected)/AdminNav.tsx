@@ -9,7 +9,7 @@ import { common, LANG_COOKIE, type Lang } from "@/lib/i18n";
 import s from "../generator.module.css";
 
 /** name = who is logged in; main = the main admin (sees Users); path = their invite's address */
-export default function AdminNav({ lang, name, main, invite }: { lang: Lang; name: string; main: boolean; invite: string }) {
+export default function AdminNav({ lang, name, main, invite, unread }: { lang: Lang; name: string; main: boolean; invite: string; unread: number }) {
   const path = usePathname();
   const router = useRouter();
   const t = adminText[lang].nav;
@@ -19,6 +19,8 @@ export default function AdminNav({ lang, name, main, invite }: { lang: Lang; nam
     { href: "/admin/stats", label: t.stats },
     { href: "/admin/guestbook", label: t.book },
     { href: "/admin/checkins", label: t.checkins },
+    { href: "/admin/day", label: t.day },
+    { href: "/admin/chat", label: unread ? `${t.chat} (${unread})` : t.chat },
     main ? { href: "/admin/users", label: t.users } : { href: "/admin/account", label: t.account },
   ];
 

@@ -87,12 +87,16 @@ Links made before signing was added now show the generic greeting; the generator
 | `/admin` | Link generator, QR codes, guest list (saved on the server, with delete) |
 | `/admin/stats` | Who opened the invite (first and last time, how often), who is coming and with how many people, guestbook and photo counts, totals |
 | `/admin/guestbook` | Approve, hide or delete guestbook messages |
-| `/admin/checkins` | Check-in photos guests sent on the day (private) |
+| `/admin/checkins` | Check-in photos guests sent on the day (private by default; approve the ones guests chose to share for the photo wall) |
+| `/admin/day` | Ceremony day: reminder messages with each guest's link, meeting spots and a map with pins, who is where right now |
+| `/admin/chat` | Private chat with each guest (unread count in the menu) |
 | `/admin/content` | Edit the graduate, date and venue, invitation, letter, photos, English version, contact button, share message |
 | `/admin/users` | Main admin only: create friend accounts (username + password), reset passwords, lock, delete |
 | `/admin/account` | Friends: see their invite address and change their password |
 
 **Friend accounts.** Each friend has their own invite at `/<username>` with its own content, guests, links, replies, guestbook and check-in photos, and only sees their own data in the admin. The main admin's invite stays at `/` and links already sent keep working. Needs Supabase, and `supabase/schema.sql` run again after updating.
+
+**Ceremony day.** From 00:00 on the event date (Vietnam time) for two days, a guest's invite shows a banner and a "Today" sheet: check-in photo with a caption and an opt-in to the shared photo wall, meeting spots on the map with "I'm here" / "On my way" / "Left", where the host is, the approved photo wall, and private chat with the host. Chat is available from the moment the link is sent, in the Reply sheet. Updates are fetched every few seconds (no realtime service needed).
 
 Content is saved to `config/invite.json` on Vercel Blob (a friend's to `config/u/<username>/invite.json`). Until something is saved, the defaults in `lib/invite.ts` are used. Photos are resized to 2000px and stripped of location data in the browser before upload. Sessions last 7 days and are signed with `SESSION_SECRET`.
 
@@ -102,7 +106,8 @@ app/
   page.tsx              The invitation: reads the guest, picks style and language, renders it
   LanguageSwitcher.tsx  EN / VI button
   TemplateSwitcher.tsx  Change style button and picker
-  ReplySheet.tsx        Reply button: RSVP, guestbook, contact, check-in, open tracking (signed links only)
+  ReplySheet.tsx        Reply button: RSVP, guestbook, contact, chat, open tracking (signed links only)
+  DayHub.tsx            Ceremony day banner and sheet: check-in, meeting spots, photo wall, chat
   og/route.tsx          Preview image with the guest's name
   calendar.ics/         Calendar file for iPhone and Outlook
   admin/                Login, link generator, guest list actions, content editor, upload API

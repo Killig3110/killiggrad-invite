@@ -17,6 +17,7 @@ import { common, LANG_COOKIE, pickLang, type Lang } from "@/lib/i18n";
 import { getTemplate } from "@/templates";
 import TemplateSwitcher from "./TemplateSwitcher";
 import ReplySheet, { type Replies, type ShownMessage } from "./ReplySheet";
+import DayHub from "./DayHub";
 import r from "./reply.module.css";
 import LanguageSwitcher from "./LanguageSwitcher";
 import s from "./switcher.module.css";
@@ -62,12 +63,14 @@ export async function inviteMetadata(owner: string, p: Params): Promise<Metadata
   };
 }
 
-/** Check-in part: on the day of the ceremony (or always for the admin, to test), when photos can be stored */
-async function loadCheckin(owner: string, guestId: string | undefined, eventStart: string) {
+/** Ceremony-day sheet: during the check-in window, or any time for the invite's owner (a preview, to test).
+    photos = check-in photos this guest sent (null when photos can't be stored). */
+async function loadDay(owner: string, guestId: string | undefined, eventStart: string) {
   if (!guestId || !canStore()) return null;
-  if (!checkinOpen(eventStart) && !(await isOwner(owner))) return null;
+  const open = checkinOpen(eventStart);
+  if (!open && !(await isOwner(owner))) return null;
   try {
-    return { count: (await listCheckins(owner, guestId)).length };
+    return { preview: !open, photos: (await listCheckins(owner, guestId)).length };
   } catch {
     return null;
   }
@@ -97,7 +100,7 @@ export async function InvitePage({ owner, p }: { owner: string; p: Params }) {
   const tpl = pickTemplate(invite, p, guest?.template);
   const view = buildView(guest, invite, lang, owner);
   const guestId = guest && "id" in guest ? guest.id : undefined;
-  const [replies, checkin] = await Promise.all([loadReplies(owner, guestId, lang), loadCheckin(owner, guestId, invite.event.start)]);
+  const [replies, day] = await Promise.all([loadReplies(owner, guestId, lang), loadDay(owner, guestId, invite.event.start)]);
   const contacts = guestId ? contactLinks(invite.contacts) : [];
   const token = (Array.isArray(p.to) ? p.to[0] : p.to) ?? "";
   const host = invite.graduate.shortName;
@@ -106,7 +109,19 @@ export async function InvitePage({ owner, p }: { owner: string; p: Params }) {
       <tpl.Component view={view} />
       {replies && token && <p className={r.foot}>{common[lang].reply.openNote(host)}</p>}
       <div className={s.tools}>
-        {guestId && token && <ReplySheet token={token} site={owner} lang={lang} owner={host} replies={replies} contacts={contacts} checkin={checkin} />}
+        {guestId && token && day && <DayHub token={token} site={owner} lang={lang} owner={host} plan={invite.day} preview={day.preview} photos={day.photos} />}
+        {guestId && token && (
+          <ReplySheet
+            token={token}
+            site={owner}
+            lang={lang}
+            owner={host}
+            replies={replies}
+            contacts={contacts}
+            spots={!day && invite.day.spots.length ? invite.day : null}
+            chat={canStore()}
+          />
+        )}
         <Suspense>
           <LanguageSwitcher current={lang} />
           <TemplateSwitcher current={tpl.id} lang={lang} />

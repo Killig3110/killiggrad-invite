@@ -13,7 +13,7 @@ import LivePreview from "./LivePreview";
 import VisualEditor from "./VisualEditor";
 
 type Shot = Invite["photos"]["gallery"][number];
-type Store = "blob" | "local" | "none";
+export type Store = "blob" | "local" | "none";
 export type EditorText = AdminText["editor"];
 
 /* ---------- Photo upload: shrink to at most 2000px (which also strips EXIF/GPS data), then upload ---------- */
@@ -33,7 +33,7 @@ async function shrink(file: File, t: EditorText): Promise<Blob> {
   return new Promise((ok, fail) => c.toBlob((b) => (b ? ok(b) : fail(new Error(t.shrinkFail))), "image/jpeg", 0.85));
 }
 
-async function sendPhoto(file: File, store: Store, t: EditorText): Promise<string> {
+export async function sendPhoto(file: File, store: Store, t: EditorText): Promise<string> {
   const blob = await shrink(file, t);
   const base =
     file.name

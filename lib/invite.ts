@@ -2,6 +2,8 @@
    DEFAULT INVITE CONTENT. Normally edited at /admin/content; this file is only used when nothing has been saved there.
    The date and time below are still PLACEHOLDERS. Photos use the test set (public/photos/test/).
    ========================================================= */
+import type { DayPlan } from "./day";
+
 export const invite = {
   // Default template: an id from lib/templates-meta.ts, e.g. "film", "diary", "schoolyard".
   // Each guest can be assigned their own template on the /admin page.
@@ -59,6 +61,8 @@ export const invite = {
   // Contact buttons in the guest's Reply sheet (signed links only): Zalo (phone number or zalo.me link),
   // Messenger (Facebook username or m.me link), phone number to call. Empty = hidden. Edited at /admin/content.
   contacts: { zalo: "", messenger: "", phone: "" },
+  // Ceremony day: meeting spots, a map picture of the venue with pins, a short note (edited at /admin/day)
+  day: { mapImage: "", welcome: "", spots: [] } as DayPlan,
   // How to address the guest when the link has no name
   fallbackGuest: "bạn",
   // Suggested message on the link generator page. {guest} = honorific + name, {call} = honorific (or name), {link} = the link
@@ -106,6 +110,7 @@ export const blankInvite: Invite = {
   contactUrl: "",
   contactLabel: "Báo mình biết",
   contacts: { zalo: "", messenger: "", phone: "" },
+  day: { mapImage: "", welcome: "", spots: [] },
   fallbackGuest: "bạn",
   shareTemplate: "Gửi {guest}, mời {call} đến chung vui ngày tốt nghiệp của mình nha 🎓 {link}",
   en: {

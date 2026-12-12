@@ -8,6 +8,7 @@
 - [ ] After the contact and check-in PR: run `supabase/schema.sql` again (adds the check-in table and private bucket), and fill in Zalo / Messenger / phone at `/admin/content`.
 - [ ] Send the missing details and photos (see 05), or enter them at `/admin/content`.
 - [ ] After the friend accounts PR: run `supabase/schema.sql` again in Supabase (adds the `accounts` table and an `owner` column to every table; existing rows become yours). Then create accounts at `/admin/users`.
+- [ ] After the ceremony day PR: run `supabase/schema.sql` again (adds caption/share columns to `checkins` and the `presence` and `chats` tables). Then add meeting spots and a map at `/admin/day`.
 - [ ] Review the mockup of the new link generator page (https://claude.ai/artifact/C6jibXJk59izBPBQGxSNmf).
 
 ## Possible next work

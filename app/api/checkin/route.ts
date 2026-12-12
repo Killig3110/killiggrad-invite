@@ -39,7 +39,7 @@ export async function POST(req: Request) {
   try {
     const guest = await getGuest(token.id);
     if (!guest || guest.owner !== owner) return fail("badLink", 403);
-    await addCheckin(guest, bytes, photo.type);
+    await addCheckin(guest, bytes, photo.type, { caption: String(form.get("caption") ?? ""), shared: form.get("share") === "1" });
     return NextResponse.json({ ok: true });
   } catch (e) {
     const m = e instanceof Error ? e.message : "";

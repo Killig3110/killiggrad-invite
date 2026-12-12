@@ -106,3 +106,38 @@ on conflict (id) do nothing;
 grant usage on schema public to service_role;
 grant select, insert, update, delete on public.guests, public.rsvps, public.messages, public.opens, public.checkins, public.accounts to service_role;
 grant usage, select on all sequences in schema public to service_role;
+
+-- ---------- Ceremony day ----------
+
+-- Check-in photos: a caption, whether the guest wants it on the shared photo wall, and whether the owner approved it there.
+alter table public.checkins add column if not exists caption  text    not null default '' check (char_length(caption) <= 140);
+alter table public.checkins add column if not exists shared   boolean not null default false;
+alter table public.checkins add column if not exists approved boolean not null default false;
+
+-- "I'm at ...": where each guest (who = guest id) or the owner (who = '@owner') is during the ceremony.
+-- spot = a meeting spot id from the invite content, or 'way' (on the way) / 'left' (gone home).
+create table if not exists public.presence (
+  owner       text not null,
+  who         text not null,
+  spot        text not null default '',
+  updated_at  timestamptz not null default now(),
+  primary key (owner, who)
+);
+alter table public.presence enable row level security;
+
+-- Private chat between each guest and the owner of the invite.
+create table if not exists public.chats (
+  id          bigint generated always as identity primary key,
+  guest_id    text not null references public.guests (id) on delete cascade,
+  owner       text not null,
+  from_owner  boolean not null default false,
+  body        text not null check (char_length(body) between 1 and 500),
+  seen        boolean not null default false,          -- read by the other side
+  created_at  timestamptz not null default now()
+);
+alter table public.chats enable row level security;
+create index if not exists chats_owner_idx on public.chats (owner, created_at desc);
+create index if not exists chats_guest_idx on public.chats (guest_id, id);
+
+grant select, insert, update, delete on public.presence, public.chats to service_role;
+grant usage, select on all sequences in schema public to service_role;

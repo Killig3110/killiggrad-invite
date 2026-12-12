@@ -1,13 +1,16 @@
 "use client";
 
 /* "Reply" button next to the language and style pills. Opens a sheet where the guest says whether they can come
-   (and how many people come with them), writes in the guestbook, contacts the owner (Zalo, Messenger, phone) and,
-   on the day of the ceremony, sends check-in photos. Only rendered for signed guest links; each part shows only
-   when it is available. Also notes, once per tab, that the guest opened the link. */
-import { useEffect, useRef, useState, useTransition } from "react";
+   (and how many people come with them), writes in the guestbook, chats privately with the owner, sees the meeting
+   spots (when the owner set some) and contacts the owner (Zalo, Messenger, phone). Only rendered for signed guest
+   links; each part shows only when it is available. Check-in photos are in the ceremony-day sheet (DayHub.tsx).
+   Also notes, once per tab, that the guest opened the link. */
+import { useEffect, useState, useTransition } from "react";
 import { common, locale, type Lang } from "@/lib/i18n";
-import type { CheckinError } from "@/lib/checkin";
+import type { DayPlan } from "@/lib/day";
 import { markOpened, sendMessage, sendRsvp, type ReplyError } from "./reply-actions";
+import ChatPart from "./ChatPart";
+import { SpotsView } from "./DayHub";
 import s from "./reply.module.css";
 
 export type ShownMessage = { id: number; who: string; body: string; at: string };
@@ -22,25 +25,16 @@ type Props = {
   owner: string;
   replies: Replies | null;
   contacts: ContactLink[];
-  checkin: { count: number } | null;
+  /** Meeting spots to show before the day (read-only); null = none or shown in the day sheet instead */
+  spots: DayPlan | null;
+  /** Private chat with the owner (needs storage) */
+  chat: boolean;
 };
 
 const MAX_COMPANIONS = 10;
 const MAX_MESSAGE = 500;
 
-/** Shrink a photo to at most 1600px and re-encode it as JPEG (this also strips EXIF data such as GPS) */
-async function shrink(file: File): Promise<Blob> {
-  const bmp = await createImageBitmap(file, { imageOrientation: "from-image" });
-  const k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
-  const c = document.createElement("canvas");
-  c.width = Math.round(bmp.width * k);
-  c.height = Math.round(bmp.height * k);
-  c.getContext("2d")!.drawImage(bmp, 0, 0, c.width, c.height);
-  bmp.close();
-  return new Promise((ok, fail) => c.toBlob((b) => (b ? ok(b) : fail(new Error("toBlob"))), "image/jpeg", 0.85));
-}
-
-export default function ReplySheet({ token, site, lang, owner, replies, contacts, checkin }: Props) {
+export default function ReplySheet({ token, site, lang, owner, replies, contacts, spots, chat }: Props) {
   const t = common[lang].reply;
   const [open, setOpen] = useState(false);
 
@@ -63,7 +57,7 @@ export default function ReplySheet({ token, site, lang, owner, replies, contacts
     return () => document.removeEventListener("keydown", onKey);
   }, [open]);
 
-  if (!replies && !contacts.length && !checkin) return null;
+  if (!replies && !contacts.length && !chat) return null;
 
   return (
     <>
@@ -83,9 +77,10 @@ export default function ReplySheet({ token, site, lang, owner, replies, contacts
                 ×
               </button>
             </div>
-            {checkin && <CheckinPart token={token} site={site} lang={lang} owner={owner} count={checkin.count} />}
             {replies && <RsvpPart token={token} site={site} lang={lang} saved={replies.rsvp} />}
             {replies && <BookPart token={token} site={site} lang={lang} owner={owner} messages={replies.messages} pending={replies.pending} />}
+            {chat && <ChatPart token={token} site={site} lang={lang} owner={owner} />}
+            {spots && <SpotsView lang={lang} owner={owner} plan={spots} live={null} />}
             {contacts.length > 0 && (
               <section aria-labelledby="contact-h">
                 <h3 id="contact-h">{t.contact(owner)}</h3>
@@ -218,62 +213,6 @@ function BookPart({ token, site, lang, owner, messages, pending }: { token: stri
         </ul>
       ) : (
         <p className={s.hint}>{t.noMessages}</p>
-      )}
-    </section>
-  );
-}
-
-function CheckinPart({ token, site, lang, owner, count }: { token: string; site: string; lang: Lang; owner: string; count: number }) {
-  const t = common[lang].reply;
-  const input = useRef<HTMLInputElement>(null);
-  const [sent, setSent] = useState(count);
-  const [note, setNote] = useState("");
-  const [busy, setBusy] = useState(false);
-
-  async function upload(file: File | undefined) {
-    if (!file) return;
-    setBusy(true);
-    setNote("");
-    try {
-      let photo: Blob;
-      try {
-        photo = await shrink(file);
-      } catch {
-        setNote(t.checkinErrors.badPhoto);
-        return;
-      }
-      const form = new FormData();
-      form.set("to", token);
-      form.set("u", site);
-      form.set("photo", photo, "checkin.jpg");
-      const res = await fetch("/api/checkin", { method: "POST", body: form });
-      const r = (await res.json().catch(() => ({ ok: false, error: "failed" }))) as { ok: boolean; error?: CheckinError };
-      if (r.ok) {
-        setSent((n) => n + 1);
-        setNote(t.uploaded);
-      } else setNote(t.checkinErrors[r.error ?? "failed"] ?? t.checkinErrors.failed);
-    } catch {
-      setNote(t.checkinErrors.failed);
-    } finally {
-      setBusy(false);
-      if (input.current) input.current.value = "";
-    }
-  }
-
-  return (
-    <section aria-labelledby="checkin-h">
-      <h3 id="checkin-h">{t.checkin}</h3>
-      <p className={s.hint}>{t.checkinIntro(owner)}</p>
-      <input ref={input} type="file" accept="image/*" hidden onChange={(e) => upload(e.target.files?.[0])} />
-      <button type="button" className={s.main} onClick={() => input.current?.click()} disabled={busy}>
-        {busy ? t.uploading : t.takePhoto}
-      </button>
-      {note ? (
-        <p className={s.note} role="status">
-          {note}
-        </p>
-      ) : (
-        sent > 0 && <p className={s.hint}>{t.photoCount(sent)}</p>
       )}
     </section>
   );
