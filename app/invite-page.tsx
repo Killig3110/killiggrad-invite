@@ -15,7 +15,8 @@ import { MAIN_OWNER } from "@/lib/owner";
 import { buildView } from "@/lib/view";
 import { common, LANG_COOKIE, pickLang, type Lang } from "@/lib/i18n";
 import { getTemplate } from "@/templates";
-import TemplateSwitcher from "./TemplateSwitcher";
+import { gapsFor } from "@/lib/requirements";
+import { normalizeTemplateId } from "@/lib/templates-meta";
 import ReplySheet, { type Replies, type ShownMessage } from "./ReplySheet";
 import DayHub from "./DayHub";
 import r from "./reply.module.css";
@@ -26,10 +27,13 @@ export type Params = Record<string, string | string[] | undefined>;
 
 const one = (v: string | string[] | undefined) => clean(Array.isArray(v) ? v[0] : v);
 
-/** Template: ?m= (template switcher) or legacy ?mau= > template stored in the guest's link > default template */
-function pickTemplate(invite: Invite, p: Params, guestTemplate?: string) {
-  const chosen = one(p.m) || one(p.mau);
-  return getTemplate(chosen || guestTemplate, invite.template);
+/** Template: the one stored in the guest's link, if the invite has everything it shows; otherwise the default.
+    Guests can't change it. The owner, logged in, can try any with ?m=<id>. */
+async function pickTemplate(owner: string, invite: Invite, p: Params, guestTemplate?: string) {
+  const tryOut = one(p.m) || one(p.mau);
+  if (tryOut && (await isOwner(owner))) return getTemplate(tryOut, invite.template);
+  const id = normalizeTemplateId(guestTemplate);
+  return getTemplate(id && !gapsFor(invite, id).length ? id : undefined, invite.template);
 }
 
 /** Language: ?lang= > the switch's cookie > language stored in the guest's link > Vietnamese */
@@ -45,7 +49,7 @@ export async function inviteMetadata(owner: string, p: Params): Promise<Metadata
   const m = common[lang].meta;
   const g = invite.graduate;
   const label = lang === "en" ? guestNameEn(guest) : guestLabel(guest);
-  const tpl = pickTemplate(invite, p, guest?.template);
+  const tpl = await pickTemplate(owner, invite, p, guest?.template);
   const title = label ? m.titleGuest(label, g.shortName) : m.title(g.shortName);
   const description = label ? m.descGuest(capitalize(label), g.shortName, guestCall(guest, invite.fallbackGuest)) : m.desc(g.shortName);
   const q = new URLSearchParams({ t: tpl.id });
@@ -97,7 +101,7 @@ export async function InvitePage({ owner, p }: { owner: string; p: Params }) {
   const invite = await getInvite(owner);
   const guest = guestFromParams(p, owner);
   const lang = await pickPageLang(p, guest);
-  const tpl = pickTemplate(invite, p, guest?.template);
+  const tpl = await pickTemplate(owner, invite, p, guest?.template);
   const view = buildView(guest, invite, lang, owner);
   const guestId = guest && "id" in guest ? guest.id : undefined;
   const [replies, day] = await Promise.all([loadReplies(owner, guestId, lang), loadDay(owner, guestId, invite.event.start)]);
@@ -124,7 +128,6 @@ export async function InvitePage({ owner, p }: { owner: string; p: Params }) {
         )}
         <Suspense>
           <LanguageSwitcher current={lang} />
-          <TemplateSwitcher current={tpl.id} lang={lang} />
         </Suspense>
       </div>
     </>

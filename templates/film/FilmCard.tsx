@@ -17,14 +17,14 @@ const disp = Fraunces({ subsets: ["latin", "vietnamese"], weight: ["500", "700",
 const hand = Dancing_Script({ subsets: ["latin", "vietnamese"], weight: ["500", "700"], variable: "--f-hand" });
 const mono = Space_Mono({ subsets: ["latin", "vietnamese"], weight: ["400", "700"], variable: "--f-mono" });
 
-type Shot = { src: string; caption: string; position?: string; wide?: boolean };
+type Shot = { src: string; caption: string; position?: string; wide?: boolean; kg?: string }; // kg: slot name, only in the admin's "edit on the card" preview
 
 /** Photo with a film look. Without a photo it shows a kraft paper frame. */
 function Pic({ shot, sizes, priority, className, lang = "vi" }: { shot: Shot; sizes: string; priority?: boolean; className?: string; lang?: Lang }) {
   const coming = common[lang].photoComing;
   if (!shot.src)
     return (
-      <div className={`${s.blank} ${className ?? ""}`} role="img" aria-label={`${shot.caption} (${coming})`}>
+      <div className={`${s.blank} ${className ?? ""}`} role="img" aria-label={`${shot.caption} (${coming})`} data-kgslot={shot.kg}>
         <span>{coming}</span>
       </div>
     );
@@ -38,6 +38,7 @@ function Pic({ shot, sizes, priority, className, lang = "vi" }: { shot: Shot; si
       priority={priority}
       className={`${s.ph} ${className ?? ""}`}
       style={{ objectPosition: shot.position }}
+      data-kgslot={shot.kg}
     />
   );
 }

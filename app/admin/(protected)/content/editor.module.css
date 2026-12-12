@@ -37,37 +37,62 @@
 .main .check input{width:auto}
 .add{display:grid;place-items:center;border:1.5px dashed var(--line);border-radius:10px;min-height:160px}
 .bar{position:fixed;left:0;right:0;bottom:0;background:var(--panel);border-top:1px solid var(--line);box-shadow:0 -6px 20px rgba(0,0,0,.08);z-index:5}
-.bar>div{max-width:760px;margin:0 auto;padding:12px 16px calc(12px + env(safe-area-inset-bottom));display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:14px;color:var(--soft)}
+.bar>div{max-width:1240px;margin:0 auto;padding:12px 16px calc(12px + env(safe-area-inset-bottom));display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:14px;color:var(--soft)}
 [data-admin-root] .bar button:disabled{opacity:.5;cursor:default}
 .err{color:var(--red)}
-/* Live preview: side panel on wide screens, full-screen sheet on phones */
-.preview{position:fixed;z-index:20;top:0;right:0;bottom:0;width:min(460px,100vw);background:var(--panel);border-left:1px solid var(--line);box-shadow:-10px 0 30px rgba(0,0,0,.15);display:flex;flex-direction:column;gap:8px;padding:12px 16px}
-.phead{display:flex;align-items:center;justify-content:space-between;gap:8px}
-[data-admin-root] .phead button{min-height:34px;font-size:13px;padding:0 12px}
-.preview .fhint{margin:0}
-.popts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.popts label:last-child{grid-column:1/-1}
-[data-admin-root] .popts select,[data-admin-root] .popts input{min-height:38px;padding:6px 8px;font-size:14px}
-.pguest{display:grid;grid-template-columns:90px 1fr;gap:6px}
-.phone{flex:1;min-height:0;display:grid;place-items:center;overflow:hidden}
-.phone iframe{width:390px;height:844px;border:0;border-radius:28px;background:#fff;box-shadow:0 0 0 8px #1b1714,0 10px 30px rgba(0,0,0,.3);position:absolute;left:0;top:0;transform-origin:0 0}
 .fitbox{position:relative}
-@media(min-width:1000px){.shift{margin-right:460px!important}.bar.shift{margin-right:0!important;right:460px}}
 .barBtns{display:flex;gap:8px}
-/* Mode switch: Edit on the card / Full form */
-.modes{display:inline-flex;justify-self:start;background:light-dark(#efe5d3,#2f2620);border-radius:12px;padding:4px;gap:4px}
-[data-admin-root] .modes button{border:0;min-height:40px;padding:0 16px;border-radius:9px;background:transparent;color:var(--soft);font-size:15px}
-[data-admin-root] .modes button[aria-selected="true"]{background:var(--panel);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
-/* Edit on the card */
-.visual{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
-@media(min-width:860px){.visual{grid-template-columns:minmax(0,1fr) 320px;align-items:start}}
-.vstage{height:min(calc(100dvh - 110px),860px);min-height:480px;position:relative;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 0%,#4a3a2e 0,#2b221c 75%);border-radius:16px;overflow:hidden}
-.vstage iframe{width:390px;height:844px;border:0;border-radius:28px;background:#fff;box-shadow:0 0 0 8px #1b1714,0 10px 30px rgba(0,0,0,.4);position:absolute;left:0;top:0;transform-origin:0 0}
-.vpanel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;display:grid;gap:12px;align-content:start}
-@media(min-width:860px){.vpanel,.vstage{position:sticky;top:16px}}
-.vhint{margin:0;font-weight:600}
-.vgroup{display:grid;gap:12px}
-.vrow{display:flex;flex-wrap:wrap;gap:8px}
-[data-admin-root] .vrow button{min-height:38px;font-size:14px;padding:0 12px}
-[data-admin-root] .vback{justify-self:start;border:0;background:none;color:var(--gold);padding:0;min-height:32px;font-size:14px}
-.main.wideMain{max-width:1100px}
+/* One screen: the card on the left (click a spot to edit it), the details on the right */
+.main.studioMain{max-width:1240px}
+.studio{display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.studio{grid-template-columns:minmax(360px,.8fr) minmax(0,1fr);align-items:start}}
+.stageCol{display:grid;gap:8px}
+@media(min-width:900px){.stageCol{position:sticky;top:12px}}
+.stageBar{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px;color:var(--soft)}
+.langs{display:inline-flex;gap:4px;flex:none}
+[data-admin-root] .langs button{min-height:30px;padding:0 10px;font-size:12px;border-width:1px}
+[data-admin-root] .langs button[aria-pressed="true"]{background:var(--ink);color:var(--panel)}
+.stage{height:min(calc(100dvh - 150px),860px);min-height:460px;position:relative;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 0%,#4a3a2e 0,#2b221c 75%);border-radius:16px;overflow:hidden}
+.stage iframe{width:390px;height:844px;border:0;border-radius:28px;background:#fff;box-shadow:0 0 0 8px #1b1714,0 10px 30px rgba(0,0,0,.4);position:absolute;left:0;top:0;transform-origin:0 0}
+.panel{display:grid;gap:14px;align-content:start;min-width:0}
+/* Phones: Card / Details tabs */
+.panes{display:none}
+@media(max-width:899px){
+  .panes{display:flex;position:sticky;top:0;z-index:4;background:light-dark(#efe5d3,#2f2620);border-radius:12px;padding:4px;gap:4px}
+  [data-admin-root] .panes button{flex:1;border:0;min-height:42px;border-radius:9px;background:transparent;color:var(--soft);font-size:15px;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+  [data-admin-root] .panes button[aria-selected="true"]{background:var(--panel);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+  .studio[data-pane="card"] .panel,.studio[data-pane="info"] .stageCol{display:none}
+  .stage{height:calc(100dvh - 200px);min-height:420px}
+  .stageBar>span:first-child{font-size:12px}
+}
+/* Progress: what is still missing */
+.gapsBox,.okBox{border-radius:14px;padding:14px 16px;display:grid;gap:6px}
+.gapsBox{background:light-dark(#fbeee8,#3a2320);border:1.5px solid light-dark(#e3b2a6,#7a3a30)}
+.okBox{background:light-dark(#e8f3ea,#1f3324);border:1.5px solid light-dark(#9fcaa7,#3e6b47);color:light-dark(#1f4d29,#bfe3c6)}
+.gapsBox b{color:var(--red)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+[data-admin-root] .chips button{min-height:32px;padding:0 12px;font-size:13px;border-width:1px;border-color:light-dark(#e3b2a6,#7a3a30);background:var(--panel)}
+/* Sections */
+.main .sec{padding:0}
+[data-admin-root] .secHead{width:100%;display:flex;align-items:center;gap:10px;border:0;background:none;padding:16px 20px;min-height:56px;text-align:left;color:var(--ink);border-radius:14px}
+.secTitle{flex:1;font-size:17px;font-weight:700}
+.chev{transition:rotate .15s;color:var(--soft)}
+.sec[data-open="false"] .chev{rotate:-90deg}
+.secBody{padding:0 20px 20px;display:grid;gap:12px}
+.secBody>p{margin:0}
+.badgeMiss,.badgeOk,.badgeSoft{font-size:12px;font-weight:700;border-radius:99px;padding:3px 9px;line-height:1.2}
+.badgeMiss{background:var(--red);color:#fff}
+.badgeOk{background:light-dark(#e8f3ea,#1f3324);color:light-dark(#1f4d29,#bfe3c6)}
+.badgeSoft{background:var(--field);color:var(--soft);font-weight:600}
+/* Required / missing fields */
+.lab{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.req{color:var(--red);font-style:normal}
+.missTag{font-style:normal;font-size:11px;font-weight:700;color:var(--red);background:light-dark(#fbeee8,#3a2320);border-radius:99px;padding:1px 8px}
+.miss input,.miss textarea{border-color:var(--red)!important;background:light-dark(#fffaf8,#2b1d1a)}
+.miss .full{border:1.5px dashed var(--red)}
+.panel [data-field][data-picked]{outline:3px solid var(--gold);outline-offset:4px;border-radius:8px}
+.tpl .tplOk{color:light-dark(#2f6b3a,#9fd6aa);font-weight:700}
+.tpl .tplMiss{color:var(--red);font-weight:700}
+.addNeed{border-color:var(--red);background:light-dark(#fffaf8,#2b1d1a)}
+.draft{margin:0;display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:14px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+[data-admin-root] .draft button{min-height:32px;font-size:13px;padding:0 12px}

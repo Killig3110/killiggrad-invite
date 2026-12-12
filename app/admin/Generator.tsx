@@ -56,7 +56,10 @@ function loadSent(): Set<string> {
 type Props = {
   /** Address of the invite: "/" for the main admin, "/<username>" for a friend */
   path: string;
-  shareTemplate: string; shareTemplateEn: string; lang: Lang; problems: GuestError[]; monogram: string };
+  shareTemplate: string; shareTemplateEn: string; lang: Lang; problems: GuestError[]; monogram: string;
+  /** Styles the invite has every photo and text for; only these can be given to guests */
+  ready: string[];
+};
 
 /** A stored guest as the Guest shape used by the rest of the page */
 const asGuest = (g: GuestLink): Guest => ({
@@ -68,7 +71,7 @@ const asGuest = (g: GuestLink): Guest => ({
 const sameGuest = (a: Guest, b: Guest) =>
   a.prefix === b.prefix && a.name === b.name && (a.template ?? "") === (b.template ?? "") && (a.lang ?? "vi") === (b.lang ?? "vi");
 
-export default function Generator({ path, shareTemplate, shareTemplateEn, lang, problems, monogram }: Props) {
+export default function Generator({ path, shareTemplate, shareTemplateEn, lang, problems, monogram, ready }: Props) {
   const t = adminText[lang].gen;
   const tplName = (id?: string) => {
     const o = templateOptions.find((x) => x.id === id);
@@ -83,7 +86,7 @@ export default function Generator({ path, shareTemplate, shareTemplateEn, lang, 
   const [tone, setTone] = useState<"close" | "polite" | null>(null); // null = picked from the title
   const [custom, setCustom] = useState<string | null>(null); // edited message template, null = sample
   const [bulkLang, setBulkLang] = useState<Lang>("vi");
-  const [bulkTpl, setBulkTpl] = useState(ROTATE);
+  const [bulkTpl, setBulkTpl] = useState(ready.length > 1 ? ROTATE : "");
   const [bulkText, setBulkText] = useState("");
   const [bulkPfx, setBulkPfx] = useState<Record<number, string>>({}); // per-line title overrides
   const [list, setList] = useState<GuestLink[] | null>(null); // guest list from the server
@@ -270,7 +273,7 @@ export default function Generator({ path, shareTemplate, shareTemplateEn, lang, 
     const items = fresh.map((r, i) => ({
       prefix: r.prefix,
       name: r.name,
-      template: bulkTpl === ROTATE ? templateOptions[i % templateOptions.length].id : bulkTpl || undefined,
+      template: bulkTpl === ROTATE && ready.length ? ready[i % ready.length] : bulkTpl === ROTATE ? undefined : bulkTpl || undefined,
       lang: bulkLang === "vi" ? undefined : bulkLang,
     }));
     create(items, (gs) => {
@@ -387,8 +390,9 @@ export default function Generator({ path, shareTemplate, shareTemplateEn, lang, 
                   <select value={tpl} onChange={(e) => setTpl(e.target.value)}>
                     <option value="">{t.default}</option>
                     {templateOptions.map((o) => (
-                      <option key={o.id} value={o.id}>
+                      <option key={o.id} value={o.id} disabled={!ready.includes(o.id)}>
                         {optionText(o, lang).label}
+                        {ready.includes(o.id) ? "" : ` (${t.notReady})`}
                       </option>
                     ))}
                   </select>
@@ -398,6 +402,7 @@ export default function Generator({ path, shareTemplate, shareTemplateEn, lang, 
                   <LangSelect value={cardLang} onChange={setCardLang} />
                 </label>
               </div>
+              {ready.length < templateOptions.length && <p className={s.hint}>{t.notReadyHint(templateOptions.length - ready.length)}</p>}
               <div className={s.tone}>
                 <div className={s.seg} role="group" aria-label={t.toneLabel}>
                   {(["close", "polite"] as const).map((tn) => (
@@ -453,11 +458,12 @@ export default function Generator({ path, shareTemplate, shareTemplateEn, lang, 
                 <label>
                   {t.template}
                   <select value={bulkTpl} onChange={(e) => setBulkTpl(e.target.value)}>
-                    <option value={ROTATE}>{t.rotate}</option>
+                    {ready.length > 1 && <option value={ROTATE}>{ready.length < templateOptions.length ? t.rotateN(ready.length) : t.rotate}</option>}
                     <option value="">{t.default}</option>
                     {templateOptions.map((o) => (
-                      <option key={o.id} value={o.id}>
+                      <option key={o.id} value={o.id} disabled={!ready.includes(o.id)}>
                         {optionText(o, lang).label}
+                        {ready.includes(o.id) ? "" : ` (${t.notReady})`}
                       </option>
                     ))}
                   </select>

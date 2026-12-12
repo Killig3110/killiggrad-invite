@@ -9,8 +9,8 @@ import type { Lang } from "@/lib/i18n";
 import { save } from "../../actions";
 import g from "../../generator.module.css";
 import s from "./editor.module.css";
-import LivePreview from "./LivePreview";
-import VisualEditor from "./VisualEditor";
+import { gapsFor, needsOf, type Gap, type NeedKey } from "@/lib/requirements";
+import type { PickMessage, PreviewMessage } from "@/app/admin-preview/Preview";
 
 type Shot = Invite["photos"]["gallery"][number];
 export type Store = "blob" | "local" | "none";
@@ -54,35 +54,219 @@ export async function sendPhoto(file: File, store: Store, t: EditorText): Promis
 }
 
 /* ---------- Inputs ---------- */
-export function Field({ label, hint, wide, children }: { label: string; hint?: string; wide?: boolean; children: React.ReactNode }) {
+/** One labelled input. k = the content field it edits (also the spot outlined on the card while it has focus);
+    need = required for the chosen style; miss = still empty */
+export function Field({
+  label,
+  hint,
+  wide,
+  k,
+  need,
+  miss,
+  t,
+  children,
+}: {
+  label: string;
+  hint?: string;
+  wide?: boolean;
+  k?: string;
+  need?: boolean;
+  miss?: boolean;
+  t?: EditorText;
+  children: React.ReactNode;
+}) {
   return (
-    <label className={wide ? s.wide : undefined}>
-      {label}
+    <label className={`${wide ? s.wide : ""} ${miss ? s.miss : ""}`} data-field={k}>
+      <span className={s.lab}>
+        {label}
+        {need && <i className={s.req} aria-hidden>*</i>}
+        {miss && t && <em className={s.missTag}>{t.fillMe}</em>}
+      </span>
       {children}
       {hint && <span className={s.fhint}>{hint}</span>}
     </label>
   );
 }
 
-export default function Editor({ initial, store, lang }: { initial: Invite; store: Store; lang: Lang }) {
+type SecId = "tpl" | "me" | "ev" | "msg" | "photos" | "more" | "en";
+/** Which section holds a field (a key from the card or a NeedKey) */
+function secOf(key: string): SecId {
+  if (key.startsWith("graduate.")) return "me";
+  if (key.startsWith("event.")) return "ev";
+  if (key === "message" || key === "letter") return "msg";
+  if (key.startsWith("photo")) return "photos";
+  if (key.startsWith("en.")) return "en";
+  return "more";
+}
+/** Card fields that have an English version: edited in the English section while the card is viewed in English */
+const EN_OF: Record<string, string> = {
+  "graduate.degree": "en.degree",
+  "graduate.school": "en.school",
+  "event.venue": "en.venue",
+  "event.address": "en.address",
+  "event.city": "en.city",
+  message: "en.message",
+  letter: "en.letter",
+};
+const DRAFT = (owner: string) => `kg.draft.${owner}`;
+
+/** A collapsible section of the panel with its own "x missing" / "done" badge */
+function Sec(props: {
+  title: string;
+  hint?: React.ReactNode;
+  optional?: boolean;
+  n: number;
+  isOpen: boolean;
+  onToggle: () => void;
+  t: EditorText;
+  children: React.ReactNode;
+}) {
+  const { title, hint, optional, n, isOpen, onToggle, t, children } = props;
+  return (
+    <section className={`${g.section} ${s.sec}`} data-open={isOpen}>
+      <button type="button" className={s.secHead} aria-expanded={isOpen} onClick={onToggle}>
+        <span className={s.secTitle}>{title}</span>
+        {optional ? <span className={s.badgeSoft}>{t.optional}</span> : n ? <span className={s.badgeMiss}>{t.lacks(n)}</span> : <span className={s.badgeOk}>{t.secDone}</span>}
+        <span className={s.chev} aria-hidden>
+          ▾
+        </span>
+      </button>
+      {isOpen && (
+        <div className={s.secBody}>
+          {hint && <p className={g.hint}>{hint}</p>}
+          {children}
+        </div>
+      )}
+    </section>
+  );
+}
+
+
+export default function Editor({ initial, store, lang, owner }: { initial: Invite; store: Store; lang: Lang; owner: string }) {
   const t = adminText[lang].editor;
   const [d, setD] = useState<Invite>(initial);
   const [saved, setSaved] = useState(JSON.stringify(initial));
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(0);
   const [status, setStatus] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
-  const [preview, setPreview] = useState(false);
-  const [mode, setMode] = useState<"visual" | "form">("visual");
+  const [draftBack, setDraftBack] = useState(false);
+  const [sel, setSel] = useState<string | null>(null);
+  const [pane, setPane] = useState<"card" | "info">("info");
+  const [viewLang, setViewLang] = useState<Lang>("vi");
+  const [ready, setReady] = useState(false);
+  const [scale, setScale] = useState(1);
+  const frame = useRef<HTMLIFrameElement>(null);
+  const stage = useRef<HTMLDivElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  const tabs = useRef<HTMLDivElement>(null);
+  // Phones: switching to the card puts it at the top of the screen
+  const showCard = () => {
+    setPane("card");
+    requestAnimationFrame(() => tabs.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
+  };
   const dirty = JSON.stringify(d) !== saved;
 
+  const gaps = gapsFor(d, d.template);
+  const missing = new Set<string>(gaps.map((x) => x.key));
+  const needs = needsOf(d.template);
+  const tplName = (id: string) => {
+    const o = templateOptions.find((x) => x.id === id);
+    return o ? optionText(o, lang).label : id;
+  };
+  const gapLabel = (x: Gap) => (x.key === "photos" ? t.photosGap(x.have ?? 0, x.need ?? 0) : t.need[x.key]);
+  const missIn = (sec: SecId) => gaps.filter((x) => secOf(x.key) === sec).length;
+  const [open, setOpen] = useState<Set<SecId>>(() => {
+    const first = gapsFor(initial, initial.template).map((x) => secOf(x.key));
+    return new Set<SecId>(first.length ? first : ["me"]);
+  });
+  const toggle = (id: SecId) =>
+    setOpen((o) => {
+      const n = new Set(o);
+      if (n.has(id)) n.delete(id);
+      else n.add(id);
+      return n;
+    });
+
+  // Unsaved work survives a closed tab: kept in this browser until saved or discarded
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(DRAFT(owner));
+      if (raw && raw !== JSON.stringify(initial)) {
+        const draft = JSON.parse(raw) as Invite;
+        if (draft && draft.graduate && draft.photos) {
+          setD({ ...initial, ...draft, day: initial.day });
+          setDraftBack(true);
+        }
+      }
+    } catch {}
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   useEffect(() => {
     if (!dirty) return;
+    const id = setTimeout(() => {
+      try {
+        localStorage.setItem(DRAFT(owner), JSON.stringify(d));
+      } catch {}
+    }, 400);
     const warn = (e: BeforeUnloadEvent) => e.preventDefault();
     addEventListener("beforeunload", warn);
-    return () => removeEventListener("beforeunload", warn);
-  }, [dirty]);
+    return () => {
+      clearTimeout(id);
+      removeEventListener("beforeunload", warn);
+    };
+  }, [dirty, d, owner]);
 
-  // Short nested update: set("graduate", "name", v)
+  /* ---------- The card: a phone-sized preview of the draft; clicking on it opens the matching field ---------- */
+  useEffect(() => {
+    const onMsg = (e: MessageEvent) => {
+      if (e.origin !== location.origin) return;
+      if (e.data?.type === "kg-preview-ready") setReady(true);
+      if (e.data?.type === "kg-pick") jump((e.data as PickMessage).key);
+    };
+    addEventListener("message", onMsg);
+    return () => removeEventListener("message", onMsg);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => {
+    const el = stage.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([e]) => setScale(Math.min(1, (e.contentRect.height - 24) / 844, (e.contentRect.width - 24) / 390)));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  useEffect(() => {
+    if (!ready) return;
+    const id = setTimeout(() => {
+      const msg: PreviewMessage = { type: "kg-preview", invite: d, template: d.template, lang: viewLang, prefix: "anh", name: "Tuấn", selected: sel, ui: lang };
+      frame.current?.contentWindow?.postMessage(msg, location.origin);
+    }, 120);
+    return () => clearTimeout(id);
+  }, [ready, d, sel, viewLang, lang]);
+  // The field being edited is highlighted in the panel too
+  useEffect(() => {
+    const root = panel.current;
+    if (!root) return;
+    for (const el of root.querySelectorAll<HTMLElement>("[data-picked]")) delete el.dataset.picked;
+    if (sel) for (const el of root.querySelectorAll<HTMLElement>(`[data-field="${sel}"]`)) el.dataset.picked = "1";
+  }, [sel, d.photos.gallery.length]);
+
+  /** Open the section holding this field, scroll to it and put the cursor in it */
+  function jump(key: string) {
+    const field = viewLangRef.current === "en" && EN_OF[key] ? EN_OF[key] : key;
+    setSel(key);
+    setOpen((o) => new Set(o).add(secOf(field)));
+    setPane("info");
+    setTimeout(() => {
+      const el = panel.current?.querySelector<HTMLElement>(`[data-field="${field}"]`) ?? panel.current?.querySelector<HTMLElement>(`[data-field="photo:add"]`);
+      if (!el) return;
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+      el.querySelector<HTMLElement>("input:not([type=checkbox]):not([type=file]),textarea,select,button")?.focus({ preventScroll: true });
+    }, 60);
+  }
+  const viewLangRef = useRef(viewLang);
+  viewLangRef.current = viewLang;
+
+  // Short nested updates
   const setG = (k: keyof Invite["graduate"], v: string) => setD((x) => ({ ...x, graduate: { ...x.graduate, [k]: v } }));
   const setE = (k: keyof Invite["event"], v: string | number) => setD((x) => ({ ...x, event: { ...x.event, [k]: v } }));
   const setTop = (k: "message" | "letter" | "contactUrl" | "contactLabel" | "fallbackGuest" | "shareTemplate" | "template", v: string) =>
@@ -90,7 +274,10 @@ export default function Editor({ initial, store, lang }: { initial: Invite; stor
   const setC = (k: keyof Invite["contacts"], v: string) => setD((x) => ({ ...x, contacts: { ...x.contacts, [k]: v } }));
   const setEn = (k: keyof Invite["en"], v: string) => setD((x) => ({ ...x, en: { ...x.en, [k]: v } }));
   const setPhotos = (p: Partial<Invite["photos"]>) => setD((x) => ({ ...x, photos: { ...x.photos, ...p } }));
-  const setShot = (i: number, p: Partial<Shot>) => setPhotos({ gallery: d.photos.gallery.map((x, j) => (j === i ? { ...x, ...p } : x)) });
+  const setShot = (i: number, p: Partial<Shot>) =>
+    setD((x) => ({ ...x, photos: { ...x.photos, gallery: x.photos.gallery.map((y, j) => (j === i ? { ...y, ...p } : y)) } }));
+  const addShots = (urls: string[]) =>
+    setD((x) => ({ ...x, photos: { ...x.photos, gallery: [...x.photos.gallery, ...urls.map((src) => ({ src, caption: "" }))].slice(0, 16) } }));
   const move = (i: number, by: number) => {
     const a = [...d.photos.gallery];
     const j = i + by;
@@ -120,6 +307,11 @@ export default function Editor({ initial, store, lang }: { initial: Invite; stor
   }
 
   async function onSave() {
+    if (gaps.length) {
+      setStatus({ kind: "err", text: t.saveMissing(gaps.length) });
+      jump(gaps[0].key === "photos" ? `photo:g:${d.photos.gallery.length}` : gaps[0].key);
+      return;
+    }
     setBusy(true);
     setStatus(null);
     const r = await save(d);
@@ -127,9 +319,17 @@ export default function Editor({ initial, store, lang }: { initial: Invite; stor
     if (r.ok) {
       setD(r.invite);
       setSaved(JSON.stringify(r.invite));
+      setDraftBack(false);
+      try {
+        localStorage.removeItem(DRAFT(owner));
+      } catch {}
       setStatus({ kind: "ok", text: t.saved });
     } else setStatus({ kind: "err", text: r.error });
   }
+
+  const sp = (id: SecId) => ({ n: missIn(id), isOpen: open.has(id), onToggle: () => toggle(id), t });
+  const m = (k: NeedKey) => missing.has(k);
+  const free = Math.max(0, needs.photos - d.photos.gallery.length); // empty album spots the style still shows
 
   return (
     <>
@@ -140,7 +340,7 @@ export default function Editor({ initial, store, lang }: { initial: Invite; stor
         </div>
       </header>
 
-      <main className={`${g.main} ${s.main} ${mode === "visual" ? s.wideMain : ""} ${preview ? s.shift : ""}`}>
+      <main className={`${g.main} ${s.main} ${s.studioMain}`}>
         {store !== "blob" && (
           <section className={`${g.section} ${s.notice}`}>
             {store === "local" ? (
@@ -158,135 +358,200 @@ export default function Editor({ initial, store, lang }: { initial: Invite; stor
             )}
           </section>
         )}
+        {draftBack && (
+          <p className={s.draft}>
+            {t.draftBack}{" "}
+            <button
+              type="button"
+              onClick={() => {
+                setD(initial);
+                setDraftBack(false);
+                try {
+                  localStorage.removeItem(DRAFT(owner));
+                } catch {}
+              }}
+            >
+              {t.draftDrop}
+            </button>
+          </p>
+        )}
 
-        <div className={s.modes} role="tablist" aria-label={t.title}>
-          <button type="button" role="tab" aria-selected={mode === "visual"} onClick={() => setMode("visual")}>
-            {t.modeVisual}
+        {/* Phones: one pane at a time */}
+        <div className={s.panes} role="tablist" ref={tabs}>
+          <button type="button" role="tab" aria-selected={pane === "card"} onClick={showCard}>
+            {t.paneCard}
           </button>
-          <button type="button" role="tab" aria-selected={mode === "form"} onClick={() => setMode("form")}>
-            {t.modeForm}
+          <button type="button" role="tab" aria-selected={pane === "info"} onClick={() => setPane("info")}>
+            {t.paneInfo}
+            {gaps.length > 0 && <span className={s.badgeMiss}>{gaps.length}</span>}
           </button>
         </div>
-        {mode === "visual" ? (
-          <VisualEditor d={d} t={t} lang={lang} setD={setD} withUpload={withUpload} />
-        ) : (
-          <>
-            <section className={g.section} aria-labelledby="h-tpl">
-              <h2 id="h-tpl">{t.tpl}</h2>
-              <p className={g.hint}>{t.tplHint}</p>
-              <div className={s.tpls} role="radiogroup" aria-labelledby="h-tpl">
-                {templateOptions.map((o) => (
-                  <button key={o.id} type="button" role="radio" aria-checked={d.template === o.id} className={s.tpl} onClick={() => setTop("template", o.id)}>
-                    <span className={s.sw} style={{ background: o.swatch }} aria-hidden />
-                    <b>{optionText(o, lang).label}</b>
-                    <small>{optionText(o, lang).desc}</small>
+
+        <div className={s.studio} data-pane={pane}>
+          <div className={s.stageCol}>
+            <div className={s.stageBar}>
+              <span>{t.stageHint}</span>
+              <span className={s.langs} role="group" aria-label={t.viewLang}>
+                {(["vi", "en"] as const).map((l) => (
+                  <button key={l} type="button" aria-pressed={viewLang === l} onClick={() => setViewLang(l)}>
+                    {l.toUpperCase()}
                   </button>
                 ))}
+              </span>
+            </div>
+            <div className={s.stage} ref={stage}>
+              <div className={s.fitbox} style={{ width: 390 * scale, height: 844 * scale }}>
+                <iframe ref={frame} src="/admin-preview?edit=1" title={t.paneCard} style={{ transform: `scale(${scale})` }} />
               </div>
-            </section>
+            </div>
+          </div>
 
-            <section className={g.section} aria-labelledby="h-me">
-              <h2 id="h-me">{t.me}</h2>
+          <div className={s.panel} ref={panel} onFocusCapture={(e) => {
+            const f = (e.target as HTMLElement).closest<HTMLElement>("[data-field]")?.dataset.field;
+            if (f) setSel(f.startsWith("en.") ? (Object.keys(EN_OF).find((k) => EN_OF[k] === f) ?? null) : f === "photo:add" ? null : f);
+          }}>
+            <div className={gaps.length ? s.gapsBox : s.okBox} role="status">
+              {gaps.length ? (
+                <>
+                  <b>{t.gapsTitle(gaps.length, tplName(d.template))}</b>
+                  <span className={s.fhint}>{t.gapsTap}</span>
+                  <span className={s.chips}>
+                    {gaps.map((x) => (
+                      <button key={x.key} type="button" onClick={() => jump(x.key === "photos" ? `photo:g:${d.photos.gallery.length}` : x.key)}>
+                        {gapLabel(x)}
+                      </button>
+                    ))}
+                  </span>
+                </>
+              ) : (
+                <b>{t.allSet(tplName(d.template))}</b>
+              )}
+            </div>
+
+            <Sec {...sp("tpl")} title={t.tpl} hint={t.tplHint} optional>
+              <div className={s.tpls} role="radiogroup" aria-label={t.tpl}>
+                {templateOptions.map((o) => {
+                  const n = gapsFor(d, o.id).length;
+                  return (
+                    <button key={o.id} type="button" role="radio" aria-checked={d.template === o.id} className={s.tpl} onClick={() => setTop("template", o.id)}>
+                      <span className={s.sw} style={{ background: o.swatch }} aria-hidden />
+                      <b>{optionText(o, lang).label}</b>
+                      <small className={n ? s.tplMiss : s.tplOk}>{n ? t.lacks(n) : t.ready}</small>
+                    </button>
+                  );
+                })}
+              </div>
+            </Sec>
+
+            <Sec {...sp("me")} title={t.me}>
               <div className={s.grid}>
-                <Field label={t.fullName} wide>
+                <Field t={t} k="graduate.name" need miss={m("graduate.name")} label={t.fullName} wide>
                   <input value={d.graduate.name} onChange={(e) => setG("name", e.target.value)} maxLength={80} />
                 </Field>
-                <Field label={t.shortName} hint={t.shortNameHint}>
+                <Field t={t} k="graduate.shortName" need miss={m("graduate.shortName")} label={t.shortName} hint={t.shortNameHint}>
                   <input value={d.graduate.shortName} onChange={(e) => setG("shortName", e.target.value)} maxLength={40} />
                 </Field>
-                <Field label={t.self} hint={t.selfHint}>
+                <Field t={t} k="graduate.selfPronoun" need miss={m("graduate.selfPronoun")} label={t.self} hint={t.selfHint}>
                   <input value={d.graduate.selfPronoun} onChange={(e) => setG("selfPronoun", e.target.value)} maxLength={20} />
                 </Field>
-                <Field label={t.degree} wide>
+                <Field t={t} k="graduate.degree" need miss={m("graduate.degree")} label={t.degree} wide>
                   <input value={d.graduate.degree} onChange={(e) => setG("degree", e.target.value)} maxLength={120} />
                 </Field>
-                <Field label={t.school} wide>
+                <Field t={t} k="graduate.school" need miss={m("graduate.school")} label={t.school} wide>
                   <input value={d.graduate.school} onChange={(e) => setG("school", e.target.value)} maxLength={160} />
                 </Field>
-                <Field label={t.classOf}>
+                <Field t={t} k="graduate.classOf" need miss={m("graduate.classOf")} label={t.classOf}>
                   <input value={d.graduate.classOf} onChange={(e) => setG("classOf", e.target.value)} maxLength={10} inputMode="numeric" />
                 </Field>
               </div>
-            </section>
+            </Sec>
 
-            <section className={g.section} aria-labelledby="h-ev">
-              <h2 id="h-ev">{t.ev}</h2>
+            <Sec {...sp("ev")} title={t.ev}>
               <div className={s.grid}>
-                <Field label={t.date}>
+                <Field t={t} k="event.start" need label={t.date}>
                   <input type="date" value={date} onChange={(e) => e.target.value && setStart(e.target.value, time)} />
                 </Field>
-                <Field label={t.time} hint={t.timeHint}>
+                <Field t={t} k="event.start" need label={t.time} hint={t.timeHint}>
                   <input type="time" value={time} onChange={(e) => e.target.value && setStart(date, e.target.value)} />
                 </Field>
-                <Field label={t.duration} hint={t.durationHint}>
-                  <input
-                    type="number"
-                    min={15}
-                    max={720}
-                    step={15}
-                    value={d.event.durationMinutes}
-                    onChange={(e) => setE("durationMinutes", Number(e.target.value))}
-                  />
-                </Field>
-                <Field label={t.city} hint={t.cityHint}>
-                  <input value={d.event.city} onChange={(e) => setE("city", e.target.value)} maxLength={30} />
-                </Field>
-                <Field label={t.venue} wide>
+                <Field t={t} k="event.venue" need miss={m("event.venue")} label={t.venue} wide>
                   <input value={d.event.venue} onChange={(e) => setE("venue", e.target.value)} maxLength={160} />
                 </Field>
-                <Field label={t.address} wide>
+                <Field t={t} k="event.address" need miss={m("event.address")} label={t.address} wide>
                   <input value={d.event.address} onChange={(e) => setE("address", e.target.value)} maxLength={200} />
                 </Field>
-                <Field label={t.map} hint={t.mapHint} wide>
+                <Field t={t} k="event.city" need={needs.city} miss={m("event.city")} label={t.city} hint={t.cityHint}>
+                  <input value={d.event.city} onChange={(e) => setE("city", e.target.value)} maxLength={30} />
+                </Field>
+                <Field t={t} k="event.duration" label={t.duration} hint={t.durationHint}>
+                  <input type="number" min={15} max={720} step={15} value={d.event.durationMinutes} onChange={(e) => setE("durationMinutes", Number(e.target.value))} />
+                </Field>
+                <Field t={t} k="event.mapUrl" label={t.map} hint={t.mapHint} wide>
                   <input type="url" value={d.event.mapUrl} onChange={(e) => setE("mapUrl", e.target.value)} placeholder="https://maps.app.goo.gl/..." />
                 </Field>
               </div>
-            </section>
+            </Sec>
 
-            <section className={g.section} aria-labelledby="h-msg">
-              <h2 id="h-msg">{t.msgs}</h2>
-              <p className={g.hint}>
-                {t.guestHint1}
-                <code>{"{guest}"}</code>
-                {t.guestHint2}
-              </p>
+            <Sec
+              {...sp("msg")}
+              title={t.msgs}
+              hint={
+                <>
+                  {t.guestHint1}
+                  <code>{"{guest}"}</code>
+                  {t.guestHint2}
+                </>
+              }
+            >
               <div className={s.grid}>
-                <Field label={t.message} wide>
+                <Field t={t} k="message" need miss={m("message")} label={t.message} wide>
                   <textarea value={d.message} onChange={(e) => setTop("message", e.target.value)} maxLength={600} rows={3} />
                 </Field>
-                <Field label={t.letter} wide>
+                <Field t={t} k="letter" need miss={m("letter")} label={t.letter} wide>
                   <textarea value={d.letter} onChange={(e) => setTop("letter", e.target.value)} maxLength={1500} rows={6} />
                 </Field>
               </div>
-            </section>
+            </Sec>
 
-            <section className={g.section} aria-labelledby="h-ph">
-              <h2 id="h-ph">{t.photos}</h2>
-              <p className={g.hint}>{t.photosHint}</p>
+            <Sec {...sp("photos")} title={t.photos} hint={t.photosHint}>
               <div className={s.slots}>
-                <PhotoSlot
-                  t={t}
-                  title={t.portrait}
-                  hint={t.portraitHint}
-                  src={d.photos.portrait.src}
-                  position={d.photos.portrait.position}
-                  onPosition={(position) => setPhotos({ portrait: { ...d.photos.portrait, position } })}
-                  onFile={(f) => withUpload([f], ([src]) => setPhotos({ portrait: { ...d.photos.portrait, src, position: "50% 40%" } }))}
-                />
-                <PhotoSlot
-                  t={t}
-                  title={t.stamp}
-                  hint={t.stampHint}
-                  src={d.photos.stamp}
-                  onFile={(f) => withUpload([f], ([src]) => setPhotos({ stamp: src }))}
-                />
+                <div data-field="photo:portrait" className={m("photo:portrait") ? s.miss : undefined}>
+                  <PhotoSlot
+                    t={t}
+                    title={t.portrait}
+                    need={needs.portrait}
+                    miss={m("photo:portrait")}
+                    hint={t.portraitHint}
+                    src={d.photos.portrait.src}
+                    position={d.photos.portrait.position}
+                    onPosition={(position) => setPhotos({ portrait: { ...d.photos.portrait, position } })}
+                    onFile={(f) => withUpload([f], ([src]) => setPhotos({ portrait: { ...d.photos.portrait, src, position: "50% 40%" } }))}
+                  />
+                </div>
+                <div data-field="photo:stamp" className={m("photo:stamp") ? s.miss : undefined}>
+                  <PhotoSlot
+                    t={t}
+                    title={t.stamp}
+                    need={needs.stamp}
+                    miss={m("photo:stamp")}
+                    hint={t.stampHint}
+                    src={d.photos.stamp}
+                    onFile={(f) => withUpload([f], ([src]) => setPhotos({ stamp: src }))}
+                  />
+                </div>
               </div>
 
-              <h3 className={s.h3}>{t.album(d.photos.gallery.length)}</h3>
-              <p className={g.hint}>{t.albumHint}</p>
+              <h3 className={s.h3}>
+                {t.album(d.photos.gallery.length)}
+                <i className={s.req} aria-hidden>
+                  *
+                </i>
+                {m("photos") && <em className={s.missTag}>{t.photosGap(d.photos.gallery.length, needs.photos)}</em>}
+              </h3>
+              <p className={g.hint}>{t.albumNeed(needs.photos, tplName(d.template))}</p>
               <ol className={s.gallery}>
                 {d.photos.gallery.map((p, i) => (
-                  <li key={p.src + i} className={s.shot}>
+                  <li key={p.src + i} className={s.shot} data-field={`photo:g:${i}`}>
                     <div className={s.thumb}>
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img src={p.src} alt="" style={{ objectPosition: p.position }} />
@@ -313,6 +578,7 @@ export default function Editor({ initial, store, lang }: { initial: Invite; stor
                         {t.wide}
                       </label>
                       <span>
+                        <FileButton label="↻" aria={t.change} onFiles={([f]) => withUpload([f], ([src]) => setShot(i, { src }))} />
                         <button type="button" aria-label={t.earlier(i + 1)} onClick={() => move(i, -1)} disabled={i === 0}>
                           ←
                         </button>
@@ -326,24 +592,21 @@ export default function Editor({ initial, store, lang }: { initial: Invite; stor
                     </div>
                   </li>
                 ))}
-                {d.photos.gallery.length < 16 && (
-                  <li className={s.add}>
-                    <FileButton
-                      multiple
-                      label={t.add}
-                      onFiles={(fs) =>
-                        withUpload(fs.slice(0, 16 - d.photos.gallery.length), (urls) =>
-                          setPhotos({ gallery: [...d.photos.gallery, ...urls.map((src) => ({ src, caption: "" }))] }),
-                        )
-                      }
-                    />
+                {/* Empty spots the chosen style still shows, then one more "add" tile */}
+                {Array.from({ length: free }, (_, j) => d.photos.gallery.length + j).map((i) => (
+                  <li key={`free${i}`} className={`${s.add} ${s.addNeed}`} data-field={`photo:g:${i}`}>
+                    <FileButton multiple label={t.addAt(i + 1)} onFiles={(fs) => withUpload(fs.slice(0, 16 - d.photos.gallery.length), addShots)} />
+                  </li>
+                ))}
+                {!free && d.photos.gallery.length < 16 && (
+                  <li className={s.add} data-field="photo:add">
+                    <FileButton multiple label={t.add} onFiles={(fs) => withUpload(fs.slice(0, 16 - d.photos.gallery.length), addShots)} />
                   </li>
                 )}
               </ol>
-            </section>
+            </Sec>
 
-            <section className={g.section} aria-labelledby="h-more">
-              <h2 id="h-more">{t.more}</h2>
+            <Sec {...sp("more")} title={t.more} optional>
               <div className={s.grid}>
                 <Field label={t.contactUrl} hint={t.contactUrlHint} wide>
                   <input type="url" value={d.contactUrl} onChange={(e) => setTop("contactUrl", e.target.value)} placeholder="https://zalo.me/..." />
@@ -367,81 +630,67 @@ export default function Editor({ initial, store, lang }: { initial: Invite; stor
                   <textarea value={d.shareTemplate} onChange={(e) => setTop("shareTemplate", e.target.value)} maxLength={500} rows={3} />
                 </Field>
               </div>
-            </section>
+            </Sec>
 
-            <section className={g.section} aria-labelledby="h-en" lang="en">
-              <h2 id="h-en">{t.en}</h2>
-              <p className={g.hint}>{t.enHint}</p>
-              <div className={s.grid}>
-                <Field label={t.degree} wide>
+            <Sec {...sp("en")} title={t.en} hint={t.enHint} optional>
+              <div className={s.grid} lang="en">
+                <Field k="en.degree" label={t.degree} wide>
                   <input value={d.en.degree} placeholder={d.graduate.degree} onChange={(e) => setEn("degree", e.target.value)} maxLength={120} />
                 </Field>
-                <Field label={t.school} wide>
+                <Field k="en.school" label={t.school} wide>
                   <input value={d.en.school} placeholder={d.graduate.school} onChange={(e) => setEn("school", e.target.value)} maxLength={160} />
                 </Field>
                 <Field label={t.evTitle} wide>
                   <input value={d.en.title} placeholder={d.event.title} onChange={(e) => setEn("title", e.target.value)} maxLength={60} />
                 </Field>
-                <Field label={t.city} hint={t.cityHint}>
+                <Field k="en.city" label={t.city} hint={t.cityHint}>
                   <input value={d.en.city} placeholder={d.event.city} onChange={(e) => setEn("city", e.target.value)} maxLength={30} />
                 </Field>
                 <Field label={t.contactLabel}>
                   <input value={d.en.contactLabel} placeholder={d.contactLabel} onChange={(e) => setEn("contactLabel", e.target.value)} maxLength={40} />
                 </Field>
-                <Field label={t.venue} wide>
+                <Field k="en.venue" label={t.venue} wide>
                   <input value={d.en.venue} placeholder={d.event.venue} onChange={(e) => setEn("venue", e.target.value)} maxLength={160} />
                 </Field>
-                <Field label={t.address} wide>
+                <Field k="en.address" label={t.address} wide>
                   <input value={d.en.address} placeholder={d.event.address} onChange={(e) => setEn("address", e.target.value)} maxLength={200} />
                 </Field>
-                <Field label={t.message} wide>
+                <Field k="en.message" label={t.message} wide>
                   <textarea value={d.en.message} placeholder={d.message} onChange={(e) => setEn("message", e.target.value)} maxLength={600} rows={3} />
                 </Field>
-                <Field label={t.letter} wide>
+                <Field k="en.letter" label={t.letter} wide>
                   <textarea value={d.en.letter} placeholder={d.letter} onChange={(e) => setEn("letter", e.target.value)} maxLength={1500} rows={6} />
                 </Field>
                 <Field label={t.share} hint={t.enShareHint} wide>
-                  <textarea
-                    value={d.en.shareTemplate}
-                    placeholder={d.shareTemplate}
-                    onChange={(e) => setEn("shareTemplate", e.target.value)}
-                    maxLength={500}
-                    rows={3}
-                  />
+                  <textarea value={d.en.shareTemplate} placeholder={d.shareTemplate} onChange={(e) => setEn("shareTemplate", e.target.value)} maxLength={500} rows={3} />
                 </Field>
               </div>
-            </section>
-          </>
-        )}
+            </Sec>
+          </div>
+        </div>
       </main>
 
-      <div className={`${s.bar} ${preview ? s.shift : ""}`}>
+      <div className={s.bar}>
         <div>
           <span role="status" aria-live="polite" className={status?.kind === "err" ? s.err : undefined}>
             {uploading ? t.uploading(uploading) : status ? status.text : dirty ? t.dirty : t.clean}
           </span>
           <span className={s.barBtns}>
-            {mode === "form" && (
-              <button type="button" onClick={() => setPreview((v) => !v)} aria-expanded={preview}>
-                {t.preview}
-              </button>
-            )}
             <button type="button" className={g.go} onClick={onSave} disabled={busy || !!uploading || !dirty || store === "none"}>
               {busy ? t.saving : t.save}
             </button>
           </span>
         </div>
       </div>
-      {preview && <LivePreview draft={d} t={t} lang={lang} onClose={() => setPreview(false)} />}
     </>
   );
 }
 
-export function FileButton({ label, multiple, onFiles }: { label: string; multiple?: boolean; onFiles: (f: File[]) => void }) {
+export function FileButton({ label, aria, multiple, onFiles }: { label: string; aria?: string; multiple?: boolean; onFiles: (f: File[]) => void }) {
   const ref = useRef<HTMLInputElement>(null);
   return (
     <>
-      <button type="button" onClick={() => ref.current?.click()}>
+      <button type="button" aria-label={aria} title={aria} onClick={() => ref.current?.click()}>
         {label}
       </button>
       <input
@@ -464,12 +713,14 @@ export function PhotoSlot(props: {
   t: EditorText;
   title: string;
   hint: string;
+  need?: boolean;
+  miss?: boolean;
   src: string;
   position?: string;
   onPosition?: (p: string) => void;
   onFile: (f: File) => void;
 }) {
-  const { t, title, hint, src, position, onPosition, onFile } = props;
+  const { t, title, hint, need, miss, src, position, onPosition, onFile } = props;
   const pick = (e: React.MouseEvent<HTMLDivElement>) => {
     if (!onPosition) return;
     const r = e.currentTarget.getBoundingClientRect();
@@ -480,7 +731,11 @@ export function PhotoSlot(props: {
   const [px, py] = (position ?? "50% 50%").split(" ");
   return (
     <div className={s.slot}>
-      <b>{title}</b>
+      <b className={s.lab}>
+        {title}
+        {need && <i className={s.req} aria-hidden>*</i>}
+        {miss && <em className={s.missTag}>{t.fillMe}</em>}
+      </b>
       <div className={s.full} onClick={pick} style={{ cursor: onPosition ? "crosshair" : undefined }}>
         {/* Full photo; the red dot is the focal point kept when cropping */}
         {/* eslint-disable-next-line @next/next/no-img-element */}

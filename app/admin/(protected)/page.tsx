@@ -6,6 +6,7 @@ import Generator from "../Generator";
 import { initials } from "@/lib/invite";
 import { requireAdmin } from "@/lib/auth";
 import { invitePath } from "@/lib/owner";
+import { readyTemplates } from "@/lib/requirements";
 
 export default async function Page() {
   const { owner } = await requireAdmin();
@@ -13,6 +14,6 @@ export default async function Page() {
   // Missing Vercel settings (admin only). Local dev has a throwaway key and .data files, so no hints there.
   const problems = process.env.NODE_ENV === "production" ? [linkSetupProblem(), storeSetupProblem()].filter((p) => p !== null) : [];
   return (
-    <Generator path={invitePath(owner)} shareTemplate={invite.shareTemplate} shareTemplateEn={invite.en.shareTemplate || invite.shareTemplate} lang={lang} problems={problems} monogram={initials(invite.graduate.name)} />
+    <Generator path={invitePath(owner)} shareTemplate={invite.shareTemplate} shareTemplateEn={invite.en.shareTemplate || invite.shareTemplate} lang={lang} problems={problems} monogram={initials(invite.graduate.name)} ready={readyTemplates(invite)} />
   );
 }
