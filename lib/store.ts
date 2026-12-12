@@ -147,6 +147,17 @@ export async function getGuest(id: string): Promise<StoredGuest | null> {
   return g ? { ...g, owner: ownerOf(g) } : null;
 }
 
+/** Only these guests of an owner (id, prefix, name), for showing names without loading the whole guest list */
+export async function guestsByIds(owner: string, ids: string[]): Promise<Pick<StoredGuest, "id" | "prefix" | "name">[]> {
+  const o = ownerQ(owner);
+  const list = [...new Set(ids.map(cleanId).filter(Boolean))].slice(0, 300);
+  if (!list.length) return [];
+  if (hasSupabase()) return rest("GET", `guests?select=id,prefix,name&owner=eq.${o}&id=in.(${list.join(",")})&limit=${list.length}`);
+  if (isProd()) return [];
+  const want = new Set(list);
+  return (await listGuests(o)).filter((g) => want.has(g.id));
+}
+
 /** Store one or more new guests and return them with their ids */
 export async function addGuests(owner: string, list: Guest[]): Promise<StoredGuest[]> {
   assertStore();

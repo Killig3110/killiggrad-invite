@@ -1,4 +1,5 @@
-/* Short-burst limits for what guests send from the invite (wishes, RSVP, chat, check-in photos), against spam.
+/* Short-burst limits for what guests send from the invite (wishes, RSVP, chat, check-in photos) and for the reads
+   it repeats (poll), against spam and scripted load.
    The totals per guest (5 wishes, 10 photos, 300 chat lines) are enforced in lib/store.ts; this only slows down bursts.
    Counted per guest link AND per IP, in each server's memory (Vercel may run several instances at once), so it is
    one layer, not a hard guarantee. Server only. */
@@ -13,6 +14,9 @@ export const LIMITS = {
   rsvp: { guest: { max: 6, windowMs: MIN }, ip: { max: 30, windowMs: 10 * MIN } },
   chat: { guest: { max: 12, windowMs: MIN }, ip: { max: 60, windowMs: 10 * MIN } },
   checkin: { guest: { max: 4, windowMs: MIN }, ip: { max: 20, windowMs: 10 * MIN } },
+  // Reads the invite repeats on its own (day hub, chat, new wishes, "I'm at"). Pages poll every 5-60 s, so this only
+  // stops scripts; the IP cap is high because guests at the venue may share one Wi-Fi address.
+  poll: { guest: { max: 60, windowMs: MIN }, ip: { max: 3000, windowMs: 10 * MIN } },
 } satisfies Record<string, { guest: Rule; ip: Rule }>;
 export type LimitKind = keyof typeof LIMITS;
 
