@@ -55,3 +55,10 @@ Photos guests sent, newest first, with the guest's name and time. Images load th
 
 ## Live preview on the content page
 The **Preview** button next to Save opens a panel (full screen on phones, a side panel on wide screens) with a phone-sized iframe of `/admin-preview`. The editor posts the unsaved draft to it with `postMessage` (same origin only, debounced 250 ms); the iframe runs `buildView()` in the browser and renders the chosen template, sample guest and language. Nothing is saved until Save.
+
+## Send invites page (`/admin`)
+Layout follows the mockup in `ux/link-generator`: three tabs on the left, a live preview on the right (below on phones, with a fixed Copy bar).
+- **One guest**: title chips (or type another), big name field, template and language, message tone (Casual / Polite, picked from the title; polite for thầy, cô, chú, bác, ông, bà...), editable message with `{guest}`, `{call}`, `{link}`. **Copy invitation** makes the signed link the first time (reusing the stored guest if the same name, template and language already exist) and copies message + link. The toast offers **Mark as sent**.
+- **Many**: paste one name per line; lines are parsed as you type, titles can be changed per line, duplicates (in the paste or already in the list) are skipped.
+- **Guests**: progress bar of sent / all, search, filter all / not sent / sent, tap the circle to mark sent, copy, QR, delete. Sent marks live in this browser only (localStorage `killiggrad.sent`).
+- The preview shows the envelope with the guest's name and the chat bubble with the message and the real `/og` image (generic until the link exists).
