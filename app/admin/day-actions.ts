@@ -3,8 +3,10 @@
 /* Server actions for the ceremony day and chat in the admin. All require a login and only touch the logged-in
    owner's data. */
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { requireAdmin } from "@/lib/auth";
 import { getInvite, saveInvite } from "@/lib/content";
+import { cleanupPhotos } from "@/lib/photo-cleanup";
 import { LEFT, WAY, type DayPlan } from "@/lib/day";
 import { guestLabel } from "@/lib/guest";
 import {
@@ -25,6 +27,7 @@ export async function saveDay(plan: DayPlan): Promise<{ ok: true; plan: DayPlan 
     const current = await getInvite(owner);
     const saved = await saveInvite(owner, { ...current, day: plan });
     revalidatePath("/", "layout");
+    after(() => cleanupPhotos(owner, current, saved).catch((e) => console.error("photo cleanup:", e)));
     return { ok: true, plan: saved.day };
   } catch {
     return { ok: false };

@@ -35,6 +35,12 @@
 - Locally: the file is POSTed to the same route and saved to `public/uploads/` (gitignored).
 - Removing a photo from the album does **not** delete the file on Blob (kept simple). Hobby includes 1 GB; a 2000px photo is about 300 to 600 KB, so there is plenty of room.
 
+## Photo cleanup (`lib/photo-cleanup.ts`)
+After each save of `/admin/content` or `/admin/day`, photos that left the invite are deleted from Blob, and so are uploads in the owner's folder that no invite uses and that are older than 3 days (a draft kept in the browser keeps its photos meanwhile). A photo any other invite still points to is never deleted.
+
+## Spam limits (`lib/rate-limit.ts`)
+Wishes, RSVP, chat and check-in photos have short-burst limits per guest link and per IP (for example 3 wishes a minute), on top of the totals in `lib/store.ts`. Over the limit the guest sees "sending too fast, wait a minute". Counters live in server memory, so they are one layer, not a guarantee.
+
 ## Admin language
 The admin pages are bilingual too (strings in `lib/admin-dict.ts`). The EN / VI button in the admin menu sets the same `lang` cookie as the invite. The printed QR image uses the language of the guest's link, not the admin's.
 

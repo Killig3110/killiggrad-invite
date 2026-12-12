@@ -13,10 +13,8 @@ import { deleteAccountRow, listAccountsWithDelete } from "./accounts";
 import { deleteInvite, getInvite, hasBlob } from "./content";
 import { deleteOwnerData } from "./store";
 import { MAIN_OWNER, uploadPrefix } from "./owner";
-import type { Invite } from "./invite";
+import { photosOf } from "./photo-cleanup";
 
-const photosOf = (inv: Invite) =>
-  [inv.photos.portrait.src, inv.photos.stamp, ...inv.photos.gallery.map((g) => g.src), inv.day.mapImage].filter((u): u is string => !!u);
 
 async function deletePhotos(owner: string) {
   const mine = photosOf(await getInvite(owner));

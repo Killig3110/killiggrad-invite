@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
+import { after } from "next/server";
 import { redirect } from "next/navigation";
 import { checkPassword, clearFailures, endSession, loginBlocked, recordFailure, requireAdmin, startAccountSession, startSession } from "@/lib/auth";
 import { checkAccount } from "@/lib/accounts";
@@ -11,6 +12,7 @@ import { gapsFor } from "@/lib/requirements";
 import { adminLang } from "@/lib/admin-lang";
 import { adminText } from "@/lib/admin-dict";
 import type { Invite } from "@/lib/invite";
+import { cleanupPhotos } from "@/lib/photo-cleanup";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -61,6 +63,7 @@ export async function save(data: unknown): Promise<SaveResult> {
     if (gaps.length) return { ok: false, error: adminText[await adminLang()].editor.saveMissing(gaps.length) };
     const invite = await saveInvite(owner, draft);
     revalidatePath("/", "layout");
+    after(() => cleanupPhotos(owner, current, invite).catch((e) => console.error("photo cleanup:", e)));
     return { ok: true, invite };
   } catch (e) {
     const t = adminText[await adminLang()].editor;

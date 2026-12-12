@@ -7,6 +7,7 @@ import { MAIN_OWNER, ownerFromSegment } from "@/lib/owner";
 import { checkinOpen } from "@/lib/checkin";
 import { getInvite } from "@/lib/content";
 import { verifyGuestToken } from "@/lib/guest-link";
+import { allow } from "@/lib/rate-limit";
 import { addCheckin, canStore, getGuest, MAX_CHECKIN_BYTES } from "@/lib/store";
 
 import type { CheckinError } from "@/lib/checkin";
@@ -29,6 +30,8 @@ export async function POST(req: Request) {
   const [invite, admin, active] = await Promise.all([getInvite(owner), isOwner(owner), ownerActive(owner)]);
   if (!active) return fail("badLink", 403);
   if (!admin && !checkinOpen(invite.event.start)) return fail("closed", 403);
+
+  if (!(await allow("checkin", token.id))) return fail("slow", 429);
 
   const photo = form.get("photo");
   if (!(photo instanceof File) || !TYPES.includes(photo.type)) return fail("badPhoto");

@@ -10,6 +10,7 @@ import { LEFT, WAY } from "@/lib/day";
 import { guestLabel } from "@/lib/guest";
 import { guestOf } from "@/lib/guest-access";
 import { addChat, listChat, listGuests, listPresence, listWall, markChatSeen, OWNER_WHO, setPresence, type StoredGuest } from "@/lib/store";
+import { allow } from "@/lib/rate-limit";
 
 export type DayError = "badLink" | "noStore" | "closed" | "failed";
 
@@ -82,7 +83,7 @@ export async function setMySpot(token: string, site: string, spot: string): Prom
 
 /* ---------- Chat ---------- */
 
-export type ChatError = "badLink" | "noStore" | "empty" | "tooMany" | "failed";
+export type ChatError = "badLink" | "noStore" | "empty" | "tooMany" | "slow" | "failed";
 export type ChatLine = { id: number; mine: boolean; body: string; at: string };
 export type ChatResult = { ok: true; lines: ChatLine[] } | { ok: false; error: ChatError };
 
@@ -109,6 +110,7 @@ export async function loadChat(token: string, site: string, afterId = 0): Promis
 export async function sendChat(token: string, site: string, body: string, afterId = 0): Promise<ChatResult> {
   const g = await guestOf(token, site);
   if (typeof g === "string") return { ok: false, error: g };
+  if (!(await allow("chat", g.id))) return { ok: false, error: "slow" };
   try {
     await addChat(g.owner, g.id, false, String(body ?? ""));
     return { ok: true, lines: (await listChat(g.owner, g.id, afterId)).map(lineOf) };
