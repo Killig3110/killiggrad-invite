@@ -1,12 +1,11 @@
 import type { NextConfig } from "next";
+import { baseCsp } from "./lib/csp";
 
-// Security headers for every page. The CSP has no script-src (Next.js inline scripts would need a nonce on every
-// page, which turns off static rendering); it stops other sites from embedding the pages in an iframe (clickjacking),
-// blocks plugins, <base> tricks and forms posting to other sites, and upgrades any http:// request to https.
-// There is no connect-src: if one is ever added, allow https://*.supabase.co and wss://*.supabase.co (live updates).
-const csp = ["frame-ancestors 'self'", "object-src 'none'", "base-uri 'self'", "form-action 'self'", "upgrade-insecure-requests"].join("; ");
+// Security headers for every page. The CSP (lib/csp.ts) has no script-src here: Next.js inline scripts need a nonce on
+// every page, which turns off static rendering for the invites. The admin pages get a nonce-based script-src from
+// proxy.ts instead, so the CSP below is only sent outside /admin.
+const csp = baseCsp(process.env.NODE_ENV !== "production");
 const securityHeaders = [
-  { key: "Content-Security-Policy", value: process.env.NODE_ENV === "production" ? csp : csp.replace("; upgrade-insecure-requests", "") },
   { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
   { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
   { key: "X-Frame-Options", value: "SAMEORIGIN" },
@@ -31,7 +30,11 @@ const nextConfig: NextConfig = {
     ];
   },
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    return [
+      { source: "/:path*", headers: securityHeaders },
+      // Everything but /admin (proxy.ts sends the admin CSP with its nonce)
+      { source: "/:path*", missing: [{ type: "header", key: "x-nonce" }], headers: [{ key: "Content-Security-Policy", value: csp }] },
+    ];
   },
 };
 
