@@ -36,4 +36,5 @@ Thanh Duy muốn so giao diện với mockup bằng Playwright. Cách đã dùng
 
 ## Lưu ý môi trường làm việc của Claude (cloud)
 - `drive.google.com` và `*.vercel.app` bị chặn trong shell, dùng trình duyệt cloud để xem.
+- Vercel Hobby chỉ cho 100 lần deploy mỗi ngày, và mỗi lần push lên một nhánh có PR là một lần deploy preview, mỗi lần merge vào `main` là một lần deploy production. Gom thay đổi lại, kiểm tra trên máy (`npx tsc --noEmit`, `npx next build`) rồi mới push một lần; không push từng commit sửa nhỏ, không redeploy thủ công khi không cần.
 - GitHub chỉ dùng được `gh api` (REST). Trạng thái deploy Vercel: `gh api repos/Killig3110/killiggrad-invite/commits/<sha>/status`.

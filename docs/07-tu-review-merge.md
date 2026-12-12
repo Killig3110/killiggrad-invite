@@ -19,6 +19,8 @@ Workflow dùng `pull_request_target`, nên luôn chạy bản trên `main`: PR k
 
 GitHub Free cho repo private có 2.000 phút Actions mỗi tháng; mỗi lần chạy mất khoảng 5 đến 10 phút (gồm chờ Vercel).
 
+Vercel Hobby giới hạn 100 lần deploy mỗi ngày. Workflow này không push commit nào và không tự redeploy: build chạy trên Actions, chạy lại khi `main` đổi cũng chỉ build trên Actions. Mỗi PR merge tốn đúng một lần deploy production, như merge tay.
+
 ## Cách dùng hằng ngày
 - Mở PR ở dạng **nháp** khi còn đang làm, bấm Ready for review khi xong. Chỉ PR đã sẵn sàng mới được merge.
 - Muốn giữ một PR lại: gắn nhãn `giu-lai`. Gỡ nhãn thì workflow chạy lại.
