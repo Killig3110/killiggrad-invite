@@ -29,6 +29,7 @@ A personal graduation invitation site. Each guest gets their own link, and the i
 - **Directions** to the venue on Google Maps and an optional Zalo/Messenger contact button.
 - A 1200×630 preview image with the guest's name when the link is pasted into Zalo, Messenger or Facebook.
 - A **Reply** button: say whether they're coming and with how many people, and write in the guestbook (messages show after the owner approves them). The invite notes when a guest opens their link, and says so on the page.
+- In the same sheet: **Zalo, Messenger and Call** buttons to reach the owner, and on the ceremony day **Check in today** to send photos only the owner can see.
 
 **For the owner (`/admin`)**
 - Make a link for one guest, or for a whole list at once (one name per line; styles can rotate).
@@ -85,6 +86,7 @@ Links made before signing was added now show the generic greeting; the generator
 | `/admin/login` | Password login (one password from `ADMIN_PASSWORD`; 5 wrong tries in 15 minutes blocks the IP) |
 | `/admin` | Link generator, QR codes, guest list (saved on the server, with delete) |
 | `/admin/guestbook` | Approve, hide or delete guestbook messages |
+| `/admin/checkins` | Check-in photos guests sent on the day (private) |
 | `/admin/content` | Edit the graduate, date and venue, invitation, letter, photos, English version, contact button, share message |
 
 Content is saved to `config/invite.json` on Vercel Blob. Until something is saved, the defaults in `lib/invite.ts` are used. Photos are resized to 2000px and stripped of location data in the browser before upload. Sessions last 7 days and are signed with `SESSION_SECRET`.
@@ -95,7 +97,7 @@ app/
   page.tsx              The invitation: reads the guest, picks style and language, renders it
   LanguageSwitcher.tsx  EN / VI button
   TemplateSwitcher.tsx  Change style button and picker
-  ReplySheet.tsx        Reply button: RSVP, guestbook, open tracking (signed links only)
+  ReplySheet.tsx        Reply button: RSVP, guestbook, contact, check-in, open tracking (signed links only)
   og/route.tsx          Preview image with the guest's name
   calendar.ics/         Calendar file for iPhone and Outlook
   admin/                Login, link generator, guest list actions, content editor, upload API

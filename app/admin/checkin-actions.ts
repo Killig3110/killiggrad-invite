@@ -1,0 +1,15 @@
+"use server";
+
+/* Server action for check-in photos in the admin. Requires the admin session. */
+import { requireAdmin } from "@/lib/auth";
+import { deleteCheckin } from "@/lib/store";
+
+export async function removeCheckin(id: number): Promise<boolean> {
+  await requireAdmin();
+  try {
+    await deleteCheckin(id);
+    return true;
+  } catch {
+    return false;
+  }
+}

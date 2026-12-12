@@ -13,7 +13,8 @@
 app/
   page.tsx              The card (/). Reads the guest from the link, picks a template and a language, renders it + the two buttons
   TemplateSwitcher.tsx  "Change style" button + picker sheet (changes ?m= in the URL)
-  ReplySheet.tsx        "Reply" button + sheet for signed guest links: RSVP, guestbook, and the once-per-tab open beacon
+  ReplySheet.tsx        "Reply" button + sheet for signed guest links: check-in photo, RSVP, guestbook, contact buttons, open beacon
+  api/checkin/route.ts  Check-in photo upload (signed link, ceremony day only, JPEG/PNG/WebP up to 4 MB)
   reply-actions.ts      Public server actions: sendRsvp, sendMessage, markOpened (each verifies the signed token)
   LanguageSwitcher.tsx  "EN / VI" button: saves the choice in the "lang" cookie and renders the page again
   og/route.tsx          1200x630 preview image (kraft envelope with the guest's name)
@@ -26,6 +27,8 @@ app/
     (protected)/page.tsx    /admin = link generator (Generator.tsx), each guest gets a QR code (GuestQr.tsx)
     (protected)/guestbook/  /admin/guestbook = approve, hide or delete guestbook messages (Moderation.tsx)
     guestbook-actions.ts  Server actions for moderation (login required)
+    (protected)/checkins/   /admin/checkins = check-in photos (Photos.tsx), delete; checkin-actions.ts
+    api/checkin/[id]/   Admin-only photo route: redirects to a 60-second signed Supabase link, or sends the local file
     (protected)/content/    /admin/content = form to edit content and photos (Editor.tsx)
     actions.ts          Server actions: login, logout, save
     guest-actions.ts    Server actions for the guest list: createGuests, loadGuests, removeGuest (login required)
@@ -39,7 +42,9 @@ lib/
   admin-dict.ts   Admin page strings in both languages; admin-lang.ts reads the admin's language from the cookie
   guest.ts        Encode / decode the guest payload (honorific, name, template, lang, id); safe on the client
   guest-link.ts   Server only: sign and verify guest tokens (GUEST_LINK_SECRET), guestFromParams()
-  store.ts        Server only: guests, RSVPs, guestbook messages and opens in Supabase (REST via fetch), or .data/*.json locally
+  store.ts        Server only: guests, RSVPs, guestbook messages, opens and check-in photos in Supabase (REST + Storage via fetch), or .data/ locally
+  contact.ts      Owner's Zalo / Messenger / phone: clean the admin's input and build the links
+  checkin.ts      Check-in window: from midnight on the ceremony day (Vietnam time) to the end of the next day
   view.ts         buildView(guest, invite, lang) -> InviteView (display data shared by all templates, already in the chosen language)
   calendar.ts     Calendar event: Google Calendar link + .ics file contents
   hooks.ts        useCountdown, useEnvelope (client)
@@ -85,6 +90,8 @@ scripts/build-icons.py  Regenerates the site icons with Pillow (python3 scripts/
 - Guestbook: at most 5 messages per guest, 500 characters each. New messages wait for approval in `/admin/guestbook`; only approved ones show on invites, and only to guests with a signed link. The guest sees how many of theirs are waiting.
 - Opens: the sheet component calls `markOpened` once per browser tab (sessionStorage), so link-preview bots (no JavaScript) and reloads don't count. The admin's own visits (admin cookie) are skipped. Stored as first open, last open and count.
 - Guests are told about open tracking: a small line at the bottom of the invite and in the sheet ("This card notes when you open your link, so Thanh Duy knows you've seen it.").
+- Contact buttons: Zalo (`zalo.me/<number>`), Messenger (`m.me/<username>`) and Call (`tel:`), from `invite.contacts` edited at `/admin/content`. Shown in the sheet for signed links only, so the owner's number isn't on the public page. They work even before Supabase is set up.
+- Check-in: during the check-in window the sheet starts with "Check in today". The phone shrinks the photo to 1600px JPEG (stripping EXIF/GPS) and posts it to `/api/checkin`, which checks the signature, the window (the admin is always allowed, to test), the type, the first bytes and the size, then stores it in the private `checkins` bucket. At most 10 photos per guest.
 - Strings live in `common[lang].reply` (`lib/i18n.ts`).
 
 ## Languages (Vietnamese and English)

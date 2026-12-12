@@ -16,6 +16,7 @@ export default function AdminNav({ lang }: { lang: Lang }) {
     { href: "/admin", label: t.links },
     { href: "/admin/content", label: t.content },
     { href: "/admin/guestbook", label: t.book },
+    { href: "/admin/checkins", label: t.checkins },
   ];
 
   useEffect(() => {

@@ -5,12 +5,15 @@ import { capitalize, type Invite } from "@/lib/invite";
 import { getInvite } from "@/lib/content";
 import { guestLabel, guestCall, guestNameEn, clean, type Guest } from "@/lib/guest";
 import { guestFromParams } from "@/lib/guest-link";
-import { canStore, getRsvp, listMessages } from "@/lib/store";
+import { canStore, getRsvp, listCheckins, listMessages } from "@/lib/store";
+import { contactLinks } from "@/lib/contact";
+import { checkinOpen } from "@/lib/checkin";
+import { isAdmin } from "@/lib/auth";
 import { buildView } from "@/lib/view";
 import { common, LANG_COOKIE, pickLang, type Lang } from "@/lib/i18n";
 import { getTemplate } from "@/templates";
 import TemplateSwitcher from "./TemplateSwitcher";
-import ReplySheet, { type ShownMessage } from "./ReplySheet";
+import ReplySheet, { type Replies, type ShownMessage } from "./ReplySheet";
 import r from "./reply.module.css";
 import LanguageSwitcher from "./LanguageSwitcher";
 import s from "./switcher.module.css";
@@ -56,8 +59,19 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
   };
 }
 
+/** Check-in part: on the day of the ceremony (or always for the admin, to test), when photos can be stored */
+async function loadCheckin(guestId: string | undefined, eventStart: string) {
+  if (!guestId || !canStore()) return null;
+  if (!checkinOpen(eventStart) && !(await isAdmin())) return null;
+  try {
+    return { count: (await listCheckins(guestId)).length };
+  } catch {
+    return null;
+  }
+}
+
 /** RSVP and guestbook data for a signed guest link; null when replies aren't available */
-async function loadReplies(guestId: string | undefined, lang: Lang) {
+async function loadReplies(guestId: string | undefined, lang: Lang): Promise<Replies | null> {
   if (!guestId || !canStore()) return null;
   try {
     const [rsvp, approved, mine] = await Promise.all([getRsvp(guestId), listMessages({ approvedOnly: true }), listMessages({ guestId })]);
@@ -80,7 +94,8 @@ export default async function Page({ searchParams }: Props) {
   const tpl = pickTemplate(invite, p, guest?.template);
   const view = buildView(guest, invite, lang);
   const guestId = guest && "id" in guest ? guest.id : undefined;
-  const replies = await loadReplies(guestId, lang);
+  const [replies, checkin] = await Promise.all([loadReplies(guestId, lang), loadCheckin(guestId, invite.event.start)]);
+  const contacts = guestId ? contactLinks(invite.contacts) : [];
   const token = (Array.isArray(p.to) ? p.to[0] : p.to) ?? "";
   const owner = invite.graduate.shortName;
   return (
@@ -88,9 +103,7 @@ export default async function Page({ searchParams }: Props) {
       <tpl.Component view={view} />
       {replies && token && <p className={r.foot}>{common[lang].reply.openNote(owner)}</p>}
       <div className={s.tools}>
-        {replies && token && (
-          <ReplySheet token={token} lang={lang} owner={owner} rsvp={replies.rsvp} messages={replies.messages} pending={replies.pending} />
-        )}
+        {guestId && token && <ReplySheet token={token} lang={lang} owner={owner} replies={replies} contacts={contacts} checkin={checkin} />}
         <Suspense>
           <LanguageSwitcher current={lang} />
           <TemplateSwitcher current={tpl.id} lang={lang} />

@@ -35,3 +35,8 @@
 .foot{margin:0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));text-align:center;font:12px/1.4 system-ui,sans-serif;color:#7a6a5a;background:#f6efe3}
 .pill:focus-visible,.sheet button:focus-visible,.sheet textarea:focus-visible{outline:2px solid #a8402c;outline-offset:2px}
 @media(prefers-reduced-motion:reduce){.sheet{animation:none}}
+.contacts{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px}
+.contacts a{display:grid;place-items:center;min-height:46px;border-radius:12px;border:2px solid #dccdb2;background:#fff;color:#2a211b;font:600 14px/1 system-ui,sans-serif;text-decoration:none}
+.contacts a[data-kind=zalo]{border-color:#0068ff;color:#0050c8}
+.contacts a[data-kind=messenger]{border-color:#a334fa;color:#7a1fc4}
+.contacts a:focus-visible{outline:2px solid #a8402c;outline-offset:2px}

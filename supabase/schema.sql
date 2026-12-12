@@ -58,3 +58,18 @@ language sql as $$
 $$;
 revoke execute on function public.record_open(text) from public, anon, authenticated;
 grant execute on function public.record_open(text) to service_role;
+
+-- Check-in photos guests take on the day. The files live in a PRIVATE storage bucket: only the server can read them,
+-- and the admin sees them through links that expire after a minute.
+create table if not exists public.checkins (
+  id          bigint generated always as identity primary key,
+  guest_id    text not null references public.guests (id) on delete cascade,
+  path        text not null unique,                -- file path inside the "checkins" bucket
+  created_at  timestamptz not null default now()
+);
+alter table public.checkins enable row level security;
+create index if not exists checkins_created_at_idx on public.checkins (created_at desc);
+
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('checkins', 'checkins', false, 4194304, array['image/jpeg', 'image/png', 'image/webp'])
+on conflict (id) do nothing;

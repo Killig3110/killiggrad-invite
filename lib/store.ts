@@ -3,7 +3,7 @@
    Server only. The secret key never reaches the browser. */
 import "server-only";
 import { randomBytes } from "node:crypto";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { clean, cleanId, type Guest } from "./guest";
 import { isLang } from "./i18n";
@@ -125,15 +125,19 @@ export async function deleteGuest(id: string) {
   const gid = cleanId(id);
   if (!gid) return;
   if (hasSupabase()) {
+    // Check-in files aren't covered by "on delete cascade": remove them from the bucket first
+    const photos = await listCheckins(gid).catch(() => []);
+    if (photos.length) await storage("DELETE", `object/checkins`, JSON.stringify({ prefixes: photos.map((c) => c.path) })).catch(() => {});
     await rest("DELETE", `guests?id=eq.${gid}`);
     return;
   }
   await writeLocal(GUESTS, (await readLocal<StoredGuest>(GUESTS)).filter((g) => g.id !== gid));
   // Same as "on delete cascade" in Supabase
-  for (const file of ["rsvps.json", "messages.json", "opens.json"]) {
+  for (const file of ["rsvps.json", "messages.json", "opens.json", "checkins.json"]) {
     const rows = await readLocal<{ guest_id: string }>(file);
     if (rows.length) await writeLocal(file, rows.filter((r) => r.guest_id !== gid));
   }
+  await rm(path.join(LOCAL_DIR, "checkins", gid), { recursive: true, force: true });
 }
 
 /* ---------- RSVP ---------- */
@@ -275,4 +279,99 @@ export async function listOpens(): Promise<Open[]> {
   if (hasSupabase()) return rest<Open[]>("GET", `opens?select=guest_id,first_at,last_at,count&order=first_at.desc&limit=${MAX_GUESTS}`);
   if (isProd()) return [];
   return readLocal<Open>(OPENS);
+}
+
+/* ---------- Check-in photos ---------- */
+
+export type Checkin = { id: number; guest_id: string; path: string; created_at: string };
+const CHECKINS = "checkins.json";
+const BUCKET = "checkins";
+export const MAX_CHECKIN_BYTES = 4 * 1024 * 1024;
+export const MAX_CHECKINS_PER_GUEST = 10;
+const PHOTO_TYPES: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
+
+async function storage(method: string, pathAndQuery: string, body?: BodyInit, type = "application/json") {
+  const h = headers({ "Content-Type": type });
+  const r = await fetch(`${url()}/storage/v1/${pathAndQuery}`, { method, headers: h, body, cache: "no-store" });
+  if (!r.ok) throw new Error(`STORAGE_${r.status}`);
+  return r;
+}
+
+export async function listCheckins(guestId?: string): Promise<Checkin[]> {
+  const gid = guestId ? cleanId(guestId) : "";
+  if (hasSupabase()) {
+    const q = ["select=id,guest_id,path,created_at", "order=created_at.desc", "limit=1000"];
+    if (gid) q.push(`guest_id=eq.${gid}`);
+    return rest<Checkin[]>("GET", `checkins?${q.join("&")}`);
+  }
+  if (isProd()) return [];
+  return (await readLocal<Checkin>(CHECKINS))
+    .filter((c) => !gid || c.guest_id === gid)
+    .sort((a, b) => b.created_at.localeCompare(a.created_at));
+}
+
+/** Save a check-in photo for a guest (bytes already checked for size; type must be JPEG, PNG or WebP) */
+export async function addCheckin(guestId: string, bytes: Uint8Array, type: string): Promise<Checkin> {
+  assertStore();
+  const gid = cleanId(guestId);
+  const ext = PHOTO_TYPES[type];
+  if (!gid || !ext) throw new Error("BAD_PHOTO");
+  if (bytes.byteLength > MAX_CHECKIN_BYTES) throw new Error("TOO_BIG");
+  if ((await listCheckins(gid)).length >= MAX_CHECKINS_PER_GUEST) throw new Error("TOO_MANY");
+  const file = `${gid}/${Date.now()}-${newId(6)}.${ext}`;
+  if (hasSupabase()) {
+    await storage("POST", `object/${BUCKET}/${file}`, new Blob([bytes as BlobPart], { type }), type);
+    try {
+      const rows = await rest<Checkin[]>("POST", "checkins?select=id,guest_id,path,created_at", { guest_id: gid, path: file }, "return=representation");
+      return rows[0];
+    } catch (e) {
+      await storage("DELETE", `object/${BUCKET}`, JSON.stringify({ prefixes: [file] })).catch(() => {});
+      throw e;
+    }
+  }
+  const dir = path.join(LOCAL_DIR, "checkins", gid);
+  await mkdir(dir, { recursive: true });
+  await writeFile(path.join(LOCAL_DIR, "checkins", file), bytes);
+  const all = await readLocal<Checkin>(CHECKINS);
+  const row: Checkin = { id: all.reduce((n, c) => Math.max(n, c.id), 0) + 1, guest_id: gid, path: file, created_at: new Date().toISOString() };
+  await writeLocal(CHECKINS, [row, ...all]);
+  return row;
+}
+
+async function findCheckin(id: number): Promise<Checkin | null> {
+  const cid = Math.floor(Number(id));
+  if (!(cid > 0)) return null;
+  if (hasSupabase()) {
+    const rows = await rest<Checkin[]>("GET", `checkins?select=id,guest_id,path,created_at&id=eq.${cid}&limit=1`);
+    return rows[0] ?? null;
+  }
+  if (isProd()) return null;
+  return (await readLocal<Checkin>(CHECKINS)).find((c) => c.id === cid) ?? null;
+}
+
+/** For the admin: a short-lived link to the photo (Supabase), or the file itself (local dev) */
+export async function checkinPhoto(id: number): Promise<{ url: string } | { bytes: Buffer; type: string } | null> {
+  const c = await findCheckin(id);
+  if (!c) return null;
+  if (hasSupabase()) {
+    const r = await storage("POST", `object/sign/${BUCKET}/${c.path}`, JSON.stringify({ expiresIn: 60 }));
+    const { signedURL } = (await r.json()) as { signedURL?: string };
+    return signedURL ? { url: `${url()}/storage/v1${signedURL}` } : null;
+  }
+  const ext = c.path.split(".").pop() ?? "";
+  const type = Object.keys(PHOTO_TYPES).find((k) => PHOTO_TYPES[k] === ext) ?? "application/octet-stream";
+  return { bytes: await readFile(path.join(LOCAL_DIR, "checkins", c.path)), type };
+}
+
+export async function deleteCheckin(id: number) {
+  assertStore();
+  const c = await findCheckin(id);
+  if (!c) return;
+  if (hasSupabase()) {
+    await storage("DELETE", `object/${BUCKET}`, JSON.stringify({ prefixes: [c.path] }));
+    await rest("DELETE", `checkins?id=eq.${c.id}`);
+    return;
+  }
+  await rm(path.join(LOCAL_DIR, "checkins", c.path), { force: true });
+  await writeLocal(CHECKINS, (await readLocal<Checkin>(CHECKINS)).filter((x) => x.id !== c.id));
 }
