@@ -61,3 +61,16 @@ export const ownerOfPath = (path: string) => (path === "/" ? MAIN_OWNER : path.r
 /** Where an owner's uploaded photos go on Vercel Blob: a friend's under their own folder, so deleting the account
     can remove them all (lib/purge.ts) and the upload route can check nobody writes into someone else's */
 export const uploadPrefix = (owner: string) => (owner === MAIN_OWNER ? "photos/" : `photos/u/${owner}/`);
+
+/** A name with accents, case and extra spaces ignored, so fixing "Huynh" into "Huỳnh" isn't a new name */
+export const nameKey = (s: unknown) =>
+  String(s ?? "")
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .replace(/[đĐ]/g, "d")
+    .toLowerCase()
+    .replace(/\s+/g, " ")
+    .trim();
+
+/** Whether a friend account changing the graduate's name from a to b counts as a new name (see app/admin/actions.ts save) */
+export const isNewName = (a: unknown, b: unknown) => nameKey(a) !== nameKey(b);

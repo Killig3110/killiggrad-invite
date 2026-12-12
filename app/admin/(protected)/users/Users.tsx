@@ -7,7 +7,7 @@ import { adminText } from "@/lib/admin-dict";
 import { locale, type Lang } from "@/lib/i18n";
 import { cleanUsername, invitePath, USERNAME_MAX, USERNAME_MIN } from "@/lib/owner";
 import type { AccountInfo } from "@/lib/accounts";
-import { addUser, removeUser, resetUserPassword, restoreUser, setUserLocked, type UserError } from "../../user-actions";
+import { addUser, removeUser, resetUserPassword, restoreUser, setUserLocked, signOutDevice, type UserError } from "../../user-actions";
 import g from "../../generator.module.css";
 import s from "./users.module.css";
 
@@ -94,6 +94,17 @@ export default function Users({ lang, initial, failed, purged = 0 }: { lang: Lan
       setList((l) => l.map((x) => (x.username === a.username ? { ...x, delete_at: null } : x)));
     });
   }
+
+  function kick(a: AccountInfo, kind: "phone" | "computer") {
+    if (!confirm(t.signOutConfirm(a.username, t[kind]))) return;
+    setError("");
+    start(async () => {
+      const r = await signOutDevice(a.username, kind);
+      if (!r.ok) return setError(errorText(r.error));
+      setList((l) => l.map((x) => (x.username === a.username ? { ...x, devices: { ...x.devices, [kind]: undefined } } : x)));
+    });
+  }
+  const when = new Intl.DateTimeFormat(locale(lang), { dateStyle: "short", timeStyle: "short", timeZone: "Asia/Ho_Chi_Minh" });
 
   /** Time left before a scheduled delete, e.g. "2 ngày 5 giờ" */
   const leftUntil = (at: string) => {
@@ -193,6 +204,23 @@ export default function Users({ lang, initial, failed, purged = 0 }: { lang: Lan
                 <small>
                   {a.username} · {invitePath(a.username)} · {t.since(fmt.format(new Date(a.created_at)))}
                 </small>
+                {a.devices && !a.delete_at && (
+                  <span className={s.devices}>
+                    {(["phone", "computer"] as const).map((k) => {
+                      const d = a.devices?.[k];
+                      return (
+                        <span key={k} className={s.device}>
+                          <b>{t[k]}:</b> {d ? t.signedIn(describeUa(d.ua), when.format(new Date(d.at))) : t.noDevice}
+                          {d && (
+                            <button type="button" className={g.sm} onClick={() => kick(a, k)} disabled={busy}>
+                              {t.signOut}
+                            </button>
+                          )}
+                        </span>
+                      );
+                    })}
+                  </span>
+                )}
               </div>
               <div className={g.btns}>
                 <a className={g.b} href={invitePath(a.username)} target="_blank" rel="noopener">
@@ -221,9 +249,17 @@ export default function Users({ lang, initial, failed, purged = 0 }: { lang: Lan
         </ul>
         {!list.length && <p className={g.hint}>{t.none}</p>}
         <p className={g.hint}>{t.lockNote}</p>
+        <p className={g.hint}>{t.deviceNote}</p>
       </section>
     </Frame>
   );
+}
+
+/** "iPhone · Safari", "Windows · Chrome": enough to tell devices apart */
+function describeUa(ua: string) {
+  const os = /iPad/.test(ua) ? "iPad" : /iPhone/.test(ua) ? "iPhone" : /Android/.test(ua) ? "Android" : /Windows/.test(ua) ? "Windows" : /Mac OS X|Macintosh/.test(ua) ? "Mac" : /CrOS/.test(ua) ? "ChromeOS" : /Linux/.test(ua) ? "Linux" : "";
+  const br = /Zalo/i.test(ua) ? "Zalo" : /FBAN|FBAV|FB_IAB/.test(ua) ? "Facebook" : /Edg\//.test(ua) ? "Edge" : /OPR\/|Opera/.test(ua) ? "Opera" : /CocCoc|coc_coc/i.test(ua) ? "Cốc Cốc" : /SamsungBrowser/.test(ua) ? "Samsung" : /Firefox|FxiOS/.test(ua) ? "Firefox" : /Chrome|CriOS/.test(ua) ? "Chrome" : /Safari/.test(ua) ? "Safari" : "";
+  return [os, br].filter(Boolean).join(" · ") || "?";
 }
 
 function Frame({ t, children }: { t: (typeof adminText)["vi"]["users"]; children: React.ReactNode }) {

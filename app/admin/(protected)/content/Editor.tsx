@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { upload } from "@vercel/blob/client";
 import type { Invite } from "@/lib/invite";
-import { uploadPrefix } from "@/lib/owner";
+import { MAIN_OWNER, nameKey, uploadPrefix } from "@/lib/owner";
 import { templateOptions, optionText } from "@/lib/templates-meta";
 import { adminText, type AdminText } from "@/lib/admin-dict";
 import type { Lang } from "@/lib/i18n";
@@ -151,6 +151,8 @@ export default function Editor({ initial, store, lang, owner }: { initial: Invit
   const [uploading, setUploading] = useState(0);
   const [status, setStatus] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
   const [draftBack, setDraftBack] = useState(false);
+  const [rename, setRename] = useState<{ from: string; to: string; guests: number } | null>(null);
+  const [typed, setTyped] = useState("");
   const [sel, setSel] = useState<string | null>(null);
   const [pane, setPane] = useState<"card" | "info">("info");
   const [viewLang, setViewLang] = useState<Lang>("vi");
@@ -313,18 +315,28 @@ export default function Editor({ initial, store, lang, owner }: { initial: Invit
       jump(gaps[0].key === "photos" ? `photo:g:${d.photos.gallery.length}` : gaps[0].key);
       return;
     }
+    await send();
+  }
+
+  /** confirmName: the new graduate name typed again, when a friend renames after making guest links */
+  async function send(confirmName?: string) {
     setBusy(true);
     setStatus(null);
-    const r = await save(d);
+    const r = await save(d, confirmName);
     setBusy(false);
     if (r.ok) {
+      setRename(null);
       setD(r.invite);
       setSaved(JSON.stringify(r.invite));
       setDraftBack(false);
       try {
         localStorage.removeItem(DRAFT(owner));
       } catch {}
-      setStatus({ kind: "ok", text: t.saved });
+      setStatus({ kind: "ok", text: r.wiped ? t.renameDone(r.wiped) : t.saved });
+    } else if (r.rename) {
+      setTyped("");
+      setRename(r.rename);
+      setStatus({ kind: "err", text: r.error });
     } else setStatus({ kind: "err", text: r.error });
   }
 
@@ -703,6 +715,43 @@ export default function Editor({ initial, store, lang, owner }: { initial: Invit
           </span>
         </div>
       </div>
+
+      {rename && owner !== MAIN_OWNER && (
+        <>
+          <div className={g.qrscrim} onClick={() => !busy && setRename(null)} />
+          <form
+            className={g.qrdlg}
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="rn-h"
+            aria-describedby="rn-p"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (nameKey(typed) === nameKey(rename.to)) send(typed);
+            }}
+          >
+            <h2 id="rn-h">{t.renameTitle}</h2>
+            <p id="rn-p" style={{ margin: 0, fontSize: 14 }}>
+              {t.renameBody(rename.from, rename.to, rename.guests)}
+            </p>
+            <p className={g.hint} style={{ margin: 0 }}>
+              {t.renameWhy}
+            </p>
+            <label style={{ display: "grid", gap: 6, fontSize: 14 }}>
+              {t.renameType(rename.to)}
+              <input value={typed} onChange={(e) => setTyped(e.target.value)} autoFocus autoComplete="off" spellCheck={false} maxLength={80} />
+            </label>
+            <div className={g.btns}>
+              <button type="button" onClick={() => setRename(null)} disabled={busy}>
+                {t.renameCancel}
+              </button>
+              <button type="submit" className={g.danger} disabled={busy || nameKey(typed) !== nameKey(rename.to)}>
+                {busy ? t.saving : t.renameGo}
+              </button>
+            </div>
+          </form>
+        </>
+      )}
     </>
   );
 }

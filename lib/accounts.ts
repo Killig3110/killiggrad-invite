@@ -15,34 +15,45 @@ export type Account = {
   created_at: string;
   /** Set when the main admin deletes the account: it is closed at once and purged after this time (restorable until then) */
   delete_at?: string | null;
+  /** The one live login per kind of device (lib/auth.ts). Missing when schema.sql hasn't added the column yet. */
+  sessions?: Sessions | null;
 };
-/** What the admin pages may see: never the hash */
-export type AccountInfo = Omit<Account, "password_hash">;
+export type DeviceKind = "phone" | "computer";
+export type DeviceSession = { sid: string; at: string; ua: string };
+export type Sessions = Partial<Record<DeviceKind, DeviceSession>>;
+/** What the admin pages may see: never the hash or session ids */
+export type AccountInfo = Omit<Account, "password_hash" | "sessions"> & { devices?: Partial<Record<DeviceKind, { at: string; ua: string }>> };
 
 export const MIN_ACCOUNT_PASSWORD = 8;
 const MAX_PASSWORD = 200;
 const MAX_ACCOUNTS = 100;
 const FILE = "accounts.json";
-const COLS = "username,display_name,password_hash,disabled,created_at,delete_at";
 const OLD_COLS = "username,display_name,password_hash,disabled,created_at";
+/* Newest first: an older database (schema.sql not run again) misses the later columns and falls back */
+const COL_SETS = [`${OLD_COLS},delete_at,sessions`, `${OLD_COLS},delete_at`, OLD_COLS];
 /** Days between "Delete" and the account being purged for good */
 export const DELETE_AFTER_DAYS = 3;
 
 /** Locked, or waiting to be deleted: can't log in, invite and links closed */
 export const blocked = (a: Pick<Account, "disabled" | "delete_at">) => a.disabled || !!a.delete_at;
 
-/** Read accounts; works before schema.sql added delete_at (column missing = 42703), so an old database keeps working */
+/** Read accounts; works before schema.sql added delete_at / sessions (column missing = 42703), so an old database keeps working */
 async function select(query: string): Promise<Account[]> {
-  try {
-    return await rest<Account[]>("GET", `accounts?select=${COLS}&${query}`);
-  } catch (e) {
-    if (!(e instanceof Error && e.message.includes("_42703_"))) throw e;
-    return rest<Account[]>("GET", `accounts?select=${OLD_COLS}&${query}`);
+  for (let i = 0; ; i++) {
+    try {
+      return await rest<Account[]>("GET", `accounts?select=${COL_SETS[i]}&${query}`);
+    } catch (e) {
+      if (!(e instanceof Error && e.message.includes("_42703_")) || i === COL_SETS.length - 1) throw e;
+    }
   }
 }
 
 const isProd = () => process.env.NODE_ENV === "production";
-const info = ({ password_hash: _, ...rest }: Account): AccountInfo => rest;
+const info = ({ password_hash: _, sessions, ...rest }: Account): AccountInfo => {
+  const devices: AccountInfo["devices"] = {};
+  for (const k of ["phone", "computer"] as const) if (sessions?.[k]) devices[k] = { at: sessions[k]!.at, ua: sessions[k]!.ua };
+  return { ...rest, devices };
+};
 const cleanName = (s: unknown) =>
   String(s ?? "")
     .normalize("NFC")
@@ -142,11 +153,11 @@ export async function createAccount(username: string, displayName: string, passw
       throw e;
     }
   }
-  await writeLocal(FILE, [...list, row]);
+  await writeLocal(FILE, [...list, { ...row, sessions: {} }]);
   return info(row);
 }
 
-async function update(username: string, patch: Partial<Pick<Account, "display_name" | "password_hash" | "disabled" | "delete_at">>) {
+async function update(username: string, patch: Partial<Pick<Account, "display_name" | "password_hash" | "disabled" | "delete_at" | "sessions">>) {
   if (!canStore()) throw new Error("noStore");
   const u = cleanUsername(username);
   if (!u || usernameProblem(u)) throw new Error("notFound");
@@ -163,7 +174,20 @@ async function update(username: string, patch: Partial<Pick<Account, "display_na
 /** New password: also signs the account out everywhere (the session is tied to the hash) */
 export async function setAccountPassword(username: string, password: string) {
   assertPassword(password);
-  await update(username, { password_hash: await hashPassword(password) });
+  await update(username, { password_hash: await hashPassword(password), sessions: {} });
+}
+
+/** Whether the database can hold sessions (schema.sql run again); if not, logins aren't limited per device */
+export const tracksSessions = (a: Account) => a.sessions !== undefined;
+
+/** Record the live login for one kind of device; the one before it on that kind is signed out (lib/auth.ts verify) */
+export async function setDeviceSession(a: Account, kind: DeviceKind, s: DeviceSession | null) {
+  if (!tracksSessions(a)) return;
+  const fresh = await getAccount(a.username); // re-read so a login on the other kind of device isn't lost
+  const next: Sessions = { ...(fresh?.sessions ?? {}) };
+  if (s) next[kind] = s;
+  else delete next[kind];
+  await update(a.username, { sessions: next });
 }
 
 export async function setAccountDisabled(username: string, disabled: boolean) {

@@ -76,6 +76,9 @@ alter table public.accounts enable row level security;
 -- Delete with 3 days to restore: set when the main admin presses Delete; the account is closed at once and purged
 -- (with all its data and photos) after this time by lib/purge.ts.
 alter table public.accounts add column if not exists delete_at timestamptz;
+-- One login per kind of device: {"phone": {"sid","at","ua"}, "computer": {...}}. A new login on the same kind of
+-- device replaces the entry, which signs the older device out (lib/auth.ts).
+alter table public.accounts add column if not exists sessions jsonb not null default '{}'::jsonb;
 
 -- Whose invite each row belongs to: 'main' (the main admin, the invite at /) or a friend's username.
 -- Rows from before accounts existed become 'main'.

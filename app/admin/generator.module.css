@@ -42,6 +42,7 @@
 .root button.go{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
 .root button.go:hover:not(:disabled){background:color-mix(in srgb,var(--accent) 88%,#000)}
 .root button.sm{min-height:32px;font-size:13px;padding:0 10px}
+.root button.danger{background:var(--red);border-color:var(--red);color:#fff}
 .empty{color:var(--soft);font-size:14px;margin:0}
 .table{width:100%;border-collapse:collapse;font-size:14px}
 .table td{padding:8px 4px;border-top:1px solid var(--line);vertical-align:middle}

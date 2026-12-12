@@ -8,12 +8,12 @@
    signs that friend out. */
 import "server-only";
 import { cache } from "react";
-import { createHash, createHmac, timingSafeEqual } from "node:crypto";
-import { cookies } from "next/headers";
+import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { adminText } from "./admin-dict";
 import type { Lang } from "./i18n";
-import { blocked, getAccount } from "./accounts";
+import { blocked, getAccount, setDeviceSession, tracksSessions, type Account, type DeviceKind } from "./accounts";
 import { MAIN_OWNER } from "./owner";
 
 export const COOKIE = "kg_admin";
@@ -43,13 +43,23 @@ function same(a: string, b: string) {
 const hmac = (data: string) => createHmac("sha256", secret()).update(data).digest("base64url");
 
 /* Main admin token = "m.<created seconds>.<signature>" (the older "<created seconds>.<signature>" still works).
-   Friend token = "u.<username>.<created seconds>.<signature>".
+   Friend token = "u.<username>.<created seconds>.<p|c>.<session id>.<signature>".
    The signature covers a fingerprint of the password (main) or of the stored password hash (friend), so a new
    password breaks old tokens, but the cookie holds nothing that could be reversed into a password. */
 const mainPrint = () => hmac("pw|" + password());
 const accountPrint = (hash: string) => hmac("acct|" + hash);
 const signMain = (issuedAt: number) => hmac(`kg-admin-v2|${issuedAt}|${mainPrint()}`);
-const signAccount = (u: string, issuedAt: number, hash: string) => hmac(`kg-admin-v3|${u}|${issuedAt}|${accountPrint(hash)}`);
+const signAccount = (u: string, issuedAt: number, kind: DeviceKind, sid: string, hash: string) =>
+  hmac(`kg-admin-v4|${u}|${issuedAt}|${kind}|${sid}|${accountPrint(hash)}`);
+
+/* One login per kind of device for each friend account: one phone (tablets count as phones) and one computer.
+   Logging in on a second phone signs the first phone out, and the same for computers, so lending the account to
+   someone means being signed out yourself. The kind comes from the browser's user agent at login. */
+export function deviceKind(ua: string): DeviceKind {
+  return /Mobi|Android|iPhone|iPad|iPod|Tablet|Kindle|Silk|Opera Mini|IEMobile|webOS|BlackBerry/i.test(ua) ? "phone" : "computer";
+}
+const KIND_CODE: Record<DeviceKind, string> = { phone: "p", computer: "c" };
+const kindOf = (code: string): DeviceKind => (code === "p" ? "phone" : "computer");
 
 export type Session = {
   /** Owner id: "main" for the main admin, otherwise the friend's username */
@@ -58,6 +68,8 @@ export type Session = {
   main: boolean;
   /** Name shown in the admin menu */
   name: string;
+  /** Friend logins: which device slot this login holds */
+  device?: { kind: DeviceKind; sid: string };
 };
 
 const fresh = (issuedAt: number) => {
@@ -71,13 +83,18 @@ async function verify(token: string): Promise<Session | null> {
     const issuedAt = Number(main[1]);
     return fresh(issuedAt) && same(main[2], signMain(issuedAt)) ? { owner: MAIN_OWNER, main: true, name: "admin" } : null;
   }
-  const friend = /^u\.([a-z0-9-]{3,24})\.(\d{1,12})\.([A-Za-z0-9_-]{43})$/.exec(token);
+  const friend = /^u\.([a-z0-9-]{3,24})\.(\d{1,12})\.([pc])\.([A-Za-z0-9_-]{22})\.([A-Za-z0-9_-]{43})$/.exec(token);
   if (!friend) return null; // includes old-style cookies: log in again
   const issuedAt = Number(friend[2]);
   if (!fresh(issuedAt)) return null;
+  const kind = kindOf(friend[3]);
+  const sid = friend[4];
   const a = await getAccount(friend[1]).catch(() => null);
   if (!a || blocked(a)) return null;
-  return same(friend[3], signAccount(a.username, issuedAt, a.password_hash)) ? { owner: a.username, main: false, name: a.display_name || a.username } : null;
+  if (!same(friend[5], signAccount(a.username, issuedAt, kind, sid, a.password_hash))) return null;
+  // A newer login on the same kind of device took this slot: signed out
+  if (tracksSessions(a) && a.sessions?.[kind]?.sid !== sid) return null;
+  return { owner: a.username, main: false, name: a.display_name || a.username, device: { kind, sid } };
 }
 
 export function checkPassword(input: string) {
@@ -129,12 +146,23 @@ export async function startSession() {
   await setCookie(`m.${issuedAt}.${signMain(issuedAt)}`);
 }
 
-export async function startAccountSession(a: { username: string; password_hash: string }) {
+/** Log a friend in on this device. Takes over the slot for this kind of device, so the login there before ends. */
+export async function startAccountSession(a: Account) {
+  const ua = ((await headers()).get("user-agent") ?? "").slice(0, 300);
+  const kind = deviceKind(ua);
+  const sid = randomBytes(16).toString("base64url");
   const issuedAt = Math.floor(Date.now() / 1000);
-  await setCookie(`u.${a.username}.${issuedAt}.${signAccount(a.username, issuedAt, a.password_hash)}`);
+  await setDeviceSession(a, kind, { sid, at: new Date().toISOString(), ua });
+  await setCookie(`u.${a.username}.${issuedAt}.${KIND_CODE[kind]}.${sid}.${signAccount(a.username, issuedAt, kind, sid, a.password_hash)}`);
 }
 
 export async function endSession() {
+  const s = await getSession().catch(() => null);
+  // Free this device's slot, so the account list doesn't show a login that has ended
+  if (s?.device) {
+    const a = await getAccount(s.owner).catch(() => null);
+    if (a && a.sessions?.[s.device.kind]?.sid === s.device.sid) await setDeviceSession(a, s.device.kind, null).catch(() => {});
+  }
   (await cookies()).delete(COOKIE);
 }
 
