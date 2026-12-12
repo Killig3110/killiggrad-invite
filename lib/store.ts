@@ -48,12 +48,17 @@ function headers(extra: Record<string, string> = {}) {
 
 async function rest<T>(method: string, pathAndQuery: string, body?: unknown, prefer?: string): Promise<T> {
   const r = await fetch(`${url()}/rest/v1/${pathAndQuery}`, {
+    signal: AbortSignal.timeout(10000),
     method,
     headers: headers(prefer ? { Prefer: prefer } : {}),
     body: body === undefined ? undefined : JSON.stringify(body),
     cache: "no-store",
   });
-  if (!r.ok) throw new Error(`SUPABASE_${r.status}`);
+  if (!r.ok) {
+    // Keep PostgREST's error code (e.g. PGRST205 = table missing) so the admin can show the real cause
+    const err = (await r.json().catch(() => null)) as { code?: string; message?: string } | null;
+    throw new Error(`SUPABASE_${r.status}_${err?.code ?? ""}_${(err?.message ?? "").slice(0, 120)}`);
+  }
   const text = await r.text();
   return (text ? JSON.parse(text) : null) as T;
 }
@@ -385,4 +390,16 @@ export async function deleteCheckin(id: number) {
   }
   await rm(path.join(LOCAL_DIR, "checkins", c.path), { force: true });
   await writeLocal(CHECKINS, (await readLocal<Checkin>(CHECKINS)).filter((x) => x.id !== c.id));
+}
+
+/** Turn a failed Supabase call into a cause the admin can act on */
+export function storeErrorCause(e: unknown): "noTables" | "supabaseAuth" | "supabaseDown" | "storeFailed" {
+  const m = e instanceof Error ? e.message : String(e);
+  if (!m.startsWith("SUPABASE_")) return e instanceof Error && /fetch failed|abort|timeout|ENOTFOUND|ECONN/i.test(m + String(e.cause ?? "")) ? "supabaseDown" : "storeFailed";
+  const [, status, code, msg = ""] = m.split("_");
+  if (code === "PGRST205" || code === "42P01" || /relation .* does not exist|could not find the table/i.test(msg)) return "noTables";
+  if (status === "401" || status === "403" || /api key|jwt/i.test(msg)) return "supabaseAuth";
+  if (status === "404") return "noTables";
+  if (status.startsWith("5")) return "supabaseDown";
+  return "storeFailed";
 }
