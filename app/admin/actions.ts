@@ -5,6 +5,8 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { checkPassword, clearFailures, endSession, loginBlocked, recordFailure, requireAdmin, startSession } from "@/lib/auth";
 import { saveInvite } from "@/lib/content";
+import { adminLang } from "@/lib/admin-lang";
+import { adminText } from "@/lib/admin-dict";
 import type { Invite } from "@/lib/invite";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -17,15 +19,16 @@ async function clientIp() {
 
 export async function login(_: string | null, form: FormData): Promise<string | null> {
   const ip = await clientIp();
+  const t = adminText[await adminLang()].login;
   if (loginBlocked(ip)) {
     await sleep(800);
-    return "Sai quá nhiều lần. Đợi 15 phút rồi thử lại nhé.";
+    return t.blocked;
   }
   const pw = String(form.get("password") ?? "").slice(0, 200);
   if (!checkPassword(pw)) {
     recordFailure(ip);
     await sleep(800); // slows down password guessing
-    return "Sai mật khẩu.";
+    return t.wrong;
   }
   clearFailures(ip);
   await startSession();
@@ -46,7 +49,8 @@ export async function save(data: unknown): Promise<SaveResult> {
     revalidatePath("/", "layout");
     return { ok: true, invite };
   } catch (e) {
-    const msg = e instanceof Error && e.message === "NO_STORE" ? "Chưa kết nối Vercel Blob nên chưa lưu được (xem hướng dẫn ở đầu trang)." : "Lưu không được, thử lại nhé.";
+    const t = adminText[await adminLang()].editor;
+    const msg = e instanceof Error && e.message === "NO_STORE" ? t.saveNoStore : t.saveFail;
     return { ok: false, error: msg };
   }
 }

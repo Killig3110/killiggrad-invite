@@ -10,6 +10,8 @@ import Pic, { type Shot } from "../shared/Pic";
 import { CalendarIcon, ChatIcon, PinIcon } from "../shared/icons";
 import s from "./schoolyard.module.css";
 import AddToCalendar from "../shared/AddToCalendar";
+import { tr } from "@/lib/i18n";
+import { text } from "./text";
 
 const head = Baloo_2({ subsets: ["latin", "vietnamese"], weight: ["600", "800"], variable: "--f-head" });
 const body = Nunito({ subsets: ["latin", "vietnamese"], weight: ["400", "700"], variable: "--f-body" });
@@ -34,8 +36,9 @@ function Flower({ className }: { className?: string }) {
 
 export default function SchoolyardCard({ view }: { view: InviteView }) {
   const { graduate: g, date: d, event: e, photos, links } = view;
-  const { units, done } = useCountdown(d.iso);
-  const portrait: Shot = { ...photos.portrait, caption: `Ảnh tốt nghiệp của ${g.name}` };
+  const { units, done } = useCountdown(d.iso, view.lang);
+  const t = tr(text, view.lang);
+  const portrait: Shot = { ...photos.portrait, caption: t.portrait(g.name) };
   const shots = photos.gallery.slice(0, 6);
 
   return (
@@ -50,10 +53,10 @@ export default function SchoolyardCard({ view }: { view: InviteView }) {
           </div>
           <Flower className={`${s.fl} ${s.fl1}`} />
           <Flower className={`${s.fl} ${s.fl2}`} />
-          <p className={s.season}>Mùa phượng {d.year}</p>
+          <p className={s.season}>{t.season(d.year)}</p>
           <h1>
-            Ngày tui
-            <span>ra trường!</span>
+            {t.title1}
+            <span>{t.title2}</span>
           </h1>
           <p className={s.lead}>
             {g.name} · {g.degree}
@@ -61,26 +64,26 @@ export default function SchoolyardCard({ view }: { view: InviteView }) {
         </section>
 
         <section className={s.hello}>
-          <span className={s.chip}>Thư mời gửi riêng</span>
+          <span className={s.chip}>{t.chip}</span>
           <strong>{view.guest.label}</strong>
           <p>{view.message}</p>
         </section>
 
         <figure className={s.portrait}>
           <div className={s.frame}>
-            <Pic shot={portrait} sizes="(max-width: 560px) 86vw, 480px" priority blankClass={s.blank} />
+            <Pic shot={portrait} sizes="(max-width: 560px) 86vw, 480px" priority blankClass={s.blank} lang={view.lang} />
           </div>
           <Flower className={s.badge} />
           <figcaption>
-            Tân cử nhân <b>{g.shortName}</b>
+            {t.newGrad} <b>{g.shortName}</b>
             <small>
-              {g.school} · Khoá {g.classOf}
+              {g.school} · {t.classOf(g.classOf)}
             </small>
           </figcaption>
         </figure>
 
         <section className={s.board} aria-labelledby="st-info">
-          <h2 id="st-info">Bảng tin sân trường</h2>
+          <h2 id="st-info">{t.board}</h2>
           <ul>
             <li>
               <span className={s.ic}>
@@ -90,7 +93,7 @@ export default function SchoolyardCard({ view }: { view: InviteView }) {
                 <b>
                   {d.weekday}, {d.short}
                 </b>
-                <small>ngày lễ tốt nghiệp</small>
+                <small>{t.ceremonyDay}</small>
               </div>
             </li>
             <li>
@@ -104,7 +107,7 @@ export default function SchoolyardCard({ view }: { view: InviteView }) {
                 <b>
                   {d.time} {d.daypart}
                 </b>
-                <small>tới khoảng {d.endTime}, nhớ tới sớm chụp ảnh nha</small>
+                <small>{t.until(d.endTime)}</small>
               </div>
             </li>
             <li>
@@ -117,8 +120,8 @@ export default function SchoolyardCard({ view }: { view: InviteView }) {
               </div>
             </li>
           </ul>
-          <div className={s.count} aria-label="Đếm ngược tới ngày lễ">
-            <p>{done ? "Trống trường đã điểm, hẹn gặp nha!" : "Còn bấy nhiêu nữa là trống điểm"}</p>
+          <div className={s.count} aria-label={t.countdown}>
+            <p>{done ? t.bellRang : t.bellSoon}</p>
             {!done && (
               <div>
                 {units.map(([v, l]) => (
@@ -134,11 +137,11 @@ export default function SchoolyardCard({ view }: { view: InviteView }) {
 
         {shots.length > 0 && (
           <section className={s.album}>
-            <h2>Ảnh kỷ niệm</h2>
+            <h2>{t.album}</h2>
             <div className={s.grid}>
               {shots.map((sh, i) => (
                 <figure key={i}>
-                  <Pic shot={sh} sizes="(max-width: 560px) 44vw, 250px" blankClass={s.blank} />
+                  <Pic shot={sh} sizes="(max-width: 560px) 44vw, 250px" blankClass={s.blank} lang={view.lang} />
                   <figcaption>{sh.caption}</figcaption>
                 </figure>
               ))}
@@ -147,21 +150,21 @@ export default function SchoolyardCard({ view }: { view: InviteView }) {
         )}
 
         <section className={s.note}>
-          <h2>Lưu bút</h2>
+          <h2>{t.yearbook}</h2>
           <p>{view.letter}</p>
           <p className={s.sig}>{g.shortName}</p>
         </section>
       </main>
 
-      <nav className={s.bar} aria-label="Hành động">
+      <nav className={s.bar} aria-label={t.actions}>
         <div>
-          <AddToCalendar links={links}>
+          <AddToCalendar links={links} lang={view.lang}>
             <CalendarIcon />
-            Lưu lịch
+            {t.saveDate}
           </AddToCalendar>
           <a href={links.map} target="_blank" rel="noopener noreferrer">
             <PinIcon />
-            Chỉ đường
+            {t.directions}
           </a>
           {links.contact && (
             <a className={s.go} href={links.contact} target="_blank" rel="noopener noreferrer">

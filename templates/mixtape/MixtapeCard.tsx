@@ -8,6 +8,8 @@ import { useCountdown } from "@/lib/hooks";
 import Pic from "../shared/Pic";
 import s from "./mixtape.module.css";
 import AddToCalendar from "../shared/AddToCalendar";
+import { tr } from "@/lib/i18n";
+import { text } from "./text";
 
 const body = Be_Vietnam_Pro({ subsets: ["latin", "vietnamese"], weight: ["400", "700"], variable: "--f-body" });
 const fat = Bungee({ subsets: ["latin", "vietnamese"], weight: "400", variable: "--f-fat" });
@@ -16,14 +18,15 @@ const vhs = VT323({ subsets: ["latin", "vietnamese"], weight: "400", variable: "
 
 export default function MixtapeCard({ view }: { view: InviteView }) {
   const { graduate: g, date: d, event: e, photos, links } = view;
-  const { units } = useCountdown(d.iso);
+  const { units } = useCountdown(d.iso, view.lang);
+  const t = tr(text, view.lang);
   const [stopped, setStopped] = useState(false);
   const reel = photos.gallery.slice(0, 5);
   const tracks = [
-    { title: `${d.weekday}, ${d.short}`, sub: "ngày lễ", len: "3:16" },
-    { title: `${d.time} ${d.daypart}`, sub: "tới sớm chụp ảnh nha", len: "4:02" },
+    { title: `${d.weekday}, ${d.short}`, sub: t.ceremonyDay, len: "3:16" },
+    { title: `${d.time} ${d.daypart}`, sub: t.comeEarly, len: "4:02" },
     { title: e.venue, sub: e.address, len: "3:45" },
-    { title: `Có ${view.guest.call} ở đó`, sub: "bài quan trọng nhất", len: "∞" },
+    { title: t.withYou(view.guest.call), sub: t.mostImportant, len: "∞" },
   ];
 
   return (
@@ -31,8 +34,8 @@ export default function MixtapeCard({ view }: { view: InviteView }) {
       <main className={s.card}>
         <div className={s.stripes} />
         <section className={s.top}>
-          <small>một cuộn băng gửi riêng</small>
-          <h1>Mixtape tốt nghiệp</h1>
+          <small>{t.kicker}</small>
+          <h1>{t.title}</h1>
         </section>
 
         <section>
@@ -48,12 +51,12 @@ export default function MixtapeCard({ view }: { view: InviteView }) {
               }
             }}
             aria-pressed={stopped}
-            aria-label={stopped ? "Cho băng chạy tiếp" : "Dừng băng"}
+            aria-label={stopped ? t.play : t.stop}
           >
             <div className={s.lab}>
               <span className={s.side}>A</span>
               <div className={s.t}>
-                Gửi {view.guest.raw} ♪ từ {g.shortName}
+                {t.label(view.guest.raw, g.shortName)}
               </div>
             </div>
             <div className={s.win}>
@@ -71,25 +74,25 @@ export default function MixtapeCard({ view }: { view: InviteView }) {
         </section>
 
         <div className={s.msg}>
-          <b>{view.guest.label} ơi,</b>
+          <b>{t.hi(view.guest.label)}</b>
           {view.message}
         </div>
 
         <section className={s.tl}>
-          <h2>Mặt A</h2>
+          <h2>{t.sideA}</h2>
           <ol>
-            {tracks.map((t, i) => (
+            {tracks.map((track, i) => (
               <li key={i}>
                 <span>{String(i + 1).padStart(2, "0")}</span>
                 <div>
-                  <b>{t.title}</b>
-                  <small>{t.sub}</small>
+                  <b>{track.title}</b>
+                  <small>{track.sub}</small>
                 </div>
-                <em>{t.len}</em>
+                <em>{track.len}</em>
               </li>
             ))}
           </ol>
-          <div className={s.cd} aria-label="Đếm ngược tới ngày lễ">
+          <div className={s.cd} aria-label={t.countdown}>
             {units.slice(0, 3).map(([v, l]) => (
               <span key={l} className={s.unit}>
                 <span>{v}</span>
@@ -101,11 +104,11 @@ export default function MixtapeCard({ view }: { view: InviteView }) {
 
         {reel.length > 0 && (
           <section className={s.vhs}>
-            <h2>Băng hình kỷ niệm</h2>
-            <div className={s.reelx} tabIndex={0} aria-label="Băng hình kỷ niệm, vuốt ngang để xem">
+            <h2>{t.videos}</h2>
+            <div className={s.reelx} tabIndex={0} aria-label={t.videosHint}>
               {reel.map((sh, i) => (
                 <figure className={s.vf} key={i}>
-                  <Pic shot={sh} sizes="(max-width: 520px) 78vw, 380px" blankClass={s.blank} />
+                  <Pic shot={sh} sizes="(max-width: 520px) 78vw, 380px" blankClass={s.blank} lang={view.lang} />
                   <span className={s.pl}>▶ PLAY</span>
                   <span className={s.cp}>{sh.caption}</span>
                   <span className={s.tc}>
@@ -118,7 +121,7 @@ export default function MixtapeCard({ view }: { view: InviteView }) {
         )}
 
         <section className={s.notes}>
-          <h2>Lời bìa băng</h2>
+          <h2>{t.linerNotes}</h2>
           <div className={s.paper}>
             <p>{view.letter}</p>
             <p className={s.sig}>{g.shortName}</p>
@@ -126,13 +129,13 @@ export default function MixtapeCard({ view }: { view: InviteView }) {
         </section>
       </main>
 
-      <nav className={s.bar} aria-label="Hành động">
+      <nav className={s.bar} aria-label={t.actions}>
         <div>
-          <AddToCalendar links={links}>
-            Lưu lịch
+          <AddToCalendar links={links} lang={view.lang}>
+            {t.saveDate}
           </AddToCalendar>
           <a href={links.map} target="_blank" rel="noopener noreferrer">
-            Chỉ đường
+            {t.directions}
           </a>
           {links.contact && (
             <a className={s.go} href={links.contact} target="_blank" rel="noopener noreferrer">

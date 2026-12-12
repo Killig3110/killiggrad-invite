@@ -3,20 +3,24 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { capitalize, initials } from "@/lib/invite";
 import { getInvite } from "@/lib/content";
-import { decodeGuest, guestLabel } from "@/lib/guest";
+import { decodeGuest, guestLabel, guestNameEn } from "@/lib/guest";
+import { common, pickLang } from "@/lib/i18n";
 import { buildView } from "@/lib/view";
 
 // 1200×630 preview image shown when the link is pasted into Zalo/Messenger/Facebook, with the guest's name.
 // One kraft-envelope style shared by all templates (?t=<template> leaves room for per-template styles later).
+// ?lang=en (or a guest token that carries en) switches the words to English.
 const font = (f: string) => readFile(join(process.cwd(), "assets", f));
 
 export async function GET(req: Request) {
   const sp = new URL(req.url).searchParams;
   const to = sp.get("to") ?? "";
   const guest = to ? decodeGuest(to) : null;
+  const lang = pickLang(sp.get("lang"), guest?.lang);
+  const t = common[lang].og;
   const invite = await getInvite();
-  const name = capitalize(guestLabel(guest) || invite.fallbackGuest);
-  const view = buildView(guest, invite);
+  const view = buildView(guest, invite, lang);
+  const name = lang === "en" ? view.guest.label : capitalize(guestLabel(guest) || invite.fallbackGuest);
   const g = invite.graduate;
   const opts = (fonts: { name: string; data: Buffer; weight: 500 | 700 | 900 }[]) => ({
     width: 1200,
@@ -52,11 +56,11 @@ export async function GET(req: Request) {
               <div style={{ display: "flex" }}>{`${view.date.day}.${view.date.month}`}</div>
               <div style={{ display: "flex" }}>{view.date.year}</div>
             </div>
-            <div style={{ position: "absolute", top: 50, left: 60, display: "flex", fontFamily: "Fraunces", fontSize: 34, color: "#2a211b", letterSpacing: 2 }}>LỄ TỐT NGHIỆP</div>
-            <div style={{ display: "flex", fontSize: 30, color: "#5a4330", marginTop: 90 }}>Thân gửi</div>
+            <div style={{ position: "absolute", top: 50, left: 60, display: "flex", fontFamily: "Fraunces", fontSize: 34, color: "#2a211b", letterSpacing: 2 }}>{t.heading}</div>
+            <div style={{ display: "flex", fontSize: 30, color: "#5a4330", marginTop: 90 }}>{t.dear}</div>
             <div style={{ display: "flex", fontFamily: "Dancing", fontSize: name.length > 18 ? 92 : 120, color: "#2a211b", lineHeight: 1.1, textAlign: "center", padding: "0 40px" }}>{name}</div>
             <div style={{ display: "flex", fontSize: 28, color: "#3d2c20", marginTop: 18 }}>
-              {`${g.shortName} mời ${view.guest.call} đến chung vui · ${view.date.short}`}
+              {t.line(g.shortName, view.guest.call, view.date.short)}
             </div>
           </div>
         </div>

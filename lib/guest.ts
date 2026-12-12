@@ -1,6 +1,8 @@
-/* Encode / decode the guest's name in the link: ?to=<base64url(UTF-8 "honorific|name|template")>.
+/* Encode / decode the guest's name in the link: ?to=<base64url(UTF-8 "honorific|name|template|lang")>.
    Works on both the server and in the browser. */
-export type Guest = { prefix: string; name: string; template?: string };
+import { isLang, type Lang } from "./i18n";
+
+export type Guest = { prefix: string; name: string; template?: string; lang?: Lang };
 
 export const PREFIXES = ["bạn", "anh", "chị", "em", "cô", "chú", "dì", "thầy", "ông", "bà", "cả nhà", "gia đình"];
 
@@ -25,19 +27,21 @@ function fromB64Url(tok: string) {
   return new TextDecoder("utf-8", { fatal: true }).decode(Uint8Array.from(bin, (c) => c.charCodeAt(0)));
 }
 
-/** template (optional) = a template assigned to this guest */
-export function encodeGuest(prefix: string, name: string, template?: string) {
+/** template (optional) = a template assigned to this guest; lang (optional) = the language the card opens in */
+export function encodeGuest(prefix: string, name: string, template?: string, lang?: Lang) {
   const t = clean(template).replace(/[^a-z0-9-]/g, "");
-  return toB64Url(clean(prefix) + "|" + clean(name) + (t ? "|" + t : ""));
+  const l = lang && lang !== "vi" ? lang : "";
+  return toB64Url(clean(prefix) + "|" + clean(name) + (t || l ? "|" + t : "") + (l ? "|" + l : ""));
 }
 
 export function decodeGuest(token: string): Guest | null {
   try {
     if (!/^[A-Za-z0-9_-]{1,200}$/.test(token)) return null;
     const raw = fromB64Url(token);
-    const [a, b, c] = raw.split("|");
+    const [a, b, c, d] = raw.split("|");
     const g: Guest = b === undefined ? { prefix: "", name: clean(a) } : { prefix: clean(a), name: clean(b) };
     if (c) g.template = clean(c).replace(/[^a-z0-9-]/g, "");
+    if (isLang(d)) g.lang = d;
     return g.name || g.prefix ? g : null;
   } catch {
     return null;
@@ -68,3 +72,9 @@ export function parseGuestLine(line: string): Guest {
   const p = [...PREFIXES].sort((a, b) => b.length - a.length).find((x) => low.startsWith(x + " "));
   return p ? { prefix: s.slice(0, p.length), name: s.slice(p.length + 1) } : { prefix: "", name: s };
 }
+
+/** Honorifics that mean a group rather than one person, and how to say them in English */
+const GROUP_EN: Record<string, string> = { "cả nhà": "everyone", "gia đình": "family" };
+
+/** In English the Vietnamese honorific is dropped: "anh Tuấn" -> "Tuấn". A group honorific alone is translated. */
+export const guestNameEn = (g: Guest | null) => (g ? g.name || GROUP_EN[g.prefix.toLowerCase()] || "" : "");

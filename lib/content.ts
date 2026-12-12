@@ -96,6 +96,7 @@ export function normalize(input: unknown): Invite {
   const e = obj(i.event);
   const p = obj(i.photos);
   const portrait = obj(p.portrait);
+  const en = obj(i.en);
 
   const start = str(e.start, d.event.start, 40);
   const validStart = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?\+07:00$/.test(start) && !isNaN(Date.parse(start));
@@ -105,13 +106,24 @@ export function normalize(input: unknown): Invite {
   const gallery = Array.isArray(p.gallery)
     ? p.gallery
         .map(obj)
-        .map((x) => ({ src: photo(x.src, ""), caption: str(x.caption, "", 60), position: position(x.position), wide: x.wide === true }))
+        .map((x) => ({
+          src: photo(x.src, ""),
+          caption: str(x.caption, "", 60),
+          captionEn: str(x.captionEn, "", 60),
+          position: position(x.position),
+          wide: x.wide === true,
+        }))
         .filter((x) => x.src)
         .slice(0, 16)
-        .map(({ position: pos, wide, ...rest }) => ({ ...rest, ...(pos ? { position: pos } : {}), ...(wide ? { wide } : {}) }))
+        .map(({ position: pos, wide, captionEn, ...rest }) => ({
+          ...rest,
+          ...(captionEn ? { captionEn } : {}),
+          ...(pos ? { position: pos } : {}),
+          ...(wide ? { wide } : {}),
+        }))
     : d.photos.gallery;
 
-  return {
+  const vi = {
     template: templateOptions.some((t) => t.id === template) ? template : d.template,
     graduate: {
       name: str(g.name, d.graduate.name, 80) || d.graduate.name,
@@ -141,5 +153,40 @@ export function normalize(input: unknown): Invite {
     contactLabel: str(i.contactLabel, d.contactLabel, 40) || d.contactLabel,
     fallbackGuest: str(i.fallbackGuest, d.fallbackGuest, 20) || d.fallbackGuest,
     shareTemplate: str(i.shareTemplate, d.shareTemplate, 500) || d.shareTemplate,
+  };
+
+  /* English texts. Content saved before English existed has no "en": an English default is used only where the
+     Vietnamese text is still the default, so a changed venue never shows the old English venue. */
+  const viText: Record<keyof Invite["en"], [string, string]> = {
+    degree: [vi.graduate.degree, d.graduate.degree],
+    school: [vi.graduate.school, d.graduate.school],
+    title: [vi.event.title, d.event.title],
+    city: [vi.event.city, d.event.city],
+    venue: [vi.event.venue, d.event.venue],
+    address: [vi.event.address, d.event.address],
+    message: [vi.message, d.message],
+    letter: [vi.letter, d.letter],
+    contactLabel: [vi.contactLabel, d.contactLabel],
+    shareTemplate: [vi.shareTemplate, d.shareTemplate],
+  };
+  const enStr = (k: keyof Invite["en"], max: number) => {
+    const [now, def] = viText[k];
+    return str(en[k], i.en === undefined && now === def ? d.en[k] : "", max);
+  };
+
+  return {
+    ...vi,
+    en: {
+      degree: enStr("degree", 120),
+      school: enStr("school", 160),
+      title: enStr("title", 60),
+      city: enStr("city", 30),
+      venue: enStr("venue", 160),
+      address: enStr("address", 200),
+      message: enStr("message", 600),
+      letter: enStr("letter", 1500),
+      contactLabel: enStr("contactLabel", 40),
+      shareTemplate: enStr("shareTemplate", 500),
+    },
   };
 }
