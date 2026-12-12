@@ -5,10 +5,12 @@
 - **Khách mời**: chỉ mở link thiệp. Không thấy đường nào vào admin trên thiệp.
 
 ## Đăng nhập (`lib/auth.ts`)
-- Mật khẩu duy nhất trong biến môi trường `ADMIN_PASSWORD` (ít nhất 6 ký tự). Chưa đặt thì trang đăng nhập hiện hướng dẫn và không ai vào được.
-- Đăng nhập đúng: đặt cookie `kg_admin` = HMAC-SHA256(ADMIN_PASSWORD, "killiggrad-admin-v1"), httpOnly, secure (production), sameSite=lax, 30 ngày.
-- Đổi mật khẩu trên Vercel + Redeploy là mọi phiên cũ hết hiệu lực.
-- So sánh bằng `timingSafeEqual` trên hash. Sai mật khẩu bị trễ 0,8 giây.
+- Mật khẩu duy nhất trong biến môi trường `ADMIN_PASSWORD` (ít nhất 16 ký tự) và khoá ký phiên `SESSION_SECRET` (chuỗi ngẫu nhiên, ít nhất 32 ký tự). Thiếu một trong hai thì trang đăng nhập hiện hướng dẫn và không ai vào được.
+- Đăng nhập đúng: đặt cookie `kg_admin` = `<giây tạo>.<chữ ký>`, chữ ký là HMAC-SHA256 bằng `SESSION_SECRET` trên giờ tạo và dấu vân tay của mật khẩu. Cookie httpOnly, secure (production), sameSite=lax. Server từ chối token quá 7 ngày, kể cả khi trình duyệt còn giữ cookie.
+- Cookie không suy ra được mật khẩu (khác bản cũ, cookie là HMAC của chính mật khẩu nên lộ cookie là dò được mật khẩu).
+- Đổi `ADMIN_PASSWORD` hoặc `SESSION_SECRET` trên Vercel + Redeploy là mọi phiên cũ hết hiệu lực. Nút Đăng xuất chỉ xoá cookie trên trình duyệt đó; nghi lộ cookie thì đổi `SESSION_SECRET`.
+- So sánh bằng `timingSafeEqual` trên hash. Sai mật khẩu bị trễ 0,8 giây. Mỗi IP sai 5 lần trong 15 phút thì bị chặn tới hết 15 phút (bộ đếm trong bộ nhớ từng máy chủ, chỉ là lớp phụ; lớp chính là mật khẩu dài).
+- Header bảo mật cho mọi trang đặt trong `next.config.ts`: `frame-ancestors 'self'` / `X-Frame-Options`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`.
 - Kiểm tra quyền ở 3 lớp: layout `app/admin/(khu)/layout.tsx`, từng server action (`requireAdmin()`), và API upload (`isAdmin()`).
 - `app/admin/layout.tsx` có `dynamic = "force-dynamic"` để trang admin không bị build tĩnh.
 

@@ -6,7 +6,8 @@ Project đã nối với repo GitHub. Mỗi lần merge vào `main`, Vercel tự
 ### Biến môi trường (Vercel > Project > Settings > Environment Variables)
 | Biến | Bắt buộc | Ý nghĩa |
 |---|---|---|
-| `ADMIN_PASSWORD` | Có (để vào admin) | Mật khẩu khu admin, ít nhất 6 ký tự |
+| `ADMIN_PASSWORD` | Có (để vào admin) | Mật khẩu khu admin, ít nhất 16 ký tự |
+| `SESSION_SECRET` | Có (để vào admin) | Khoá ký cookie đăng nhập, chuỗi ngẫu nhiên ít nhất 32 ký tự (tạo bằng `openssl rand -base64 32`). Đổi khoá này là đăng xuất mọi nơi |
 | `BLOB_READ_WRITE_TOKEN` | Có (để lưu) | Vercel tự thêm khi nối Blob store vào project |
 | `NEXT_PUBLIC_SITE_URL` | Không | Đặt khi dùng tên miền riêng, để ảnh xem trước dùng đúng tên miền. Mặc định lấy `VERCEL_PROJECT_PRODUCTION_URL` |
 
@@ -21,7 +22,7 @@ Project đã nối với repo GitHub. Mỗi lần merge vào `main`, Vercel tự
 ## Chạy trên máy
 ```bash
 npm install
-ADMIN_PASSWORD=matkhau123 npm run dev   # http://localhost:3000/admin
+ADMIN_PASSWORD=matkhau-thu-tren-may-123 SESSION_SECRET=$(openssl rand -base64 32) npm run dev   # http://localhost:3000/admin
 ```
 Không có Blob thì nội dung lưu vào `.data/invite.json`, ảnh vào `public/uploads/`. Muốn thử với Blob thật: `vercel env pull .env.local`.
 

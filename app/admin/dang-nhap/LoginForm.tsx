@@ -4,7 +4,7 @@ import { useActionState } from "react";
 import { login } from "../actions";
 import s from "../generator.module.css";
 
-export default function LoginForm({ configured }: { configured: boolean }) {
+export default function LoginForm({ problem }: { problem: string | null }) {
   const [error, action, pending] = useActionState(login, null);
   return (
     <>
@@ -16,7 +16,7 @@ export default function LoginForm({ configured }: { configured: boolean }) {
       </header>
       <main className={s.main}>
         <section className={s.section} style={{ maxWidth: 420 }}>
-          {configured ? (
+          {!problem ? (
             <form action={action} style={{ display: "grid", gap: 14 }}>
               <label>
                 Mật khẩu
@@ -33,7 +33,8 @@ export default function LoginForm({ configured }: { configured: boolean }) {
             </form>
           ) : (
             <p className={s.hint} style={{ margin: 0 }}>
-              Chưa đặt mật khẩu. Vào Vercel, mở project, chọn Settings, Environment Variables, thêm biến <b>ADMIN_PASSWORD</b> (ít nhất 6 ký tự) rồi Redeploy.
+              {problem} Vào Vercel, mở project, chọn Settings, Environment Variables, đặt <b>ADMIN_PASSWORD</b> (ít nhất 16 ký tự) và{" "}
+              <b>SESSION_SECRET</b> (chuỗi ngẫu nhiên, ít nhất 32 ký tự) rồi Redeploy.
             </p>
           )}
         </section>
