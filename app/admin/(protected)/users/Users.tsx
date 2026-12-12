@@ -7,13 +7,26 @@ import { adminText } from "@/lib/admin-dict";
 import { locale, type Lang } from "@/lib/i18n";
 import { cleanUsername, invitePath, USERNAME_MAX, USERNAME_MIN } from "@/lib/owner";
 import type { AccountInfo } from "@/lib/accounts";
-import { addUser, removeUser, resetUserPassword, restoreUser, setUserLocked, signOutDevice, type UserError } from "../../user-actions";
+import { addUser, removeUser, resetUserPassword, restoreUser, setUserLocked, signOutDevice, signOutOtherMain, type UserError } from "../../user-actions";
 import g from "../../generator.module.css";
 import s from "./users.module.css";
 
 type Shown = { username: string; password: string; fresh: boolean };
 
-export default function Users({ lang, initial, failed, purged = 0 }: { lang: Lang; initial: AccountInfo[] | null; failed: boolean; purged?: number }) {
+export default function Users({
+  lang,
+  initial,
+  failed,
+  purged = 0,
+  mainSessions = null,
+}: {
+  lang: Lang;
+  initial: AccountInfo[] | null;
+  failed: boolean;
+  purged?: number;
+  mainSessions?: number | null;
+}) {
+  const [mainCount, setMainCount] = useState(mainSessions);
   const t = adminText[lang].users;
   const [list, setList] = useState<AccountInfo[]>(initial ?? []);
   const [username, setUsername] = useState("");
@@ -92,6 +105,16 @@ export default function Users({ lang, initial, failed, purged = 0 }: { lang: Lan
       const r = await restoreUser(a.username);
       if (!r.ok) return setError(errorText(r.error));
       setList((l) => l.map((x) => (x.username === a.username ? { ...x, delete_at: null } : x)));
+    });
+  }
+
+  function kickOthers() {
+    if (!confirm(t.othersConfirm)) return;
+    setError("");
+    start(async () => {
+      const r = await signOutOtherMain();
+      if (!r.ok) return setError(errorText(r.error));
+      setMainCount(1);
     });
   }
 
@@ -187,8 +210,14 @@ export default function Users({ lang, initial, failed, purged = 0 }: { lang: Lan
             <div>
               <b>{t.main}</b>
               <small>{t.mainNote}</small>
+              {mainCount !== null && <small>{t.mainLogins(mainCount)}</small>}
             </div>
             <div className={g.btns}>
+              {mainCount !== null && mainCount > 1 && (
+                <button type="button" className={g.sm} onClick={kickOthers} disabled={busy}>
+                  {t.others}
+                </button>
+              )}
               <a className={g.b} href="/" target="_blank" rel="noopener">
                 {t.openInvite}
               </a>

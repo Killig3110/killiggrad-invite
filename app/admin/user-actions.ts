@@ -1,7 +1,7 @@
 "use server";
 
 /* Server actions for accounts. Managing users needs the main admin; changing your own password needs a friend login. */
-import { getSession, requireAdmin, requireMain, startAccountSession } from "@/lib/auth";
+import { endOtherMainSessions, getSession, requireAdmin, requireMain, startAccountSession } from "@/lib/auth";
 import {
   cancelAccountDelete,
   checkAccount,
@@ -92,6 +92,18 @@ export async function signOutDevice(username: string, kind: string): Promise<Use
     const a = await getAccount(String(username ?? ""));
     if (!a) return { ok: false, error: "notFound" };
     await setDeviceSession(a, kind, null);
+    return { ok: true };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+/** Main admin: sign out every other device logged in as the main admin */
+export async function signOutOtherMain(): Promise<UserResult> {
+  const me = await requireMain();
+  if (!me.sid) return { ok: false, error: "failed" };
+  try {
+    await endOtherMainSessions(me.sid);
     return { ok: true };
   } catch (e) {
     return fail(e);
