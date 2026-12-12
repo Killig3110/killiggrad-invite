@@ -1,5 +1,8 @@
 "use client";
 
+/* "Send invites" page: make a signed link per guest, copy the message with the link, and keep track of who has been sent theirs.
+   Layout follows the link generator mockup (ux/link-generator): tabs on the left, a live preview of the envelope and the chat
+   message on the right (below on phones, with a fixed action bar). */
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { PREFIXES, clean, guestNameEn, parseGuestLine, type Guest } from "@/lib/guest";
 import { templateOptions, optionText } from "@/lib/templates-meta";
@@ -12,45 +15,80 @@ import GuestQr from "./GuestQr";
 /* Old history (from before signed links) lives in localStorage. Only read to offer remaking signed links. */
 type OldSaved = Guest & { t: number };
 const KEY = "killiggrad.links";
+/* Ids of guests marked as sent, kept in this browser only */
+const SENT_KEY = "killiggrad.sent";
 
 const label = (g: { prefix: string; name: string }) => [g.prefix, g.name].filter(Boolean).join(" ");
 const ROTATE = "__rotate";
+const CHIPS = ["bạn", "anh", "chị", "em", "thầy", "cô", "chú", "bác", "cả nhà", ""];
+const GROUPS = ["cả nhà", "gia đình"];
+const POLITE = ["thầy", "cô", "chú", "bác", "ông", "bà", "dì", "cậu", "mợ", "gia đình"];
+type Tab = "one" | "many" | "list";
+type Filter = "all" | "todo" | "sent";
 
 function loadOld(): OldSaved[] {
   try {
     const v = JSON.parse(localStorage.getItem(KEY) || "[]");
     // Also reads old history entries shaped {p, n, t}
-    return Array.isArray(v) ? v.map((x) => ({ prefix: x.prefix ?? x.p ?? "", name: x.name ?? x.n ?? "", template: x.template, lang: isLang(x.lang) ? x.lang : undefined, t: x.t ?? 0 })) : [];
+    return Array.isArray(v)
+      ? v.map((x) => ({
+          prefix: x.prefix ?? x.p ?? "",
+          name: x.name ?? x.n ?? "",
+          template: x.template,
+          lang: isLang(x.lang) ? x.lang : undefined,
+          t: x.t ?? 0,
+        }))
+      : [];
   } catch {
     return [];
   }
 }
+function loadSent(): Set<string> {
+  try {
+    const v = JSON.parse(localStorage.getItem(SENT_KEY) || "[]");
+    return new Set(Array.isArray(v) ? v.filter((x) => typeof x === "string") : []);
+  } catch {
+    return new Set();
+  }
+}
 
-type Props = { shareTemplate: string; shareTemplateEn: string; lang: Lang; problems: GuestError[] };
+type Props = { shareTemplate: string; shareTemplateEn: string; lang: Lang; problems: GuestError[]; monogram: string };
 
 /** A stored guest as the Guest shape used by the rest of the page */
-const asGuest = (g: GuestLink): Guest => ({ prefix: g.prefix, name: g.name, template: g.template || undefined, lang: isLang(g.lang) && g.lang !== "vi" ? g.lang : undefined });
+const asGuest = (g: GuestLink): Guest => ({
+  prefix: g.prefix,
+  name: g.name,
+  template: g.template || undefined,
+  lang: isLang(g.lang) && g.lang !== "vi" ? g.lang : undefined,
+});
+const sameGuest = (a: Guest, b: Guest) =>
+  a.prefix === b.prefix && a.name === b.name && (a.template ?? "") === (b.template ?? "") && (a.lang ?? "vi") === (b.lang ?? "vi");
 
-export default function Generator({ shareTemplate, shareTemplateEn, lang, problems }: Props) {
+export default function Generator({ shareTemplate, shareTemplateEn, lang, problems, monogram }: Props) {
   const t = adminText[lang].gen;
   const tplName = (id?: string) => {
     const o = templateOptions.find((x) => x.id === id);
     return o ? optionText(o, lang).label : t.default;
   };
+  const [tab, setTab] = useState<Tab>("one");
   const [origin, setOrigin] = useState("");
-  const [prefix, setPrefix] = useState("");
+  const [prefix, setPrefix] = useState("anh");
   const [name, setName] = useState("");
   const [tpl, setTpl] = useState(""); // "" = default template
   const [cardLang, setCardLang] = useState<Lang>("vi");
+  const [tone, setTone] = useState<"close" | "polite" | null>(null); // null = picked from the title
+  const [custom, setCustom] = useState<string | null>(null); // edited message template, null = sample
   const [bulkLang, setBulkLang] = useState<Lang>("vi");
   const [bulkTpl, setBulkTpl] = useState(ROTATE);
   const [bulkText, setBulkText] = useState("");
-  const [made, setMade] = useState<GuestLink | null>(null); // link just made in the one-guest form
-  const [bulk, setBulk] = useState<GuestLink[]>([]);
+  const [bulkPfx, setBulkPfx] = useState<Record<number, string>>({}); // per-line title overrides
   const [list, setList] = useState<GuestLink[] | null>(null); // guest list from the server
+  const [sent, setSent] = useState<Set<string>>(new Set());
+  const [q, setQ] = useState("");
+  const [filter, setFilter] = useState<Filter>("all");
   const [old, setOld] = useState<OldSaved[]>([]);
   const [error, setError] = useState<GuestError | null>(null);
-  const [toast, setToast] = useState("");
+  const [toast, setToast] = useState<{ text: string; markId?: string } | null>(null);
   const [canShare, setCanShare] = useState(false);
   const [qrFor, setQrFor] = useState<GuestLink | null>(null);
   const [busy, startBusy] = useTransition();
@@ -58,6 +96,7 @@ export default function Generator({ shareTemplate, shareTemplateEn, lang, proble
   useEffect(() => {
     setOrigin(location.origin);
     setOld(loadOld());
+    setSent(loadSent());
     setCanShare(typeof navigator.share === "function");
     loadGuests().then((r) => {
       if (r.ok) setList(r.guests);
@@ -77,34 +116,57 @@ export default function Generator({ shareTemplate, shareTemplateEn, lang, proble
 
   useEffect(() => {
     if (!toast) return;
-    const id = setTimeout(() => setToast(""), 1600);
+    const id = setTimeout(() => setToast(null), toast.markId ? 4000 : 1800);
     return () => clearTimeout(id);
   }, [toast]);
 
+  function setSentFor(id: string, on: boolean) {
+    setSent((prev) => {
+      const next = new Set(prev);
+      if (on) next.add(id);
+      else next.delete(id);
+      try {
+        localStorage.setItem(SENT_KEY, JSON.stringify([...next]));
+      } catch {}
+      return next;
+    });
+  }
+
+  /* ---------- Messages ---------- */
+  const autoTone = POLITE.includes(prefix.toLowerCase()) ? "polite" : "close";
+  const curTone = tone ?? autoTone;
+  const sample = (l: Lang, tn: "close" | "polite") => (tn === "polite" ? adminText[l].gen.politeTemplate : l === "en" ? shareTemplateEn : shareTemplate);
+  const template = custom ?? sample(cardLang, curTone);
   const linkFor = (g: GuestLink) => `${origin}/?to=${g.token}`;
-  // English invites get the English message, which names the guest without the Vietnamese title
-  const msgFor = (link: GuestLink, url = linkFor(link)) => {
-    const g = asGuest(link);
+  // English invites name the guest without the Vietnamese title
+  const fill = (tmpl: string, g: Guest, url: string) => {
     const en = g.lang === "en";
     const who = en ? guestNameEn(g) || label(g) : label(g);
-    return (en ? shareTemplateEn : shareTemplate)
+    return tmpl
       .replaceAll("{guest}", who)
       .replaceAll("{call}", en ? who : g.prefix || g.name)
       .replaceAll("{link}", url);
+  };
+  /** Message for a guest in the list: the sample template in the tone that fits their title */
+  const msgFor = (link: GuestLink) => {
+    const g = asGuest(link);
+    const l = g.lang ?? "vi";
+    return fill(sample(l, POLITE.includes(g.prefix.toLowerCase()) ? "polite" : "close"), g, linkFor(link));
   };
 
   const current = useMemo<Guest>(
     () => ({ prefix: clean(prefix), name: clean(name), template: tpl || undefined, lang: cardLang === "vi" ? undefined : cardLang }),
     [prefix, name, tpl, cardLang],
   );
-  const hasCurrent = !!current.name;
-  // Editing the form after making a link hides that link until the button is pressed again
-  const madeMatches =
-    !!made && (() => {
-      const m = asGuest(made);
-      return m.prefix === current.prefix && m.name === current.name && m.template === current.template && m.lang === current.lang;
-    })();
+  const hasCurrent = !!current.name || GROUPS.includes(current.prefix.toLowerCase());
+  const existing = list?.find((g) => sameGuest(asGuest(g), current)) ?? null;
+  const previewMsg = fill(
+    template,
+    current.name || current.prefix ? current : { prefix: "", name: lang === "en" ? "friend" : "bạn" },
+    existing ? linkFor(existing) : `${origin || "https://…"}/?to=…`,
+  );
 
+  /* ---------- Server ---------- */
   /** Store guests on the server and get signed links back */
   function create(items: Guest[], done: (made: GuestLink[]) => void) {
     setError(null);
@@ -118,19 +180,46 @@ export default function Generator({ shareTemplate, shareTemplateEn, lang, proble
       done(r.guests);
     });
   }
-
-  function makeOne() {
+  /** The current guest's link: the stored one if they were made already, otherwise make it now */
+  function withCurrent(then: (g: GuestLink) => void) {
     if (!hasCurrent) return;
-    create([current], ([g]) => {
-      setMade(g ?? null);
-      setToast(t.madeOne);
-    });
+    if (existing) then(existing);
+    else create([current], ([g]) => g && then(g));
   }
+
+  async function copy(text: string, done: string, markId?: string) {
+    let ok = false;
+    try {
+      await navigator.clipboard.writeText(text);
+      ok = true;
+    } catch {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        ok = document.execCommand("copy");
+      } catch {}
+      ta.remove();
+    }
+    setToast(ok ? { text: done, markId: markId && !sent.has(markId) ? markId : undefined } : { text: t.copyFailed });
+  }
+
+  const copyInvite = () => withCurrent((g) => copy(fill(template, current, linkFor(g)), t.copiedInvite, g.id));
+  const copyLinkOnly = () => withCurrent((g) => copy(linkFor(g), t.copiedLink, g.id));
+  const share = () =>
+    withCurrent(async (g) => {
+      try {
+        await navigator.share({ title: adminText[cardLang].gen.shareTitle, text: fill(template, current, "").trim(), url: linkFor(g) });
+        setToast({ text: t.copied, markId: sent.has(g.id) ? undefined : g.id });
+      } catch {}
+    });
+  const openCard = () => withCurrent((g) => window.open(linkFor(g), "_blank", "noopener"));
 
   function remakeOld() {
     const items = old.map(({ prefix: p, name: n, template: tp, lang: l }) => ({ prefix: p, name: n, template: tp, lang: l }));
     create(items, (gs) => {
-      setToast(t.remade(gs.length));
+      setToast({ text: t.remade(gs.length) });
       setOld([]);
       try {
         localStorage.removeItem(KEY);
@@ -147,225 +236,415 @@ export default function Generator({ shareTemplate, shareTemplateEn, lang, proble
         return;
       }
       setList((l) => (l ?? []).filter((x) => x.id !== g.id));
-      setBulk((b) => b.filter((x) => x.id !== g.id));
-      if (made?.id === g.id) setMade(null);
+      setSentFor(g.id, false);
     });
   }
 
-  async function copy(text: string, done = t.copied) {
-    try {
-      await navigator.clipboard.writeText(text);
-      setToast(done);
-    } catch {
-      const ta = document.createElement("textarea");
-      ta.value = text;
-      document.body.appendChild(ta);
-      ta.select();
-      let ok = false;
-      try {
-        ok = document.execCommand("copy");
-      } catch {}
-      ta.remove();
-      setToast(ok ? done : t.copyFailed);
-    }
-  }
-
-  function makeAll() {
-    const items = bulkText
+  /* ---------- Paste a list ---------- */
+  const parsed = useMemo(() => {
+    const seen = new Set<string>();
+    return bulkText
       .split("\n")
-      .map(parseGuestLine)
-      .filter((g) => g.name)
       .slice(0, 200)
-      .map((g, i) => ({
-        ...g,
-        template: bulkTpl === ROTATE ? templateOptions[i % templateOptions.length].id : bulkTpl || undefined,
-        lang: bulkLang === "vi" ? undefined : bulkLang,
-      }));
-    if (!items.length) {
-      setToast(t.noNames);
+      .map((line, i) => ({ i, g: parseGuestLine(line) }))
+      .filter(({ g }) => g.name || g.prefix)
+      .map(({ i, g }) => {
+        const p = bulkPfx[i] ?? g.prefix;
+        const key = `${p.toLowerCase()}|${g.name.toLowerCase()}`;
+        const dup = seen.has(key) || !!list?.some((x) => `${x.prefix.toLowerCase()}|${x.name.toLowerCase()}` === key);
+        seen.add(key);
+        return { i, prefix: p, name: g.name, dup };
+      });
+  }, [bulkText, bulkPfx, list]);
+  const fresh = parsed.filter((r) => !r.dup);
+
+  function addAll() {
+    if (!fresh.length) {
+      setToast({ text: t.noNames });
       return;
     }
+    const items = fresh.map((r, i) => ({
+      prefix: r.prefix,
+      name: r.name,
+      template: bulkTpl === ROTATE ? templateOptions[i % templateOptions.length].id : bulkTpl || undefined,
+      lang: bulkLang === "vi" ? undefined : bulkLang,
+    }));
     create(items, (gs) => {
-      setBulk(gs);
       setBulkText("");
-      setToast(t.made(gs.length));
+      setBulkPfx({});
+      setToast({ text: t.made(gs.length) });
+      setTab("list");
     });
   }
 
-  const rows = (items: GuestLink[], withDelete = false) => (
-    <table className={s.table}>
-      <tbody>
-        {items.map((g) => (
-          <tr key={g.id}>
-            <td className={s.n}>
-              {label(g)}
-              <small className={s.tpl}>
-                {tplName(g.template)}
-                {g.lang === "en" ? " · EN" : ""}
-              </small>
-            </td>
-            <td className={s.l}>{linkFor(g)}</td>
-            <td className={s.a}>
-              <button className={s.sm} type="button" onClick={() => copy(msgFor(g), t.copiedWithMsg)}>
-                {t.copy}
-              </button>
-              <button className={s.sm} type="button" onClick={() => setQrFor(g)} aria-label={t.qrOf(label(g))}>
-                QR
-              </button>
-              {withDelete && (
-                <button className={s.sm} type="button" disabled={busy} onClick={() => drop(g)} aria-label={t.delOf(label(g))}>
-                  {t.del}
-                </button>
-              )}
-            </td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  );
+  /* ---------- Guest list ---------- */
+  const all = list ?? [];
+  const sentCount = all.filter((g) => sent.has(g.id)).length;
+  const shown = all.filter((g) => {
+    if (filter === "todo" && sent.has(g.id)) return false;
+    if (filter === "sent" && !sent.has(g.id)) return false;
+    const needle = q.trim().toLowerCase();
+    return !needle || label(g).toLowerCase().includes(needle);
+  });
+
+  const pvName = current.lang === "en" ? guestNameEn(current) : label(current);
+  const ogSrc = existing
+    ? `/og?${new URLSearchParams({ t: tpl || existing.template || "", to: existing.token, ...(cardLang === "en" ? { lang: "en" } : {}) })}`
+    : `/og?${new URLSearchParams({ t: tpl, ...(cardLang === "en" ? { lang: "en" } : {}) })}`;
 
   return (
     <>
       <header className={s.header}>
-        <div>
-          <h1>{t.title}</h1>
-          <p>{t.intro}</p>
+        <div className={s.hd}>
+          <span className={s.mono} aria-hidden="true">
+            {monogram}
+          </span>
+          <div>
+            <h1>{t.sendTitle}</h1>
+            <p>{t.sendIntro}</p>
+          </div>
+          <div className={s.stat}>
+            <b>
+              {sentCount}/{all.length}
+            </b>
+            {t.sentStat}
+          </div>
         </div>
       </header>
 
-      <main className={s.main}>
+      <main className={`${s.main} ${s.wide}`}>
         {(problems.length > 0 || error) && (
-          <div className={s.warn} role="alert">
+          <div className={`${s.warn} ${s.span}`} role="alert">
             {[...new Set([...problems, ...(error ? [error] : [])])].map((code) => (
               <p key={code}>{t.errors[code]}</p>
             ))}
           </div>
         )}
-        <section className={s.section} aria-labelledby="h-one">
-          <h2 id="h-one">{t.one}</h2>
-          <p className={s.hint}>{t.oneHint}</p>
-          <form
-            className={s.row}
-            autoComplete="off"
-            onSubmit={(e) => {
-              e.preventDefault();
-              makeOne();
-            }}
-          >
-            <label>
-              {t.prefix}
-              <input list="prefixes" placeholder="anh" value={prefix} onChange={(e) => setPrefix(e.target.value)} />
-            </label>
-            <label>
-              {t.name}
-              <input placeholder="Tuấn" maxLength={60} autoFocus value={name} onChange={(e) => setName(e.target.value)} />
-            </label>
-            <label>
-              {t.template}
-              <select value={tpl} onChange={(e) => setTpl(e.target.value)}>
-                <option value="">{t.default}</option>
-                {templateOptions.map((o) => (
-                  <option key={o.id} value={o.id}>
-                    {optionText(o, lang).label}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              {t.lang}
-              <LangSelect value={cardLang} onChange={setCardLang} />
-            </label>
-            <p className={`${s.hint} ${s.full}`}>{t.langNote}</p>
-            <div className={`${s.btns} ${s.full}`}>
-              <button className={s.go} type="submit" disabled={!hasCurrent || busy || madeMatches}>
-                {busy ? t.making : madeMatches ? t.madeOne : t.make}
+
+        <section className={`${s.section} ${s.card}`} aria-label={t.title}>
+          <div className={s.tabs} role="tablist">
+            {(
+              [
+                ["one", t.one],
+                ["many", t.tabMany],
+                ["list", t.tabGuests],
+              ] as const
+            ).map(([id, text]) => (
+              <button key={id} type="button" role="tab" id={`t-${id}`} aria-selected={tab === id} aria-controls={`p-${id}`} onClick={() => setTab(id)}>
+                {text}
+                {id === "list" && <span className={s.n}>{all.length}</span>}
               </button>
-            </div>
-          </form>
-          <datalist id="prefixes">
-            {PREFIXES.map((p) => (
-              <option key={p} value={p} />
             ))}
-          </datalist>
-          {made && madeMatches && (
-            <div className={s.out}>
-              <div className={s.linkbox}>{linkFor(made)}</div>
-              <div className={s.msgbox}>{msgFor(made)}</div>
-              <div className={s.btns}>
-                <button className={s.go} type="button" onClick={() => copy(linkFor(made), t.copiedLink)}>
-                  {t.copyLink}
+          </div>
+
+          {tab === "one" && (
+            <div className={s.pane} id="p-one" role="tabpanel" aria-labelledby="t-one">
+              <span className={s.lbl} id="l-pfx">
+                {t.callAs}
+              </span>
+              <div className={s.chips} role="group" aria-labelledby="l-pfx">
+                {CHIPS.map((p) => (
+                  <button key={p || "none"} type="button" aria-pressed={prefix === p} onClick={() => setPrefix(p)}>
+                    {p || t.noTitle}
+                  </button>
+                ))}
+                <input
+                  className={s.pfxOther}
+                  list="prefixes"
+                  aria-label={t.prefix}
+                  placeholder="…"
+                  value={CHIPS.includes(prefix) ? "" : prefix}
+                  onChange={(e) => setPrefix(e.target.value)}
+                />
+                <datalist id="prefixes">
+                  {PREFIXES.map((p) => (
+                    <option key={p} value={p} />
+                  ))}
+                </datalist>
+              </div>
+              <label className={s.lbl} htmlFor="g-name">
+                {t.name}
+              </label>
+              <div className={s.namerow}>
+                {prefix && <span className={s.pfx}>{prefix}</span>}
+                <input
+                  id="g-name"
+                  className={s.big}
+                  maxLength={60}
+                  autoComplete="off"
+                  placeholder="Tuấn"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                />
+              </div>
+              <div className={s.pair}>
+                <label>
+                  {t.template}
+                  <select value={tpl} onChange={(e) => setTpl(e.target.value)}>
+                    <option value="">{t.default}</option>
+                    {templateOptions.map((o) => (
+                      <option key={o.id} value={o.id}>
+                        {optionText(o, lang).label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  {t.lang}
+                  <LangSelect value={cardLang} onChange={setCardLang} />
+                </label>
+              </div>
+              <div className={s.tone}>
+                <div className={s.seg} role="group" aria-label={t.toneLabel}>
+                  {(["close", "polite"] as const).map((tn) => (
+                    <button key={tn} type="button" aria-pressed={curTone === tn} onClick={() => setTone(tn)}>
+                      {tn === "close" ? t.toneClose : t.tonePolite}
+                    </button>
+                  ))}
+                </div>
+                {tone === null && <span className={s.auto}>{t.toneAuto}</span>}
+              </div>
+              <label className={s.lbl} htmlFor="g-msg">
+                {t.msgLabel}
+              </label>
+              <textarea id="g-msg" rows={4} className={s.msg} value={template} onChange={(e) => setCustom(e.target.value)} />
+              <p className={s.hint} style={{ margin: "6px 0 0" }}>
+                {t.msgHint}
+              </p>
+              {custom !== null && (
+                <button type="button" className={s.reset} onClick={() => setCustom(null)}>
+                  {t.resetMsg}
                 </button>
-                <button type="button" onClick={() => copy(msgFor(made), t.copiedWithMsg)}>
-                  {t.copyWithMsg}
+              )}
+              <div className={s.acts}>
+                <button type="button" className={`${s.go} ${s.main1}`} disabled={!hasCurrent || busy} onClick={copyInvite}>
+                  {busy ? t.making : t.copyInvite}
                 </button>
                 {canShare && (
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      try {
-                        await navigator.share({ title: adminText[asGuest(made).lang ?? "vi"].gen.shareTitle, text: msgFor(made, "").trim(), url: linkFor(made) });
-                      } catch {}
-                    }}
-                  >
+                  <button type="button" className={s.main1} disabled={!hasCurrent || busy} onClick={share}>
                     {t.share}
                   </button>
                 )}
-                <a className={s.b} href={linkFor(made)} target="_blank" rel="noopener noreferrer">
-                  {t.preview}
-                </a>
+                <button type="button" className={s.sm} disabled={!hasCurrent || busy} onClick={copyLinkOnly}>
+                  {t.copyLink}
+                </button>
+                <button type="button" className={s.sm} disabled={!hasCurrent || busy} onClick={openCard}>
+                  {t.openCard}
+                </button>
+                {existing && (
+                  <button type="button" className={s.sm} onClick={() => setQrFor(existing)}>
+                    QR
+                  </button>
+                )}
               </div>
-              <GuestQr link={linkFor(made)} label={label(made)} lang={lang} cardLang={asGuest(made).lang ?? "vi"} />
+              <p className={s.linkline}>{existing ? <code>{linkFor(existing)}</code> : t.linkPending}</p>
+            </div>
+          )}
+
+          {tab === "many" && (
+            <div className={s.pane} id="p-many" role="tabpanel" aria-labelledby="t-many">
+              <h2>{t.pasteTitle}</h2>
+              <p className={s.hint}>{t.manyHint}</p>
+              <div className={s.pair}>
+                <label>
+                  {t.template}
+                  <select value={bulkTpl} onChange={(e) => setBulkTpl(e.target.value)}>
+                    <option value={ROTATE}>{t.rotate}</option>
+                    <option value="">{t.default}</option>
+                    {templateOptions.map((o) => (
+                      <option key={o.id} value={o.id}>
+                        {optionText(o, lang).label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  {t.lang}
+                  <LangSelect value={bulkLang} onChange={setBulkLang} />
+                </label>
+              </div>
+              <label className={s.lbl} htmlFor="g-bulk" style={{ marginTop: 14 }}>
+                {t.pasteLabel}
+              </label>
+              <textarea
+                id="g-bulk"
+                rows={6}
+                placeholder={"anh Tuấn\nchị Lan\nMinh Thư"}
+                value={bulkText}
+                onChange={(e) => {
+                  setBulkText(e.target.value);
+                  setBulkPfx({});
+                }}
+              />
+              {parsed.length > 0 && (
+                <div className={s.parsed}>
+                  {parsed.map((r) => (
+                    <div key={r.i} className={s.prow}>
+                      <select aria-label={`${t.prefix}: ${r.name}`} value={r.prefix} onChange={(e) => setBulkPfx((m) => ({ ...m, [r.i]: e.target.value }))}>
+                        <option value="">{t.noTitle}</option>
+                        {[...new Set([...PREFIXES, r.prefix].filter(Boolean))].map((p) => (
+                          <option key={p} value={p}>
+                            {p}
+                          </option>
+                        ))}
+                      </select>
+                      <span className={s.nm}>{r.name}</span>
+                      {r.dup ? <span className={s.dup}>{t.dupe}</span> : <span />}
+                    </div>
+                  ))}
+                </div>
+              )}
+              <div className={s.sum}>
+                <span>{parsed.length ? t.bulkSum(fresh.length, parsed.length - fresh.length) : ""}</span>
+                <button type="button" className={s.go} onClick={addAll} disabled={busy || !fresh.length}>
+                  {busy ? t.making : t.addAll}
+                </button>
+              </div>
+            </div>
+          )}
+
+          {tab === "list" && (
+            <div className={s.pane} id="p-list" role="tabpanel" aria-labelledby="t-list">
+              <div className={s.prog}>
+                <div className={s.pt}>
+                  <span>{t.sentOf(sentCount, all.length)}</span>
+                  <span>{t.left(all.length - sentCount)}</span>
+                </div>
+                <div className={s.bar}>
+                  <i style={{ width: all.length ? `${(sentCount / all.length) * 100}%` : 0 }} />
+                </div>
+              </div>
+              {old.length > 0 && (
+                <div className={s.old}>
+                  <p>{t.oldNote(old.length)}</p>
+                  <button type="button" className={s.sm} disabled={busy} onClick={remakeOld}>
+                    {t.remakeOld(old.length)}
+                  </button>
+                </div>
+              )}
+              <div className={s.tools}>
+                <input type="search" placeholder={t.search} aria-label={t.search} value={q} onChange={(e) => setQ(e.target.value)} />
+                <button
+                  type="button"
+                  className={s.sm}
+                  disabled={!shown.length}
+                  onClick={() => copy(shown.map((g) => `${label(g)}: ${linkFor(g)}`).join("\n"), t.copiedAll(shown.length))}
+                >
+                  {t.copyAll}
+                </button>
+              </div>
+              <div className={s.filt} role="group" aria-label={t.fAll}>
+                {(
+                  [
+                    ["all", t.fAll],
+                    ["todo", t.fTodo],
+                    ["sent", t.fSent],
+                  ] as const
+                ).map(([f, text]) => (
+                  <button key={f} type="button" aria-pressed={filter === f} onClick={() => setFilter(f)}>
+                    {text}
+                  </button>
+                ))}
+              </div>
+              {list === null ? (
+                <p className={s.empty}>{t.loading}</p>
+              ) : all.length === 0 ? (
+                <p className={s.empty}>{t.empty}</p>
+              ) : shown.length === 0 ? (
+                <p className={s.empty}>{t.noMatch}</p>
+              ) : (
+                <ul className={s.gl}>
+                  {shown.map((g) => {
+                    const on = sent.has(g.id);
+                    return (
+                      <li key={g.id} className={on ? s.sent : undefined}>
+                        <button type="button" className={s.chk} aria-pressed={on} aria-label={t.toggleSent(label(g))} onClick={() => setSentFor(g.id, !on)}>
+                          {on && (
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" aria-hidden="true">
+                              <path d="M5 12l5 5L20 7" />
+                            </svg>
+                          )}
+                        </button>
+                        <span className={s.who}>
+                          {label(g)}
+                          <small>
+                            {tplName(g.template)}
+                            {g.lang === "en" ? " · EN" : ""}
+                          </small>
+                        </span>
+                        <span className={s.ra}>
+                          <button type="button" className={s.sm} onClick={() => copy(msgFor(g), t.copiedWithMsg, g.id)}>
+                            {t.copy}
+                          </button>
+                          <button type="button" className={s.sm} onClick={() => setQrFor(g)} aria-label={t.qrOf(label(g))}>
+                            QR
+                          </button>
+                          <button type="button" className={s.sm} disabled={busy} onClick={() => drop(g)} aria-label={t.delOf(label(g))}>
+                            {t.del}
+                          </button>
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+              <p className={s.hint} style={{ marginTop: 10 }}>
+                {t.sentNote}
+              </p>
             </div>
           )}
         </section>
 
-        <section className={s.section} aria-labelledby="h-many">
-          <h2 id="h-many">{t.many}</h2>
-          <p className={s.hint}>{t.manyHint}</p>
-          <label className={s.inline}>
-            {t.template}
-            <select value={bulkTpl} onChange={(e) => setBulkTpl(e.target.value)}>
-              <option value={ROTATE}>{t.rotate}</option>
-              <option value="">{t.default}</option>
-              {templateOptions.map((o) => (
-                <option key={o.id} value={o.id}>
-                  {optionText(o, lang).label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className={s.inline}>
-            {t.lang}
-            <LangSelect value={bulkLang} onChange={setBulkLang} />
-          </label>
-          <textarea placeholder={"anh Tuấn\nchị Lan\nMinh Thư"} value={bulkText} onChange={(e) => setBulkText(e.target.value)} />
-          <div className={s.btns} style={{ marginTop: 10 }}>
-            <button className={s.go} type="button" onClick={makeAll} disabled={busy}>
-              {busy ? t.making : t.makeAll}
-            </button>
-            {bulk.length > 0 && (
-              <button type="button" onClick={() => copy(bulk.map((g) => `${label(g)}: ${linkFor(g)}`).join("\n"), t.copiedAll(bulk.length))}>
-                {t.copyAll}
-              </button>
-            )}
-          </div>
-          {bulk.length > 0 && rows(bulk)}
-        </section>
-
-        <section className={s.section} aria-labelledby="h-hist">
-          <h2 id="h-hist">{t.recent}</h2>
-          <p className={s.hint}>{t.recentHint}</p>
-          {old.length > 0 && (
-            <div className={s.old}>
-              <p>{t.oldNote(old.length)}</p>
-              <button type="button" className={s.sm} disabled={busy} onClick={remakeOld}>
-                {t.remakeOld(old.length)}
-              </button>
+        <aside className={s.aside}>
+          <section className={`${s.section} ${s.pv}`} aria-label={t.pvTitle}>
+            <div className={s.pvh}>
+              <h2>{t.pvTitle}</h2>
+              <span>{t.pvLive}</span>
             </div>
-          )}
-          {list === null ? <p className={s.empty}>{t.loading}</p> : list.length === 0 ? <p className={s.empty}>{t.empty}</p> : rows(list, true)}
-        </section>
+            <div className={s.stage}>
+              <div className={s.env} aria-hidden="true">
+                <div className={s.flap} />
+                <div className={s.seal}>{monogram}</div>
+                <div className={s.to}>
+                  <small>{cardLang === "en" ? adminText.en.gen.dear : adminText.vi.gen.dear}</small>
+                  <b key={pvName} className={pvName ? s.pop : s.ph}>
+                    {pvName || (cardLang === "en" ? "friend" : "bạn")}
+                  </b>
+                </div>
+              </div>
+              <p>{t.pvFirst}</p>
+            </div>
+          </section>
+          <section className={`${s.section} ${s.pv}`} aria-label={t.chatTitle}>
+            <div className={s.pvh}>
+              <h2>{t.chatTitle}</h2>
+              <span>{t.chatApps}</span>
+            </div>
+            <div className={s.chat}>
+              <span className={s.from}>{t.chatFrom}</span>
+              <div className={s.bub}>{previewMsg}</div>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img className={s.og} src={ogSrc} alt="" width={1200} height={630} loading="lazy" />
+            </div>
+          </section>
+        </aside>
       </main>
+
+      {tab === "one" && (
+        <div className={s.dock}>
+          <button type="button" className={s.go} disabled={!hasCurrent || busy} onClick={copyInvite}>
+            {busy ? t.making : t.copyInvite}
+          </button>
+          {canShare && (
+            <button type="button" disabled={!hasCurrent || busy} onClick={share} aria-label={t.share}>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                <path d="M12 3v13M7 8l5-5 5 5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5" />
+              </svg>
+            </button>
+          )}
+        </div>
+      )}
+
       {qrFor && (
         <>
           <div className={s.qrscrim} onClick={() => setQrFor(null)} />
@@ -379,7 +658,18 @@ export default function Generator({ shareTemplate, shareTemplateEn, lang, proble
         </>
       )}
       <div className={`${s.toast} ${toast ? s.on : ""}`} role="status" aria-live="polite">
-        {toast}
+        {toast?.text}
+        {toast?.markId && (
+          <button
+            type="button"
+            onClick={() => {
+              setSentFor(toast.markId!, true);
+              setToast(null);
+            }}
+          >
+            {t.markSent}
+          </button>
+        )}
       </div>
     </>
   );

@@ -10,8 +10,19 @@ import { isLang } from "./i18n";
 
 export type StoredGuest = { id: string; prefix: string; name: string; template: string; lang: string; created_at: string };
 
-const url = () => (process.env.SUPABASE_URL ?? "").replace(/\/+$/, "");
-const secretKey = () => process.env.SUPABASE_SECRET_KEY ?? "";
+/** Strip what people often paste along with the value: spaces, quotes, a trailing slash or /rest/v1, upper case. */
+const tidy = (v: string | undefined) => (v ?? "").trim().replace(/^["'`]+|["'`]+$/g, "").trim();
+const url = () => {
+  const v = tidy(process.env.SUPABASE_URL);
+  // Also accept the dashboard address or the bare project id
+  const ref = /supabase\.com\/dashboard\/project\/([a-z0-9]+)/i.exec(v)?.[1] ?? (/^[a-z0-9]{15,30}$/i.test(v) ? v : "");
+  if (ref) return `https://${ref.toLowerCase()}.supabase.co`;
+  return v
+    .replace(/\/(rest|auth|storage)\/v1\/?.*$/i, "")
+    .replace(/\/+$/, "")
+    .toLowerCase();
+};
+const secretKey = () => tidy(process.env.SUPABASE_SECRET_KEY);
 export const hasSupabase = () => /^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(url()) && secretKey().length > 20;
 const isProd = () => process.env.NODE_ENV === "production";
 /** Whether we can store data: Supabase is configured, or we are in local dev */
@@ -37,12 +48,17 @@ function headers(extra: Record<string, string> = {}) {
 
 async function rest<T>(method: string, pathAndQuery: string, body?: unknown, prefer?: string): Promise<T> {
   const r = await fetch(`${url()}/rest/v1/${pathAndQuery}`, {
+    signal: AbortSignal.timeout(10000),
     method,
     headers: headers(prefer ? { Prefer: prefer } : {}),
     body: body === undefined ? undefined : JSON.stringify(body),
     cache: "no-store",
   });
-  if (!r.ok) throw new Error(`SUPABASE_${r.status}`);
+  if (!r.ok) {
+    // Keep PostgREST's error code (e.g. PGRST205 = table missing) so the admin can show the real cause
+    const err = (await r.json().catch(() => null)) as { code?: string; message?: string } | null;
+    throw new Error(`SUPABASE_${r.status}_${err?.code ?? ""}_${(err?.message ?? "").slice(0, 120)}`);
+  }
   const text = await r.text();
   return (text ? JSON.parse(text) : null) as T;
 }
@@ -374,4 +390,18 @@ export async function deleteCheckin(id: number) {
   }
   await rm(path.join(LOCAL_DIR, "checkins", c.path), { force: true });
   await writeLocal(CHECKINS, (await readLocal<Checkin>(CHECKINS)).filter((x) => x.id !== c.id));
+}
+
+/** Turn a failed Supabase call into a cause the admin can act on */
+export function storeErrorCause(e: unknown): "noTables" | "noGrants" | "supabaseAuth" | "supabaseDown" | "storeFailed" {
+  const m = e instanceof Error ? e.message : String(e);
+  if (!m.startsWith("SUPABASE_")) return e instanceof Error && /fetch failed|abort|timeout|ENOTFOUND|ECONN/i.test(m + String(e.cause ?? "")) ? "supabaseDown" : "storeFailed";
+  const [, status, code, msg = ""] = m.split("_");
+  if (code === "PGRST205" || code === "42P01" || /relation .* does not exist|could not find the table/i.test(msg)) return "noTables";
+  // 42501 = permission denied on the table; PGRST106 = schema not exposed in the Data API
+  if (code === "42501" || code === "PGRST106" || /permission denied|schema must be one of/i.test(msg)) return "noGrants";
+  if (status === "401" || status === "403" || /api key|jwt/i.test(msg)) return "supabaseAuth";
+  if (status === "404") return "noTables";
+  if (status.startsWith("5")) return "supabaseDown";
+  return "storeFailed";
 }

@@ -3,13 +3,13 @@
 /* Server actions for the guest list: create signed links, list, delete. All require the admin session. */
 import { requireAdmin } from "@/lib/auth";
 import { linkSetupProblem, signGuest } from "@/lib/guest-link";
-import { addGuests, deleteGuest, listGuests, storeSetupProblem, type StoredGuest } from "@/lib/store";
+import { addGuests, deleteGuest, listGuests, storeErrorCause, storeSetupProblem, type StoredGuest } from "@/lib/store";
 import type { Guest } from "@/lib/guest";
 import { isLang } from "@/lib/i18n";
 
 export type GuestLink = StoredGuest & { token: string };
 /** Error codes; the generator shows them in the admin's language (lib/admin-dict.ts, gen.errors) */
-export type GuestError = "noLinkSecret" | "noSupabase" | "badSupabaseUrl" | "badSupabaseKey" | "storeFailed";
+export type GuestError = "noLinkSecret" | "noSupabase" | "badSupabaseUrl" | "badSupabaseKey" | "noTables" | "noGrants" | "supabaseAuth" | "supabaseDown" | "storeFailed";
 export type GuestResult = { ok: true; guests: GuestLink[] } | { ok: false; error: GuestError };
 
 const withToken = (g: StoredGuest): GuestLink => ({
@@ -21,7 +21,8 @@ function errorText(e: unknown): GuestError {
   const m = e instanceof Error ? e.message : "";
   if (m === "NO_STORE") return storeSetupProblem() ?? "storeFailed";
   if (m === "NO_LINK_SECRET") return linkSetupProblem() ?? "storeFailed";
-  return "storeFailed";
+  console.error("guest store:", m);
+  return storeErrorCause(e);
 }
 
 export async function createGuests(list: Guest[]): Promise<GuestResult> {
