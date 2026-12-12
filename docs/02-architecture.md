@@ -108,6 +108,13 @@ scripts/build-icons.py  Regenerates the site icons with Pillow (python3 scripts/
 - Fallback: while a channel is connected, parts poll only every 60 s as a safety net; when it isn't (no `SUPABASE_PUBLISHABLE_KEY`, Realtime down, a network that blocks WebSockets) they keep their old intervals (chat 5 s, ceremony day 20 s, wishes 20 s, admin menu 30 s).
 - The data itself still only travels through the site's server actions, which check the signed link or the admin session as before.
 
+## Push notifications (Web Push, admin only)
+- The bell in the admin menu asks for notification permission, registers `public/admin-sw.js` (scope `/admin`, no fetch handler), subscribes the device with the site's VAPID public key and saves it with `subscribePush` (`app/admin/push-actions.ts`) in `push_subs` under the logged-in owner. Turning the bell off unsubscribes and deletes the row. With push on, the admin page stops showing its own in-page notifications (no doubles); the badges still update live.
+- `notifyOwner(owner, kind, who, text)` (`lib/push.ts`) runs after the response when a guest sends an RSVP, a wish, a chat message or a check-in photo (not when the owner tries their own invite). It sends to every device of that owner in the language the device was set up in, with a tag per kind (per guest for chat) so bursts replace one notification. A tap opens the matching admin page. Devices the push service reports gone (404/410) are deleted. A purged account's devices are deleted with its data.
+- VAPID keys: `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` on Vercel if set; otherwise the server makes a pair once and keeps it in `push_keys` (server only). `VAPID_SUBJECT` defaults to the site's URL.
+- iPhone / iPad (iOS 16.4+): Safari only allows Web Push for a site opened from the Home Screen. The admin pages have a manifest (`public/admin.webmanifest`, start `/admin`) and Apple web-app tags; in Safari the menu shows how to add it, and the bell works once opened from the icon.
+- "Send a test notification" appears under the bell once push is on.
+
 ## Languages (Vietnamese and English)
 - English is optional per invite (`invite.en.on`, a switch in the English section of `/admin/content`). Off: the page is always Vietnamese, the EN / VI button is hidden and the link page offers no English links. Content saved before the switch existed counts as on if any English text was written.
 - Everything guests see is in both languages. Vietnamese is the default; the "EN / VI" button switches and the choice is remembered for a year (cookie `lang`). `?lang=en` in a link forces English for that visit.
