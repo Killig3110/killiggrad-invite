@@ -1,9 +1,15 @@
-.wrap{position:fixed;top:max(12px,env(safe-area-inset-top));right:12px;z-index:15;font:500 14px/1.2 system-ui,sans-serif}
-.btn{display:flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,255,255,.35);background:rgba(20,16,14,.6);color:#f5ecdc;backdrop-filter:blur(8px);cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.25)}
-.btn svg{width:16px;height:16px}
-.menu{position:absolute;right:0;top:46px;margin:0;padding:6px;list-style:none;background:#fbf7ee;border-radius:12px;box-shadow:0 12px 28px rgba(0,0,0,.3);min-width:160px}
-.menu button{width:100%;text-align:left;min-height:44px;padding:0 12px;border:0;border-radius:8px;background:transparent;color:#2a211b;font:inherit;cursor:pointer}
-.menu button:hover{background:#efe5d3}
-.menu button[aria-checked=true]{font-weight:700}
-.menu button[aria-checked=true]::after{content:" ✓"}
-.btn:focus-visible,.menu button:focus-visible{outline:2px solid #a8402c;outline-offset:2px}
+.pill{position:fixed;top:max(12px,env(safe-area-inset-top));right:12px;z-index:15;display:flex;gap:6px;align-items:center;min-height:40px;padding:0 14px;border:0;border-radius:99px;
+  background:rgba(20,16,14,.82);color:#fff;font:600 14px/1 system-ui,sans-serif;backdrop-filter:blur(6px);cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.25)}
+.pill svg{width:16px;height:16px}
+.scrim{position:fixed;inset:0;z-index:16;background:rgba(0,0,0,.35)}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:17;max-width:560px;margin:0 auto;background:#fffaf0;color:#2a211b;border-radius:22px 22px 0 0;
+  padding:16px 16px calc(20px + env(safe-area-inset-bottom));box-shadow:0 -10px 30px rgba(0,0,0,.3);font:16px/1.5 system-ui,sans-serif;animation:up .25s ease-out}
+@keyframes up{from{transform:translateY(100%)}}
+.sheet h2{margin:0 0 10px;font-size:16px}
+.row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.row button{border:2px solid #dccdb2;background:#fff;border-radius:12px;padding:6px;font:600 12px/1.2 system-ui,sans-serif;color:#2a211b;display:grid;gap:4px;justify-items:center;cursor:pointer;min-height:44px}
+.row button[aria-pressed=true]{border-color:#a8402c}
+.sw{width:100%;height:44px;border-radius:8px}
+.sheet p{margin:10px 0 0;font-size:13px;color:#6b5a4a}
+.pill:focus-visible,.row button:focus-visible{outline:2px solid #a8402c;outline-offset:2px}
+@media(prefers-reduced-motion:reduce){.sheet{animation:none}}

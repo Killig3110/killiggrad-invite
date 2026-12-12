@@ -1,23 +1,20 @@
 /* Danh sách mẫu thiệp. Thêm mẫu mới:
-   1. Tạo thư mục templates/<id>/ với một component nhận { view: InviteView }.
-   2. Khai báo ở đây. id dùng trong link (?mau=<id>) và trong lib/invite.ts (template). */
+   1. Tạo thư mục templates/<id>/ với một component nhận { view: InviteView } (xem lib/view.ts).
+   2. Khai báo component ở đây và thêm tên, mô tả, màu vào lib/templates-meta.ts.
+   id dùng trong link (?m=<id>) và trong lib/invite.ts (template). */
 import type { ComponentType } from "react";
 import dynamic from "next/dynamic";
 import type { InviteView } from "@/lib/view";
 
 // Nạp động: chỉ font, CSS và JS của mẫu đang hiển thị được tải về.
-const FilmCard = dynamic(() => import("./film/FilmCard"));
-const ClassicCard = dynamic(() => import("./classic/ClassicCard"));
-
-export type Template = { id: string; label: string; Component: ComponentType<{ view: InviteView }> };
-
-export const templates: Template[] = [
-  { id: "film", label: "Cuộn phim", Component: FilmCard },
-  { id: "classic", label: "Cổ điển", Component: ClassicCard },
-];
-
-export const templateIds = templates.map((t) => t.id);
+const components: Record<string, ComponentType<{ view: InviteView }>> = {
+  film: dynamic(() => import("./film/FilmCard")),
+  nhatky: dynamic(() => import("./nhatky/DiaryCard")),
+  bao: dynamic(() => import("./bao/NewspaperCard")),
+  mixtape: dynamic(() => import("./mixtape/MixtapeCard")),
+};
 
 export function getTemplate(id: string | undefined, fallback: string) {
-  return templates.find((t) => t.id === id) ?? templates.find((t) => t.id === fallback) ?? templates[0];
+  const key = id && components[id] ? id : components[fallback] ? fallback : "film";
+  return { id: key, Component: components[key] };
 }

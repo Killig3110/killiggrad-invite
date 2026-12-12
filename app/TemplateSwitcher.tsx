@@ -1,7 +1,8 @@
 "use client";
 
-/* Nút đổi mẫu thiệp nổi ở góc trên. Đổi mẫu = thêm ?mau=<id> vào link hiện tại, giữ nguyên tên khách. */
-import { useState } from "react";
+/* Nút "Đổi mẫu" nổi ở góc trên, mở bảng chọn mẫu trượt từ dưới lên.
+   Đổi mẫu = thêm ?m=<id> vào link hiện tại, tên khách giữ nguyên. */
+import { useEffect, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { templateOptions } from "@/lib/templates-meta";
 import s from "./switcher.module.css";
@@ -12,32 +13,47 @@ export default function TemplateSwitcher({ current }: { current: string }) {
   const pathname = usePathname();
   const params = useSearchParams();
 
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [open]);
+
   function pick(id: string) {
-    const q = new URLSearchParams(params.toString());
-    q.set("mau", id);
     setOpen(false);
+    if (id === current) return;
+    const q = new URLSearchParams(params.toString());
+    q.delete("mau");
+    q.set("m", id);
     router.replace(`${pathname}?${q}`, { scroll: false });
   }
 
   return (
-    <div className={s.wrap}>
-      <button type="button" className={s.btn} aria-expanded={open} aria-haspopup="menu" onClick={() => setOpen((o) => !o)}>
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M4 7h11M4 17h6M17 4l3 3-3 3M13 14l3 3-3 3" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+    <>
+      <button type="button" className={s.pill} aria-expanded={open} aria-controls="tpl-sheet" onClick={() => setOpen((o) => !o)}>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+          <path d="M4 7h13l-3-3M20 17H7l3 3" />
         </svg>
         Đổi mẫu
       </button>
       {open && (
-        <ul className={s.menu} role="menu">
-          {templateOptions.map((t) => (
-            <li key={t.id}>
-              <button type="button" role="menuitemradio" aria-checked={t.id === current} onClick={() => pick(t.id)}>
-                {t.label}
-              </button>
-            </li>
-          ))}
-        </ul>
+        <>
+          <div className={s.scrim} onClick={() => setOpen(false)} />
+          <div className={s.sheet} id="tpl-sheet" role="dialog" aria-modal="true" aria-labelledby="tpl-h">
+            <h2 id="tpl-h">Chọn kiểu thiệp bạn thích</h2>
+            <div className={s.row}>
+              {templateOptions.map((t) => (
+                <button key={t.id} type="button" aria-pressed={t.id === current} onClick={() => pick(t.id)}>
+                  <span className={s.sw} style={{ background: t.swatch }} />
+                  {t.label}
+                </button>
+              ))}
+            </div>
+            <p>Thiệp vẫn ghi đúng tên bạn, chỉ đổi cách trình bày.</p>
+          </div>
+        </>
       )}
-    </div>
+    </>
   );
 }
