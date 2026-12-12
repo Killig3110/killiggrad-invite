@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { upload } from "@vercel/blob/client";
+import { useRouter } from "next/navigation";
+import { useThemePreview } from "../../useThemePreview";
 import type { Invite } from "@/lib/invite";
 import { uploadPrefix } from "@/lib/owner";
 import { templateOptions, optionText } from "@/lib/templates-meta";
@@ -188,6 +190,11 @@ export default function Editor({ initial, store, lang, owner }: { initial: Invit
       return n;
     });
 
+  // Admin look follows the template ("Giao diện theo mẫu thiệp"): preview the picked template right away,
+  // before saving. Leaving the page without saving puts the saved template's look back.
+  const router = useRouter();
+  useThemePreview(d.template);
+
   // Unsaved work survives a closed tab: kept in this browser until saved or discarded
   useEffect(() => {
     try {
@@ -325,6 +332,7 @@ export default function Editor({ initial, store, lang, owner }: { initial: Invit
         localStorage.removeItem(DRAFT(owner));
       } catch {}
       setStatus({ kind: "ok", text: t.saved });
+      router.refresh(); // the admin layout (and its theme) is drawn on the server from the saved template
     } else setStatus({ kind: "err", text: r.error });
   }
 
