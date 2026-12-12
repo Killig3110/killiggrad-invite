@@ -2,6 +2,7 @@
 
 /* "Trailer" template: a dark, cinematic movie teaser. Black and white stills with a slow zoom,
    letterbox bars, a premiere schedule, the guest billed as special guest and an end-credits roll. */
+import type { CSSProperties } from "react";
 import { Anton, Inter, Playfair_Display } from "next/font/google";
 import type { InviteView } from "@/lib/view";
 import { useCountdown } from "@/lib/hooks";
@@ -37,7 +38,8 @@ export default function TrailerCard({ view }: { view: InviteView }) {
           <div className={s.heroText}>
             <p className={s.presents}>{t.presents(g.school.split("(")[0].trim())}</p>
             <p className={s.byline}>{t.byline(g.shortName)}</p>
-            <h1>
+            {/* --n is the longest word's length, so the title shrinks to fit "Graduation" as well as "Tốt" */}
+            <h1 style={{ "--n": Math.max(...t.title.map((w) => w.length)) } as CSSProperties}>
               <span>{t.title[0]}</span> <span>{t.title[1]}</span>
             </h1>
             <p className={s.tag}>{t.tag}</p>
