@@ -17,7 +17,8 @@ app/
   api/checkin/route.ts  Check-in photo upload (signed link, ceremony day only, JPEG/PNG/WebP up to 4 MB)
   reply-actions.ts      Public server actions: sendRsvp, sendMessage, markOpened (each verifies the signed token)
   LanguageSwitcher.tsx  "EN / VI" button: saves the choice in the "lang" cookie and renders the page again
-  og/route.tsx          1200x630 preview image (kraft envelope with the guest's name)
+  og/route.tsx          1200x630 preview image with the guest's name; one design per template in og/styles.tsx
+  admin-preview/        Live preview iframe for /admin/content (login required, outside /admin so admin styles don't leak)
   calendar.ics/route.ts .ics calendar file (iPhone Calendar, Outlook...) built from the saved admin content
   favicon.ico, icon.png, apple-icon.png  Site icon (gold-leaf wax seal with "Killig"), picked up by Next.js automatically
   admin/
@@ -59,7 +60,7 @@ templates/
                   plus text.ts with that template's fixed strings as { vi, en }
   shared/         Pic (next/image or an empty frame), icons, AddToCalendar (Add to calendar button)
 public/photos/test/   Thanh Duy's test photos (9 photos from Drive Img_test)
-assets/               TTF fonts for the /og image (DancingScript, Fraunces, Inter)
+assets/               TTF fonts for the /og image (DancingScript, Fraunces, Inter, JetBrains Mono, Baloo 2; all with Vietnamese glyphs)
 scripts/build-icons.py  Regenerates the site icons with Pillow (python3 scripts/build-icons.py <fonts_dir> app/);
                       needs Great Vibes and Cinzel from Google Fonts in <fonts_dir> (not committed)
 ```
