@@ -1,5 +1,5 @@
-/* Mã hoá / giải mã tên khách trong link: ?to=<base64url(UTF-8 "danh xưng|tên")>.
-   Chạy được cả trên server lẫn trình duyệt. */
+/* Encode / decode the guest's name in the link: ?to=<base64url(UTF-8 "honorific|name|template")>.
+   Works on both the server and in the browser. */
 export type Guest = { prefix: string; name: string; template?: string };
 
 export const PREFIXES = ["bạn", "anh", "chị", "em", "cô", "chú", "dì", "thầy", "ông", "bà", "cả nhà", "gia đình"];
@@ -25,7 +25,7 @@ function fromB64Url(tok: string) {
   return new TextDecoder("utf-8", { fatal: true }).decode(Uint8Array.from(bin, (c) => c.charCodeAt(0)));
 }
 
-/** template (tuỳ chọn) = mẫu thiệp riêng cho khách này */
+/** template (optional) = a template assigned to this guest */
 export function encodeGuest(prefix: string, name: string, template?: string) {
   const t = clean(template).replace(/[^a-z0-9-]/g, "");
   return toB64Url(clean(prefix) + "|" + clean(name) + (t ? "|" + t : ""));
@@ -47,21 +47,21 @@ export function decodeGuest(token: string): Guest | null {
 type Params = Record<string, string | string[] | undefined>;
 const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
 
-/** ?to=<mã> (chính) hoặc ?xh=anh&ten=Tuấn&mau=film (gõ tay) */
+/** ?to=<token> (main) or a hand-typed link: ?title=anh&name=Tuấn&t=film (legacy ?xh=&ten=&mau= still works) */
 export function guestFromParams(p: Params): Guest | null {
   const to = first(p.to);
   if (to) return decodeGuest(to);
-  const ten = clean(first(p.ten));
-  const mau = clean(first(p.mau)).replace(/[^a-z0-9-]/g, "") || undefined;
-  return ten ? { prefix: clean(first(p.xh)), name: ten, template: mau } : null;
+  const name = clean(first(p.name) || first(p.ten));
+  const template = clean(first(p.t) || first(p.mau)).replace(/[^a-z0-9-]/g, "") || undefined;
+  return name ? { prefix: clean(first(p.title) || first(p.xh)), name, template } : null;
 }
 
 export const guestLabel = (g: Guest | null) => (g ? [g.prefix, g.name].filter(Boolean).join(" ") : "");
 
-/** Cách gọi trong câu: danh xưng nếu có, không thì tên */
+/** How to address the guest mid-sentence: the honorific if there is one, otherwise the name */
 export const guestCall = (g: Guest | null, fallback: string) => (g ? g.prefix || g.name : fallback);
 
-/** Tách "anh Tuấn" thành { prefix: "anh", name: "Tuấn" } */
+/** Split "anh Tuấn" into { prefix: "anh", name: "Tuấn" } */
 export function parseGuestLine(line: string): Guest {
   const s = clean(line);
   const low = s.toLowerCase();

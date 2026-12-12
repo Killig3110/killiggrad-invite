@@ -1,7 +1,7 @@
 "use client";
 
-/* Mẫu "Cuộn phim": vintage, hoài niệm. Phong bì kraft có tem, dải phim chạy,
-   polaroid dán băng keo, vé mời có cuống xé, lá thư viết tay. */
+/* "Film roll" template: vintage and nostalgic. A stamped kraft envelope, a running film strip,
+   taped polaroids, an invitation ticket with a tear-off stub, a handwritten letter. */
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import { Be_Vietnam_Pro, Dancing_Script, Fraunces, Space_Mono } from "next/font/google";
@@ -17,7 +17,7 @@ const mono = Space_Mono({ subsets: ["latin", "vietnamese"], weight: ["400", "700
 
 type Shot = { src: string; caption: string; position?: string; wide?: boolean };
 
-/** Ảnh có chất phim. Không có ảnh thì hiện khung giấy kraft. */
+/** Photo with a film look. Without a photo it shows a kraft paper frame. */
 function Pic({ shot, sizes, priority, className }: { shot: Shot; sizes: string; priority?: boolean; className?: string }) {
   if (!shot.src)
     return (
@@ -83,7 +83,7 @@ export default function FilmCard({ view }: { view: InviteView }) {
 
   return (
     <div className={`${s.root} ${body.variable} ${disp.variable} ${hand.variable} ${mono.variable}`}>
-      {/* ===== Phong bì ===== */}
+      {/* ===== Envelope ===== */}
       <div className={`${s.intro} ${phase === "open" ? s.gone : ""}`} aria-hidden={phase === "open"}>
         <div className={s.iw}>
           <div className={`${s.env} ${phase !== "closed" ? s.opening : ""}`} onClick={open}>
@@ -111,7 +111,7 @@ export default function FilmCard({ view }: { view: InviteView }) {
         </div>
       </div>
 
-      {/* Polaroid trang trí trên màn hình rộng */}
+      {/* Decorative polaroids on wide screens */}
       {deco.map((sh, i) => (
         <figure key={i} className={`${s.deco} ${s["d" + (i + 1)]}`} aria-hidden="true">
           <Pic shot={sh} sizes="220px" />

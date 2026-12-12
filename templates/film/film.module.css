@@ -9,7 +9,7 @@
 .ph{filter:sepia(.28) saturate(.82) contrast(1.06) brightness(.98)}
 .blank{display:grid;place-items:center;background:var(--kraft) var(--grain);color:#5a4330;font-size:13px;text-align:center;width:100%;height:100%}
 
-/* ===== Phong bì ===== */
+/* ===== Envelope ===== */
 .intro{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:24px 18px;background:radial-gradient(ellipse at 50% 30%,#4a3a2e,var(--table) 70%);transition:opacity .8s,visibility .8s}
 .gone{opacity:0;visibility:hidden}
 .iw{width:min(380px,100%);display:grid;gap:26px;justify-items:center;text-align:center}
@@ -30,11 +30,11 @@
 .open{background:var(--paper);color:var(--ink);border:0;border-radius:99px;min-height:50px;padding:0 30px;font-weight:600;box-shadow:0 8px 20px rgba(0,0,0,.35);cursor:pointer}
 .open:hover{background:#fff7e8}
 
-/* ===== Thiệp ===== */
+/* ===== Card ===== */
 .card{max-width:520px;margin:0 auto;background:var(--paper) var(--grain);min-height:100dvh;box-shadow:0 0 60px rgba(0,0,0,.5);padding-bottom:calc(96px + env(safe-area-inset-bottom));overflow:hidden;position:relative;z-index:1}
 .card section{padding:0 22px}
 
-/* Dải phim chạy */
+/* Running film strip */
 .film{background:var(--film);padding:14px 0;position:relative;overflow:hidden;cursor:pointer}
 .film::before,.film::after{content:"";position:absolute;left:0;right:0;height:8px;background:repeating-linear-gradient(90deg,transparent 0 7px,#e9dcc4 7px 15px,transparent 15px 22px);opacity:.85;z-index:2}
 .film::before{top:3px}.film::after{bottom:3px}
@@ -60,13 +60,13 @@
 .name{margin:22px 0 0;font:700 clamp(30px,9vw,40px)/1.05 var(--disp)}
 .deg{margin:6px 0 0;color:var(--soft);font-size:15px}
 
-/* Lời mời riêng */
+/* Personal invitation */
 .to{text-align:center;margin-top:30px}
 .to p{margin:0;color:var(--soft)}
 .to b{display:block;font:700 clamp(40px,12vw,54px)/1.05 var(--hand);color:var(--red);margin:2px 0 6px;overflow-wrap:anywhere}
 .to .lead{max-width:34ch;margin:0 auto;color:var(--ink)}
 
-/* Vé mời */
+/* Invitation ticket */
 .ticket{display:grid;grid-template-columns:minmax(0,1fr) 68px;margin:32px 0 0;filter:drop-shadow(0 10px 16px rgba(60,40,20,.22))}
 .tk{background:#f7eedc;padding:18px 16px;border-radius:10px 0 0 10px;-webkit-mask:radial-gradient(circle 10px at 100% 50%,transparent 98%,#000);mask:radial-gradient(circle 10px at 100% 50%,transparent 98%,#000);position:relative}
 .tk::after{content:"";position:absolute;right:0;top:10px;bottom:10px;border-right:2px dashed #c9b48f}
@@ -80,14 +80,14 @@
 .row p{margin:0;font-weight:600}
 .row p small{display:block;font-weight:400;color:var(--soft);font-size:14px}
 
-/* Đếm ngược kiểu bảng lật */
+/* Split-flap countdown */
 .cd{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:22px}
 .cd div{background:var(--film);color:#f1e4cc;border-radius:6px;padding:10px 2px 8px;text-align:center;position:relative;box-shadow:inset 0 -18px 0 rgba(255,255,255,.04)}
 .cd div::after{content:"";position:absolute;left:0;right:0;top:50%;height:1px;background:rgba(0,0,0,.6)}
 .cd strong{display:block;font:700 28px/1.1 var(--mono)}
 .cd small{font-size:13px;color:#bba98c}
 
-/* Hồi ức */
+/* Memories */
 .mem{margin-top:40px}
 .mem h2,.note h2{font:700 clamp(30px,8vw,38px)/1.1 var(--hand);color:var(--red);margin:0;text-align:center}
 .mem>p{text-align:center;color:var(--soft);margin:2px 0 0;font-size:15px}
@@ -102,7 +102,7 @@
 .board figure.wide{grid-column:1/-1}
 .board figure.wide img,.board figure.wide .blank{aspect-ratio:16/9}
 
-/* Lời nhắn */
+/* Letter */
 .note{margin-top:46px}
 .paper{position:relative;margin-top:16px;background:#fbf8f0;padding:26px 20px 22px 44px;box-shadow:0 10px 20px rgba(60,40,20,.2);transform:rotate(-1deg);
   background-image:linear-gradient(90deg,transparent 30px,rgba(168,64,44,.35) 30px 32px,transparent 32px),repeating-linear-gradient(transparent 0 31px,rgba(80,110,150,.22) 31px 32px);background-position:0 0,0 18px}
@@ -113,14 +113,14 @@
 .end{text-align:center;padding:34px 22px 10px;color:var(--soft);font-size:14px}
 .end button{background:none;border:1.5px solid var(--ink);border-radius:99px;min-height:44px;padding:0 18px;cursor:pointer;margin-top:10px}
 
-/* Thanh hành động */
+/* Action bar */
 .bar{position:fixed;left:0;right:0;bottom:0;z-index:10;padding:10px 12px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(43,34,28,.55) 40%)}
 .bar>div{max-width:496px;margin:0 auto;display:flex;gap:8px;background:var(--film);border-radius:16px;padding:8px;box-shadow:0 10px 24px rgba(0,0,0,.35)}
 .bar a{flex:1;display:grid;place-items:center;gap:2px;min-height:52px;border-radius:10px;text-decoration:none;font-size:13px;font-weight:600;color:#f1e4cc;text-align:center;line-height:1.2}
 .bar a.go{background:var(--red)}
 .bar svg{width:20px;height:20px}
 
-/* Xem ảnh lớn */
+/* Lightbox */
 .lb{position:fixed;inset:0;z-index:30;background:rgba(20,15,12,.92);display:grid;place-items:center;padding:20px;cursor:zoom-out}
 .lb figure{margin:0;background:#fbf7ee;padding:12px 12px 48px;max-width:min(92vw,560px);position:relative}
 .lb img{max-height:70vh;width:auto;height:auto;margin:0 auto}

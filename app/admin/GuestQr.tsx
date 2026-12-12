@@ -1,14 +1,14 @@
 "use client";
 
-/* Mã QR cho link của một khách: xem ngay trên trang và tải về ảnh PNG để in lên thiệp giấy.
-   Ảnh tải về có mã QR lớn, tên khách và dòng "Quét mã để mở thiệp". Tạo hoàn toàn trên trình duyệt. */
+/* QR code for one guest's link: shown on the page and downloadable as a PNG to print on a paper card.
+   The download has a large QR code, the guest's name and a "scan to open" line. Generated entirely in the browser. */
 import { useEffect, useState } from "react";
 import QRCode from "qrcode";
 import s from "./generator.module.css";
 
 const QR_OPTS = { errorCorrectionLevel: "M" as const, color: { dark: "#000000", light: "#ffffff" } };
 
-/** "chị Ngọc Ánh" -> "chi-ngoc-anh" để đặt tên file */
+/** "chị Ngọc Ánh" -> "chi-ngoc-anh" for the file name */
 export function slug(text: string) {
   return (
     text
@@ -18,11 +18,11 @@ export function slug(text: string) {
       .replace(/Đ/g, "D")
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-+|-+$/g, "") || "khach"
+      .replace(/^-+|-+$/g, "") || "guest"
   );
 }
 
-/** Ảnh PNG để in: 1080 x 1290, nền trắng */
+/** Printable PNG: 1080 x 1290, white background */
 async function printable(link: string, label: string) {
   const W = 1080;
   const PAD = 60;
@@ -38,7 +38,7 @@ async function printable(link: string, label: string) {
   ctx.fillRect(0, 0, c.width, c.height);
   ctx.drawImage(qr, PAD, PAD, QR, QR);
 
-  // Dùng font Inter của trang admin (có đủ dấu tiếng Việt)
+  // Uses the admin page's Inter font (full Vietnamese diacritics)
   await document.fonts?.ready;
   const root = document.querySelector<HTMLElement>("[data-admin-root]") ?? document.body;
   const fam = `${getComputedStyle(root).getPropertyValue("--font-sans").trim() || "system-ui"}, system-ui, sans-serif`;

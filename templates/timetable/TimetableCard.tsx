@@ -1,12 +1,12 @@
 "use client";
 
-/* Mẫu "Thời khoá biểu": góc học tập màu pastel. Tên khách nằm trên nhãn vở, ngày lễ là ô được tô trong
-   thời khoá biểu tuần, kèm một tờ học bạ vui và lời nhắn viết bằng mực đỏ như lời phê của cô giáo. */
+/* "Timetable" template: a pastel study corner. The guest's name is on the notebook label, the event day is the highlighted
+   cell in the weekly timetable, with a playful report card and a note in red ink like a teacher's comment. */
 import { Itim, Lexend } from "next/font/google";
 import type { InviteView } from "@/lib/view";
 import { useCountdown } from "@/lib/hooks";
 import Pic, { type Shot } from "../shared/Pic";
-import s from "./tkb.module.css";
+import s from "./timetable.module.css";
 import AddToCalendar from "../shared/AddToCalendar";
 
 const body = Lexend({ subsets: ["latin", "vietnamese"], weight: ["400", "600", "800"], variable: "--f-body" });
@@ -16,7 +16,7 @@ const WEEK = ["Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", 
 const SHORT = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"];
 const PASTEL = ["#cfe8ff", "#ddd5ff", "#c8f2e1", "#ffd9c7", "#fff1a8", "#ffd6e8", "#d9f2ff"];
 
-export default function TkbCard({ view }: { view: InviteView }) {
+export default function TimetableCard({ view }: { view: InviteView }) {
   const { graduate: g, date: d, event: e, photos, links } = view;
   const { left } = useCountdown(d.iso);
   const days = left === null ? "--" : String(Math.ceil(left / 86400));
@@ -59,8 +59,8 @@ export default function TkbCard({ view }: { view: InviteView }) {
 
         <p className={s.msg}>{view.message}</p>
 
-        <section className={s.week} aria-labelledby="tkb-week">
-          <h2 id="tkb-week">Tuần này có gì?</h2>
+        <section className={s.week} aria-labelledby="timetable-week">
+          <h2 id="timetable-week">Tuần này có gì?</h2>
           <ol className={s.days}>
             {SHORT.map((t, i) => (
               <li key={t} className={i === dayIdx ? s.today : ""} style={{ background: i === dayIdx ? undefined : PASTEL[i] }}>
@@ -95,12 +95,12 @@ export default function TkbCard({ view }: { view: InviteView }) {
           </p>
         </section>
 
-        <section className={s.report} aria-labelledby="tkb-hb">
+        <section className={s.report} aria-labelledby="timetable-report">
           <div className={s.photo}>
             <Pic shot={portrait} sizes="120px" priority blankClass={s.blank} />
           </div>
           <div className={s.repBody}>
-            <h2 id="tkb-hb">Học bạ</h2>
+            <h2 id="timetable-report">Học bạ</h2>
             <p className={s.who}>
               {g.name}
               <small>{g.degree}</small>

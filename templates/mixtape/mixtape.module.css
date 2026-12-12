@@ -11,7 +11,7 @@
 .top small{font:400 22px var(--hand);color:var(--teal)}
 .top h1{font:400 clamp(36px,11vw,54px)/.95 var(--fat);margin:6px 0 0;color:var(--or);text-shadow:3px 3px 0 var(--brown)}
 
-/* Băng cassette */
+/* Cassette tape */
 .tape{display:block;margin:28px auto 0;width:min(100%,400px);aspect-ratio:1.6;background:#2a2320;border:0;border-radius:16px;padding:6%;position:relative;box-shadow:0 18px 30px rgba(59,42,32,.35);cursor:pointer;font:inherit;color:inherit;text-align:left}
 .tape::before{content:"";position:absolute;left:22%;right:22%;bottom:0;height:16%;background:#3a312c;clip-path:polygon(8% 0,92% 0,100% 100%,0 100%)}
 .lab{background:#fbf3df;border-radius:6px;height:72%;position:relative;overflow:hidden;padding:6px 12px}

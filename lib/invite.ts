@@ -1,45 +1,45 @@
 /* =========================================================
-   THÔNG TIN THIỆP MỜI MẶC ĐỊNH. Bình thường sửa ở /admin/thong-tin; file này chỉ dùng khi chưa lưu gì ở đó.
-   Ngày giờ bên dưới còn TẠM. Ảnh đang dùng bộ test (public/photos/test/).
+   DEFAULT INVITE CONTENT. Normally edited at /admin/content; this file is only used when nothing has been saved there.
+   The date and time below are still PLACEHOLDERS. Photos use the test set (public/photos/test/).
    ========================================================= */
 export const invite = {
-  // Mẫu thiệp mặc định: một id trong lib/templates-meta.ts, ví dụ "film", "nhatky", "santruong".
-  // Từng khách có thể được gán mẫu riêng ở trang /admin.
+  // Default template: an id from lib/templates-meta.ts, e.g. "film", "diary", "schoolyard".
+  // Each guest can be assigned their own template on the /admin page.
   template: "film",
 
   graduate: {
-    name: "Huỳnh Thanh Duy", // Tên người tốt nghiệp
-    shortName: "Thanh Duy", // Tên gọi thân mật (ký tên, lời mời)
-    selfPronoun: "tui", // Cách xưng: mình / tớ / tui / em...
-    degree: "Ngành Công nghệ thông tin", // Lớp 22110CLST
+    name: "Huỳnh Thanh Duy", // Graduate's full name
+    shortName: "Thanh Duy", // Short, friendly name (signature, invitation text)
+    selfPronoun: "tui", // How the graduate refers to themselves in Vietnamese: mình / tớ / tui / em...
+    degree: "Ngành Công nghệ thông tin", // Class 22110CLST
     school: "Trường ĐH Công nghệ Kỹ thuật TP.HCM (HCMUTE)",
     classOf: "2026",
   },
   event: {
     title: "Lễ tốt nghiệp",
-    start: "2027-01-08T08:00:00+07:00", // TẠM: trường chưa có lịch. Giờ bắt đầu (giữ đuôi +07:00 cho giờ Việt Nam)
+    start: "2027-01-08T08:00:00+07:00", // PLACEHOLDER: the school hasn't announced the schedule. Start time (keep the +07:00 suffix for Vietnam time)
     durationMinutes: 180,
-    city: "Sài Gòn", // In trên dấu bưu điện của phong bì
+    city: "Sài Gòn", // Printed on the envelope's postmark
     venue: "Trường ĐH Công nghệ Kỹ thuật TP.HCM",
     address: "01 Võ Văn Ngân, Thủ Đức, TP.HCM",
-    mapUrl: "", // Dán link Google Maps nếu có, để trống = tự tìm theo địa chỉ
+    mapUrl: "", // Paste a Google Maps link if you have one; empty = search by address
   },
 
-  // Lời mời ngắn ngay dưới tên khách. {guest} = cách gọi khách (anh, chị, hoặc tên)
+  // Short invitation right under the guest's name. {guest} = how the guest is addressed (anh, chị, or their name)
   message:
     "Bốn năm, vô số đêm chạy deadline và không ít gói mì. Ngày tui khoác áo tốt nghiệp sẽ trọn vẹn hơn nhiều nếu có {guest} ở đó.",
-  // Lá thư viết tay ở cuối thiệp
+  // Handwritten letter at the end of the card
   letter:
     "Cuộc đời không có lần sau, nên là hãy thương mình nhiều hơn một chút và trân trọng những người còn ở bên cạnh, bạn nhé! Cảm ơn {guest} vì đã ở bên tui suốt những năm tháng sinh viên. Hẹn gặp ở trường nha, nhớ cười thật tươi để tui chụp lại.",
 
-  /* ẢNH: bỏ file vào public/photos/ rồi ghi đường dẫn ở đây, ví dụ "/photos/chan-dung.jpg".
-     Để trống "" thì hiện khung ảnh tạm.
-     position (tuỳ chọn) = phần ảnh được giữ khi cắt khung, ví dụ "50% 30%" để giữ phần trên. */
+  /* PHOTOS: put files in public/photos/ and write the path here, e.g. "/photos/portrait.jpg".
+     Leave "" to show a placeholder frame.
+     position (optional) = the part of the photo kept when cropping, e.g. "50% 30%" keeps the upper part. */
   photos: {
-    portrait: { src: "/photos/chan-dung-tot-nghiep.jpg", position: "50% 30%" }, // Ảnh chính
-    stamp: "/photos/test/p0277.jpg", // Ảnh nhỏ trên con tem của phong bì
-    // Thứ tự = thứ tự trên dải phim. Mẫu "Cuộn phim" lấy 5 ảnh đầu làm bảng polaroid
-    // (ảnh có wide: true chiếm cả hàng) và ảnh 6 đến 9 để trang trí hai bên trên máy tính.
+    portrait: { src: "/photos/chan-dung-tot-nghiep.jpg", position: "50% 30%" }, // Main photo
+    stamp: "/photos/test/p0277.jpg", // Small photo on the envelope's stamp
+    // Order = order on the film strip. The "Film roll" template uses the first 5 photos for the polaroid board
+    // (photos with wide: true span the whole row) and photos 6 to 9 as side decorations on desktop.
     gallery: [
       { src: "/photos/test/p0281.jpg", caption: "Bên dòng suối" },
       { src: "/photos/test/p0414.jpg", caption: "Selfie mỗi sáng" },
@@ -53,12 +53,12 @@ export const invite = {
     ] as { src: string; caption: string; position?: string; wide?: boolean }[],
   },
 
-  // Nút "Báo mình biết": link Zalo (https://zalo.me/09xxxxxxxx) hoặc Messenger (https://m.me/ten.facebook). Để trống = ẩn nút.
+  // "Let me know" button: a Zalo link (https://zalo.me/09xxxxxxxx) or Messenger (https://m.me/facebook.name). Empty = hide the button.
   contactUrl: "",
   contactLabel: "Báo tui biết",
-  // Cách gọi khi link không có tên khách
+  // How to address the guest when the link has no name
   fallbackGuest: "bạn",
-  // Tin nhắn gợi ý ở trang tạo link. {guest} = danh xưng + tên, {call} = danh xưng (hoặc tên), {link} = đường link
+  // Suggested message on the link generator page. {guest} = honorific + name, {call} = honorific (or name), {link} = the link
   shareTemplate: "Gửi {guest}, mời {call} đến chung vui ngày tốt nghiệp của tui nha 🎓 {link}",
 };
 

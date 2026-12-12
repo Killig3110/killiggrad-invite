@@ -6,8 +6,8 @@ import { getInvite } from "@/lib/content";
 import { decodeGuest, guestLabel } from "@/lib/guest";
 import { buildView } from "@/lib/view";
 
-// Ảnh xem trước 1200×630 khi dán link vào Zalo/Messenger/Facebook, có tên khách.
-// Kiểu phong bì kraft dùng chung cho mọi mẫu (?t=<mẫu> để sau này có kiểu riêng từng mẫu).
+// 1200×630 preview image shown when the link is pasted into Zalo/Messenger/Facebook, with the guest's name.
+// One kraft-envelope style shared by all templates (?t=<template> leaves room for per-template styles later).
 const font = (f: string) => readFile(join(process.cwd(), "assets", f));
 
 export async function GET(req: Request) {
@@ -25,7 +25,7 @@ export async function GET(req: Request) {
     headers: { "Cache-Control": "public, max-age=3600, s-maxage=3600, stale-while-revalidate=86400" },
   });
 
-    // Kiểu "Cuộn phim": phong bì kraft, tên viết tay, dấu bưu điện
+    // "Film roll" style: kraft envelope, handwritten name, postmark
     const [hand, disp, sans] = await Promise.all([font("DancingScript-Bold.ttf"), font("Fraunces-Black.ttf"), font("Inter-Medium.ttf")]);
     return new ImageResponse(
       (

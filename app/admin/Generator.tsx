@@ -17,7 +17,7 @@ const ROTATE = "__xoay";
 function loadHist(): Saved[] {
   try {
     const v = JSON.parse(localStorage.getItem(KEY) || "[]");
-    // Đọc được cả lịch sử cũ dạng {p, n, t}
+    // Also reads old history entries shaped {p, n, t}
     return Array.isArray(v) ? v.map((x) => ({ prefix: x.prefix ?? x.p ?? "", name: x.name ?? x.n ?? "", template: x.template, t: x.t ?? 0 })) : [];
   } catch {
     return [];
@@ -28,7 +28,7 @@ export default function Generator({ shareTemplate }: { shareTemplate: string }) 
   const [origin, setOrigin] = useState("");
   const [prefix, setPrefix] = useState("");
   const [name, setName] = useState("");
-  const [tpl, setTpl] = useState(""); // "" = mẫu mặc định
+  const [tpl, setTpl] = useState(""); // "" = default template
   const [bulkTpl, setBulkTpl] = useState(ROTATE);
   const [bulkText, setBulkText] = useState("");
   const [bulk, setBulk] = useState<Guest[]>([]);

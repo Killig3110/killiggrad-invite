@@ -11,7 +11,7 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 async function clientIp() {
   const h = await headers();
-  // Trên Vercel, x-forwarded-for do Vercel đặt lại nên khách không giả được
+  // On Vercel, x-forwarded-for is set by Vercel, so clients can't spoof it
   return h.get("x-forwarded-for")?.split(",")[0]?.trim() || h.get("x-real-ip") || "unknown";
 }
 
@@ -24,7 +24,7 @@ export async function login(_: string | null, form: FormData): Promise<string | 
   const pw = String(form.get("password") ?? "").slice(0, 200);
   if (!checkPassword(pw)) {
     recordFailure(ip);
-    await sleep(800); // làm chậm việc dò mật khẩu
+    await sleep(800); // slows down password guessing
     return "Sai mật khẩu.";
   }
   clearFailures(ip);
@@ -34,7 +34,7 @@ export async function login(_: string | null, form: FormData): Promise<string | 
 
 export async function logout() {
   await endSession();
-  redirect("/admin/dang-nhap");
+  redirect("/admin/login");
 }
 
 export type SaveResult = { ok: true; invite: Invite } | { ok: false; error: string };

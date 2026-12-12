@@ -1,24 +1,26 @@
-/* Danh sách mẫu thiệp. Thêm mẫu mới:
-   1. Tạo thư mục templates/<id>/ với một component nhận { view: InviteView } (xem lib/view.ts).
-   2. Khai báo component ở đây và thêm tên, mô tả, màu vào lib/templates-meta.ts.
-   id dùng trong link (?m=<id>) và trong lib/invite.ts (template). */
+/* Template registry. To add a template:
+   1. Create templates/<id>/ with a component that accepts { view: InviteView } (see lib/view.ts).
+   2. Register the component here and add its name, description and colour to lib/templates-meta.ts.
+   The id is used in links (?m=<id>) and in lib/invite.ts (template). */
 import type { ComponentType } from "react";
 import dynamic from "next/dynamic";
 import type { InviteView } from "@/lib/view";
+import { normalizeTemplateId } from "@/lib/templates-meta";
 
-// Nạp động: chỉ font, CSS và JS của mẫu đang hiển thị được tải về.
+// Dynamic import: only the fonts, CSS and JS of the template being shown are downloaded.
 const components: Record<string, ComponentType<{ view: InviteView }>> = {
   film: dynamic(() => import("./film/FilmCard")),
-  nhatky: dynamic(() => import("./nhatky/DiaryCard")),
+  diary: dynamic(() => import("./diary/DiaryCard")),
   mixtape: dynamic(() => import("./mixtape/MixtapeCard")),
   terminal: dynamic(() => import("./terminal/TerminalCard")),
-  chuyenbay: dynamic(() => import("./chuyenbay/BoardingCard")),
-  santruong: dynamic(() => import("./santruong/SanTruongCard")),
-  tkb: dynamic(() => import("./tkb/TkbCard")),
-  dethuong: dynamic(() => import("./dethuong/CuteCard")),
+  boarding: dynamic(() => import("./boarding/BoardingCard")),
+  schoolyard: dynamic(() => import("./schoolyard/SchoolyardCard")),
+  timetable: dynamic(() => import("./timetable/TimetableCard")),
+  cute: dynamic(() => import("./cute/CuteCard")),
 };
 
-export function getTemplate(id: string | undefined, fallback: string) {
+export function getTemplate(requested: string | undefined, fallback: string) {
+  const id = normalizeTemplateId(requested);
   const key = id && components[id] ? id : components[fallback] ? fallback : "film";
   return { id: key, Component: components[key] };
 }

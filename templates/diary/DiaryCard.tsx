@@ -1,6 +1,6 @@
 "use client";
 
-/* Mẫu "Nhật ký": scrapbook trên giấy ô li, ảnh cắt dán, băng keo, sticker, giấy note. */
+/* "Diary" template: a scrapbook on grid paper, cut-out photos, tape, stickers, sticky notes. */
 import { Baloo_2, Be_Vietnam_Pro, Patrick_Hand } from "next/font/google";
 import type { InviteView } from "@/lib/view";
 import { useCountdown } from "@/lib/hooks";
@@ -17,7 +17,7 @@ export default function DiaryCard({ view }: { view: InviteView }) {
   const { units } = useCountdown(d.iso);
   const gallery = photos.gallery;
   const portrait: Shot = { ...photos.portrait, caption: `Ảnh ${g.name}` };
-  const side = gallery[1] ?? gallery[0]; // ảnh nhỏ dán chéo cạnh ảnh chính
+  const side = gallery[1] ?? gallery[0]; // small photo taped at an angle next to the main photo
   const wall = gallery.slice(0, 6);
 
   return (
