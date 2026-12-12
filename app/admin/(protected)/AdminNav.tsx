@@ -8,6 +8,7 @@ import { adminActivity, type Activity, type ActivityItem, type ActivityKind } fr
 import { adminText } from "@/lib/admin-dict";
 import { optionText, templateOptions } from "@/lib/templates-meta";
 import { setAdminTheme } from "../theme-actions";
+import { SAFETY_POLL_MS, useLive } from "@/lib/live-client";
 import { common, LANG_COOKIE, type Lang } from "@/lib/i18n";
 import s from "../generator.module.css";
 
@@ -71,6 +72,10 @@ export default function AdminNav({ lang, name, main, invite, unread, owner, them
     setBell(Notification.permission === "denied" ? "blocked" : Notification.permission === "granted" && local.get(`kg.bell.${owner}`) === "on" ? "on" : "off");
   }, [owner]);
 
+  // Live: refresh as soon as a guest does something (then the 30-second poll is only a safety net)
+  const tickRef = useRef<() => void>(() => {});
+  const live = useLive("admin", () => tickRef.current());
+
   // Poll: the page being looked at counts as seen; the first visit on a browser starts from now
   useEffect(() => {
     let stop = false;
@@ -107,13 +112,14 @@ export default function AdminNav({ lang, name, main, invite, unread, owner, them
         };
       } catch {}
     };
+    tickRef.current = tick;
     tick();
-    const timer = setInterval(tick, POLL_MS);
+    const timer = setInterval(tick, live ? SAFETY_POLL_MS : POLL_MS);
     return () => {
       stop = true;
       clearInterval(timer);
     };
-  }, [owner, path, router, t]);
+  }, [owner, path, router, t, live]);
 
   // The total in the tab's title, so a pinned admin tab shows there is something new
   // (kept when Next.js rewrites the title on navigation)

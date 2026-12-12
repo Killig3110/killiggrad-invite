@@ -1,8 +1,10 @@
 "use client";
 
-/* Chat inbox: conversations newest first with unread counts; the open conversation checks for new messages every
-   few seconds. On phones the list and the conversation take turns. */
-import { useEffect, useRef, useState, useTransition } from "react";
+/* Chat inbox: conversations newest first with unread counts; the open conversation shows new messages at once
+   through the live channel (lib/live-client.tsx), or checks every few seconds without it. On phones the list and the
+   conversation take turns. */
+import { useCallback, useEffect, useRef, useState, useTransition } from "react";
+import { SAFETY_POLL_MS, useLive } from "@/lib/live-client";
 import { useRouter } from "next/navigation";
 import { adminText } from "@/lib/admin-dict";
 import { locale, type Lang } from "@/lib/i18n";
@@ -19,12 +21,14 @@ export default function Inbox({ lang, initial, open: first }: { lang: Lang; init
   const [open, setOpen] = useState(first);
   const fmt = new Intl.DateTimeFormat(locale(lang), { dateStyle: "short", timeStyle: "short", timeZone: "Asia/Ho_Chi_Minh" });
 
-  useEffect(() => {
-    const id = setInterval(() => {
-      if (!document.hidden) loadInbox().then((x) => x && setThreads(x));
-    }, POLL_MS * 2);
-    return () => clearInterval(id);
+  const refresh = useCallback(() => {
+    if (!document.hidden) loadInbox().then((x) => x && setThreads(x));
   }, []);
+  const live = useLive("admin", refresh);
+  useEffect(() => {
+    const id = setInterval(refresh, live ? SAFETY_POLL_MS : POLL_MS * 2);
+    return () => clearInterval(id);
+  }, [refresh, live]);
 
   function pick(id: string) {
     setOpen(id);
@@ -104,14 +108,17 @@ function Conversation({ lang, thread, onBack, onSent }: { lang: Lang; thread: Th
     });
   }
 
-  useEffect(() => {
-    const tick = () => {
-      if (!document.hidden) loadThread(thread.guestId, last.current).then((x) => x && add(x));
-    };
-    tick();
-    const id = setInterval(tick, POLL_MS);
-    return () => clearInterval(id);
+  const tick = useCallback(() => {
+    if (!document.hidden) loadThread(thread.guestId, last.current).then((x) => x && add(x));
   }, [thread.guestId]);
+  const live = useLive("admin", tick);
+  useEffect(() => {
+    tick();
+  }, [tick]);
+  useEffect(() => {
+    const id = setInterval(tick, live ? SAFETY_POLL_MS : POLL_MS);
+    return () => clearInterval(id);
+  }, [tick, live]);
 
   useEffect(() => {
     box.current?.scrollTo({ top: box.current.scrollHeight });

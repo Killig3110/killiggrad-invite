@@ -5,6 +5,7 @@
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { requireAdmin } from "@/lib/auth";
+import { signal } from "@/lib/live";
 import { getInvite, saveInvite } from "@/lib/content";
 import { cleanupPhotos } from "@/lib/photo-cleanup";
 import { LEFT, WAY, type DayPlan } from "@/lib/day";
@@ -61,6 +62,7 @@ export async function setMySpot(spot: string): Promise<Board | null> {
     const invite = await getInvite(owner);
     if (spot && spot !== WAY && spot !== LEFT && !invite.day.spots.some((s) => s.id === spot)) return null;
     await setPresence(owner, OWNER_WHO, spot);
+    signal(owner, ["day"]);
   } catch {
     return null;
   }
@@ -71,6 +73,7 @@ export async function approveWall(id: number, approved: boolean): Promise<boolea
   const { owner } = await requireAdmin();
   try {
     await setCheckinApproved(owner, id, approved === true);
+    signal(owner, ["day"]);
     return true;
   } catch {
     return false;
@@ -123,6 +126,7 @@ export async function replyChat(guestId: string, body: string, afterId = 0): Pro
     const guests = await listGuests(owner);
     if (!guests.some((g) => g.id === guestId)) return null;
     await addChat(owner, guestId, true, String(body ?? ""));
+    signal(owner, ["guest", "admin"], guestId);
     return (await listChat(owner, guestId, afterId)).map(lineOf);
   } catch {
     return null;

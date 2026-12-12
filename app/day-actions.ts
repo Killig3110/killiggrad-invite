@@ -11,6 +11,7 @@ import { guestLabel } from "@/lib/guest";
 import { guestOf } from "@/lib/guest-access";
 import { addChat, listChat, listGuests, listPresence, listWall, markChatSeen, OWNER_WHO, setPresence, type StoredGuest } from "@/lib/store";
 import { allow } from "@/lib/rate-limit";
+import { signal } from "@/lib/live";
 
 export type DayError = "badLink" | "noStore" | "closed" | "failed";
 
@@ -75,6 +76,7 @@ export async function setMySpot(token: string, site: string, spot: string): Prom
     const ok = spot === WAY || spot === LEFT || spot === "" || invite.day.spots.some((s) => s.id === spot);
     if (!ok) return { ok: false, error: "failed" };
     await setPresence(g.owner, g.id, spot);
+    signal(g.owner, ["day"]);
     return { ok: true, live: await live(g) };
   } catch {
     return { ok: false, error: "failed" };
@@ -113,6 +115,7 @@ export async function sendChat(token: string, site: string, body: string, afterI
   if (!(await allow("chat", g.id))) return { ok: false, error: "slow" };
   try {
     await addChat(g.owner, g.id, false, String(body ?? ""));
+    signal(g.owner, ["guest", "admin"], g.id);
     return { ok: true, lines: (await listChat(g.owner, g.id, afterId)).map(lineOf) };
   } catch (e) {
     const m = e instanceof Error ? e.message : "";

@@ -103,11 +103,13 @@ export default async function AdminLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const { theme } = await adminTheme();
+  const { pref, theme } = await adminTheme();
   return (
     <div
       data-admin-root
       data-admin-theme={theme || undefined}
+      data-admin-theme-pref={pref}
+      data-admin-theme-base={theme}
       className={`${s.root} ${sans.variable} ${themeFonts}`}
     >
       {children}

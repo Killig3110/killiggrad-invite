@@ -149,3 +149,17 @@ create index if not exists chats_guest_idx on public.chats (guest_id, id);
 
 grant select, insert, update, delete on public.presence, public.chats to service_role;
 grant usage, select on all sequences in schema public to service_role;
+
+-- ---------- Live updates (Supabase Realtime) ----------
+-- When a guest writes a wish, a chat message, a check-in photo or "I'm at...", the site's server sends a tiny signal
+-- on a Realtime Broadcast channel (lib/live.ts). Open pages listening on it fetch the new data at once through the
+-- server (the signal carries no names or text). Pages fall back to checking every few seconds if Realtime is down.
+-- Channel names are unguessable: a hash of this random salt (readable only by the server) with the invite's owner,
+-- the kind of update and, for chat, the guest's id.
+create table if not exists public.rt_salt (
+  id    smallint primary key default 1 check (id = 1),
+  salt  text not null default md5(gen_random_uuid()::text) || md5(gen_random_uuid()::text)
+);
+alter table public.rt_salt enable row level security;
+insert into public.rt_salt (id) values (1) on conflict (id) do nothing;
+grant select on public.rt_salt to service_role;

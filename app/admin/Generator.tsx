@@ -11,6 +11,7 @@ import { common, isLang, type Lang } from "@/lib/i18n";
 import { createGuests, loadGuests, reissueGuest, removeGuest, type GuestError, type GuestLink } from "./guest-actions";
 import s from "./generator.module.css";
 import { BulkExport, GuestExport, type Exp } from "./ExportDialogs";
+import { useThemePreview } from "./useThemePreview";
 import IntroPreview from "./IntroPreview";
 
 /* Old history (from before signed links) lives in localStorage. Only read to offer remaking signed links. */
@@ -103,6 +104,8 @@ export default function Generator({ path, shareTemplate, shareTemplateEn, lang, 
   const [canShare, setCanShare] = useState(false);
   const [qrFor, setQrFor] = useState<GuestLink | null>(null);
   const [bulkOpen, setBulkOpen] = useState(false);
+  // Admin look follows the template picked for this guest ("" = the invite's default)
+  useThemePreview(tab === "one" ? tpl || null : null);
   const [busy, startBusy] = useTransition();
 
   useEffect(() => {

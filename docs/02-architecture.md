@@ -16,7 +16,7 @@ app/
   page.tsx              The card (/). Reads the guest from the link, picks a template and a language, renders it + the two buttons
   GuestLayer.tsx        Everything over the invite: button row (Reply, Today, chat, Zalo/Messenger/phone) in the template's colours
                         (lib/guest-theme.ts), hint bubble with an arrow, wishes rising like live-stream comments, chat note,
-                        open beacon; polls ping() in reply-actions.ts every 20 s
+                        open beacon; ping() in reply-actions.ts on every live signal, or every 20 s without one
   ReplySheet.tsx        Reply sheet for signed guest links: RSVP, wishes, chat, meeting spots
   api/checkin/route.ts  Check-in photo upload (signed link, ceremony day only, JPEG/PNG/WebP up to 4 MB)
   reply-actions.ts      Public server actions: sendRsvp, sendMessage, markOpened (each verifies the signed token)
@@ -100,6 +100,13 @@ scripts/build-icons.py  Regenerates the site icons with Pillow (python3 scripts/
 - Contact buttons: Zalo (`zalo.me/<number>`), Messenger (`m.me/<username>`) and Call (`tel:`), from `invite.contacts` edited at `/admin/content`. Shown in the sheet for signed links only, so the owner's number isn't on the public page. They work even before Supabase is set up.
 - Check-in: during the check-in window the sheet starts with "Check in today". The phone shrinks the photo to 1600px JPEG (stripping EXIF/GPS) and posts it to `/api/checkin`, which checks the signature, the window (the admin is always allowed, to test), the type, the first bytes and the size, then stores it in the private `checkins` bucket. At most 10 photos per guest.
 - Strings live in `common[lang].reply` (`lib/i18n.ts`).
+
+## Live updates (Supabase Realtime)
+- After a guest or the owner writes something (RSVP, wish, chat, check-in photo, "I'm at"), the server action calls `signal(owner, kinds, guestId)` (`lib/live.ts`). After the response it POSTs a tiny `ping` (no names, no text) to Supabase Realtime's REST broadcast endpoint with the secret key.
+- Kinds: `wish` (guestbook changed), `day` (photo wall or meeting spots changed), `guest` (one guest's chat changed), `admin` (anything the admin menu counts). The channel name is `kg:` + the first 32 hex characters of sha256(`salt|kind|owner|guestId`); the salt is a random value in the `rt_salt` table that only the server can read, so channel names can't be guessed.
+- Pages get a `LiveConfig` (project URL, publishable key, their channel names) from the server: guests with a signed link and the owner on their invite (`app/invite-page.tsx`), the admin in `app/admin/(protected)/layout.tsx`. `useLive(kind, refresh)` in `lib/live-client.tsx` (loads `@supabase/realtime-js` lazily, one shared socket and one channel per name) calls `refresh` within about a second of a ping and once after a reconnect.
+- Fallback: while a channel is connected, parts poll only every 60 s as a safety net; when it isn't (no `SUPABASE_PUBLISHABLE_KEY`, Realtime down, a network that blocks WebSockets) they keep their old intervals (chat 5 s, ceremony day 20 s, wishes 20 s, admin menu 30 s).
+- The data itself still only travels through the site's server actions, which check the signed link or the admin session as before.
 
 ## Languages (Vietnamese and English)
 - English is optional per invite (`invite.en.on`, a switch in the English section of `/admin/content`). Off: the page is always Vietnamese, the EN / VI button is hidden and the link page offers no English links. Content saved before the switch existed counts as on if any English text was written.
