@@ -6,7 +6,7 @@
 import QRCode from "qrcode";
 
 export type Format = "png" | "jpg" | "pdf";
-export type Kind = "card" | "qr";
+export type Kind = "card" | "qr" | "full";
 export type Item = { name: string; blob: Blob; w: number; h: number };
 
 export const BRAND = "KilligGrad";
@@ -158,6 +158,43 @@ export async function cardImage(ogUrl: string): Promise<HTMLImageElement> {
   } finally {
     setTimeout(() => URL.revokeObjectURL(url), 5000);
   }
+}
+
+/** The whole card as the guest sees it on a phone (430px wide, drawn at up to 3x), envelope already open.
+    Loads the guest's link with ?shot=1 in a hidden iframe; app/ShotHelper.tsx inside it draws the page. */
+export function fullCard(link: string, width = 430): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const f = document.createElement("iframe");
+    f.setAttribute("aria-hidden", "true");
+    f.tabIndex = -1;
+    Object.assign(f.style, { position: "fixed", left: "0", top: "0", width: `${width}px`, height: "900px", opacity: "0", pointerEvents: "none", zIndex: "-1", border: "0" });
+    const u = new URL(link, location.href);
+    u.searchParams.set("shot", "1");
+    const done = (err?: Error, img?: HTMLImageElement) => {
+      clearTimeout(timer);
+      window.removeEventListener("message", onMsg);
+      f.remove();
+      if (err) reject(err);
+      else resolve(img!);
+    };
+    const timer = setTimeout(() => done(new Error("shot timeout")), 60_000);
+    const onMsg = (e: MessageEvent) => {
+      if (e.origin !== location.origin || e.source !== f.contentWindow) return;
+      const m = e.data as { kg?: string; blob?: Blob; error?: string };
+      if (m.kg === "shot-ready") f.contentWindow?.postMessage({ kg: "shot", scale: 3 }, location.origin);
+      else if (m.kg === "shot-fail") done(new Error(m.error));
+      else if (m.kg === "shot-done" && m.blob) {
+        const url = URL.createObjectURL(m.blob);
+        loadImage(url)
+          .then((img) => done(undefined, img))
+          .catch((er) => done(er))
+          .finally(() => setTimeout(() => URL.revokeObjectURL(url), 5000));
+      }
+    };
+    window.addEventListener("message", onMsg);
+    f.src = u.toString();
+    document.body.appendChild(f);
+  });
 }
 
 /** Draw a source on a canvas and encode it (JPG gets a white background) */

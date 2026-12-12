@@ -21,6 +21,7 @@ import { guestTheme } from "@/lib/guest-theme";
 import { toShown, type ShownMessage } from "@/lib/wishes";
 import type { Replies } from "./ReplySheet";
 import GuestLayer from "./GuestLayer";
+import ShotHelper from "./ShotHelper";
 import Landing from "./Landing";
 import { landingText } from "@/lib/landing";
 import r from "./reply.module.css";
@@ -129,6 +130,15 @@ export async function InvitePage({ owner, p }: { owner: string; p: Params }) {
   const tpl = await pickTemplate(owner, invite, p, guest?.template);
   const view = buildView(guest, invite, lang, owner);
   const guestId = guest && "id" in guest ? guest.id : undefined;
+  // ?shot=1: the admin exporting the whole card (app/ShotHelper.tsx). Envelope open, no guest bar. Owner only.
+  if (p.shot === "1" && (await isOwner(owner)))
+    return (
+      <>
+        <script dangerouslySetInnerHTML={{ __html: 'document.documentElement.dataset.kgOpen="1"' }} />
+        <tpl.Component view={view} />
+        <ShotHelper />
+      </>
+    );
   const token = guestId ? ((Array.isArray(p.to) ? p.to[0] : p.to) ?? "") : "";
   const [replies, day, mineWishes] = await Promise.all([
     loadReplies(owner, guestId, lang),
