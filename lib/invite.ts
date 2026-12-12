@@ -56,6 +56,9 @@ export const invite = {
   // "Let me know" button: a Zalo link (https://zalo.me/09xxxxxxxx) or Messenger (https://m.me/facebook.name). Empty = hide the button.
   contactUrl: "",
   contactLabel: "Báo tui biết",
+  // Contact buttons in the guest's Reply sheet (signed links only): Zalo (phone number or zalo.me link),
+  // Messenger (Facebook username or m.me link), phone number to call. Empty = hidden. Edited at /admin/content.
+  contacts: { zalo: "", messenger: "", phone: "" },
   // How to address the guest when the link has no name
   fallbackGuest: "bạn",
   // Suggested message on the link generator page. {guest} = honorific + name, {call} = honorific (or name), {link} = the link

@@ -78,6 +78,7 @@ export default function Editor({ initial, store, lang }: { initial: Invite; stor
   const setE = (k: keyof Invite["event"], v: string | number) => setD((x) => ({ ...x, event: { ...x.event, [k]: v } }));
   const setTop = (k: "message" | "letter" | "contactUrl" | "contactLabel" | "fallbackGuest" | "shareTemplate" | "template", v: string) =>
     setD((x) => ({ ...x, [k]: v }));
+  const setC = (k: keyof Invite["contacts"], v: string) => setD((x) => ({ ...x, contacts: { ...x.contacts, [k]: v } }));
   const setEn = (k: keyof Invite["en"], v: string) => setD((x) => ({ ...x, en: { ...x.en, [k]: v } }));
   const setPhotos = (p: Partial<Invite["photos"]>) => setD((x) => ({ ...x, photos: { ...x.photos, ...p } }));
   const setShot = (i: number, p: Partial<Shot>) => setPhotos({ gallery: d.photos.gallery.map((x, j) => (j === i ? { ...x, ...p } : x)) });
@@ -321,6 +322,15 @@ export default function Editor({ initial, store, lang }: { initial: Invite; stor
             </Field>
             <Field label={t.contactLabel}>
               <input value={d.contactLabel} onChange={(e) => setTop("contactLabel", e.target.value)} maxLength={40} />
+            </Field>
+            <Field label={t.zalo} hint={t.zaloHint}>
+              <input inputMode="tel" value={d.contacts.zalo} onChange={(e) => setC("zalo", e.target.value)} maxLength={80} placeholder="0901234567" />
+            </Field>
+            <Field label={t.messenger} hint={t.messengerHint}>
+              <input value={d.contacts.messenger} onChange={(e) => setC("messenger", e.target.value)} maxLength={80} placeholder="m.me/..." />
+            </Field>
+            <Field label={t.phone} hint={t.phoneHint}>
+              <input type="tel" value={d.contacts.phone} onChange={(e) => setC("phone", e.target.value)} maxLength={20} placeholder="0901234567" />
             </Field>
             <Field label={t.fallback} hint={t.fallbackHint}>
               <input value={d.fallbackGuest} onChange={(e) => setTop("fallbackGuest", e.target.value)} maxLength={20} />

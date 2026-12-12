@@ -29,7 +29,7 @@ Environment variable changes only take effect after a **Redeploy**.
 ### Set up Supabase (once, free)
 1. Go to https://supabase.com, sign in with GitHub.
 2. **New project**: any name, a strong database password (save it somewhere; the site does not use it), region **Southeast Asia (Singapore)**, Free plan. Wait about a minute.
-3. **SQL Editor** > New query > paste the whole of `supabase/schema.sql` > **Run**. It is safe to run again.
+3. **SQL Editor** > New query > paste the whole of `supabase/schema.sql` > **Run**. It is safe to run again: when a later PR adds tables to the file, paste and run the whole file again.
 4. **Project Settings > Data API**: copy the Project URL into `SUPABASE_URL`.
 5. **Project Settings > API Keys > Secret keys**: create or reveal a secret key (`sb_secret_...`) and copy it into `SUPABASE_SECRET_KEY`. Do not use the publishable key.
 6. Add `GUEST_LINK_SECRET` (`openssl rand -base64 32`), `SUPABASE_URL` and `SUPABASE_SECRET_KEY` on Vercel for **Production and Preview**.

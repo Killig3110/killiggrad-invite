@@ -7,6 +7,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { invite as defaults, type Invite } from "./invite";
 import { normalizeTemplateId, templateOptions } from "./templates-meta";
+import { normalizeContacts } from "./contact";
 
 const BLOB_PATH = "config/invite.json";
 // When running locally (no Vercel Blob), save to this file instead so the admin pages can be tried out.
@@ -151,6 +152,7 @@ export function normalize(input: unknown): Invite {
     },
     contactUrl: httpUrl(i.contactUrl, d.contactUrl),
     contactLabel: str(i.contactLabel, d.contactLabel, 40) || d.contactLabel,
+    contacts: i.contacts === undefined ? d.contacts : normalizeContacts(i.contacts),
     fallbackGuest: str(i.fallbackGuest, d.fallbackGuest, 20) || d.fallbackGuest,
     shareTemplate: str(i.shareTemplate, d.shareTemplate, 500) || d.shareTemplate,
   };
