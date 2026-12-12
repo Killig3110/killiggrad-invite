@@ -9,7 +9,7 @@ import { getInvite } from "@/lib/content";
 import { LEFT, WAY } from "@/lib/day";
 import { guestLabel } from "@/lib/guest";
 import { guestOf } from "@/lib/guest-access";
-import { addChat, listChat, listGuests, listPresence, listWall, markChatSeen, OWNER_WHO, setPresence, type StoredGuest } from "@/lib/store";
+import { addChat, guestsByIds, listChat, listPresence, listWall, markChatSeen, OWNER_WHO, setPresence, type StoredGuest } from "@/lib/store";
 import { allow } from "@/lib/rate-limit";
 import { signal } from "@/lib/live";
 import { notifyOwner } from "@/lib/push";
@@ -35,7 +35,9 @@ async function dayGuest(token: unknown, site: unknown): Promise<StoredGuest | Da
 }
 
 async function live(g: StoredGuest): Promise<DayLive> {
-  const [invite, presence, guests, wall] = await Promise.all([getInvite(g.owner), listPresence(g.owner), listGuests(g.owner), listWall(g.owner)]);
+  const [invite, presence, wall] = await Promise.all([getInvite(g.owner), listPresence(g.owner), listWall(g.owner)]);
+  // Names of the guests shown only (present or on the wall), not the whole guest list
+  const guests = await guestsByIds(g.owner, [...presence.map((p) => p.who).filter((w) => w !== OWNER_WHO), ...wall.map((c) => c.guest_id)]);
   const names = new Map(guests.map((x) => [x.id, guestLabel({ prefix: x.prefix, name: x.name })]));
   const spots = new Set([...invite.day.spots.map((s) => s.id), WAY]);
   const at: Record<string, string[]> = {};
@@ -62,6 +64,7 @@ async function live(g: StoredGuest): Promise<DayLive> {
 export async function loadDay(token: string, site: string): Promise<{ ok: true; live: DayLive } | { ok: false; error: DayError }> {
   const g = await dayGuest(token, site);
   if (typeof g === "string") return { ok: false, error: g };
+  if (!(await allow("poll", g.id))) return { ok: false, error: "failed" };
   try {
     return { ok: true, live: await live(g) };
   } catch {
@@ -72,6 +75,7 @@ export async function loadDay(token: string, site: string): Promise<{ ok: true; 
 export async function setMySpot(token: string, site: string, spot: string): Promise<{ ok: true; live: DayLive } | { ok: false; error: DayError }> {
   const g = await dayGuest(token, site);
   if (typeof g === "string") return { ok: false, error: g };
+  if (!(await allow("poll", g.id))) return { ok: false, error: "failed" };
   try {
     const invite = await getInvite(g.owner);
     const ok = spot === WAY || spot === LEFT || spot === "" || invite.day.spots.some((s) => s.id === spot);
@@ -101,6 +105,7 @@ const lineOf = (c: { id: number; from_owner: boolean; body: string; created_at: 
 export async function loadChat(token: string, site: string, afterId = 0): Promise<ChatResult> {
   const g = await guestOf(token, site);
   if (typeof g === "string") return { ok: false, error: g };
+  if (!(await allow("poll", g.id))) return { ok: false, error: "slow" };
   try {
     const rows = await listChat(g.owner, g.id, afterId);
     if (rows.some((c) => c.from_owner && !c.seen)) await markChatSeen(g.owner, g.id, "guest");

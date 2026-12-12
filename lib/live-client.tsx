@@ -87,10 +87,17 @@ export function useLive(kind: LiveKind, refresh: () => void): boolean {
     if (!url || !key || !topic) return;
     let last = 0;
     let timer: ReturnType<typeof setTimeout> | undefined;
-    // Several signals in a row (e.g. a message and its "seen" mark) give one refresh
+    let recent: number[] = [];
+    // Several signals in a row (e.g. a message and its "seen" mark) give one refresh. Channels are public, so someone
+    // holding a guest link could flood one with pings: after more than 10 signals in 10 s, refresh at most every 10 s.
     const fire = () => {
+      const now = Date.now();
+      recent = recent.filter((t) => now - t < 10_000);
+      recent.push(now);
+      if (recent.length > 50) recent = recent.slice(-50);
       if (timer) return;
-      const wait = Math.max(0, last + 1000 - Date.now());
+      const gap = recent.length > 10 ? 10_000 : 1000;
+      const wait = Math.max(0, last + gap - now);
       timer = setTimeout(() => {
         timer = undefined;
         last = Date.now();

@@ -66,6 +66,7 @@ export async function ping(site: string, token: string, lang: Lang, afterWish = 
   const g = token ? await guestOf(token, site) : "badLink";
   const owner = typeof g === "string" ? ((await isOwner(site)) ? site : null) : g.owner;
   if (!owner) return { ok: false };
+  if (typeof g !== "string" && !(await allow("poll", g.id))) return { ok: false };
   try {
     const [rows, unread] = await Promise.all([
       listMessages(owner, { approvedOnly: true }),
