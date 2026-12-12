@@ -5,7 +5,7 @@ import { isLang, type Lang } from "./i18n";
 
 export type Guest = { prefix: string; name: string; template?: string; lang?: Lang; id?: string };
 
-export const PREFIXES = ["bạn", "anh", "chị", "em", "cô", "chú", "dì", "thầy", "ông", "bà", "cả nhà", "gia đình"];
+export const PREFIXES = ["bạn", "anh", "chị", "em", "cô", "chú", "bác", "dì", "cậu", "mợ", "thầy", "ông", "bà", "cả nhà", "gia đình"];
 
 export function clean(s: unknown) {
   return String(s ?? "")
