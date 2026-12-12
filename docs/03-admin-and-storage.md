@@ -88,3 +88,11 @@ Layout follows the mockup in `ux/link-generator`: three tabs on the left, a live
 
 ## Deleting a friend account
 `/admin/users` > Delete does not remove the account at once. It sets `accounts.delete_at` to now + 3 days: from that moment the friend cannot log in (their session is rejected), their invite answers 404, and the row shows the time left with a **Restore** button that clears `delete_at` and brings everything back. When the countdown ends, `lib/purge.ts` removes everything that belonged to the account: guests, replies, wishes, opens, check-ins and their private photos (`deleteOwnerData`), the photos on Blob under `photos/u/<username>/` plus any other Blob photo their invite referenced that the main invite does not use, the invite file `config/u/<username>/invite.json`, and the account row. The purge runs when the main admin opens `/admin/users` and once a day from Vercel Cron (`/api/cron/purge`, protected by `CRON_SECRET`). Needs the `delete_at` column: run `supabase/schema.sql` again after updating. Friends upload only under their own `photos/u/<username>/` prefix (checked by the upload route).
+
+## Admin look (themes)
+- The admin follows the logged-in person's invite: its default template picks a matching theme (`lib/admin-theme.ts`, `app/admin/themes.css`). Each theme only swaps the design tokens of `generator.module.css` (`--bg`, `--panel`, `--ink`, `--accent`...), a heading font and a light background motif, so every admin page follows without page-specific CSS.
+- The sidebar has a picker: "match the invite" (default), "default" (the neutral look) or any one theme. The choice is the `kg_admin_theme` cookie on that browser (path `/admin`). The login page always uses the default look.
+- Theme fonts are loaded with `preload: false`, so only the active theme's font file is downloaded.
+
+## Setup check (`/admin/setup`, main admin only)
+Lists every Vercel variable from 04 as set / not set / not right (lengths and formats only, never values) and probes each Supabase table with a column from the latest `supabase/schema.sql`, so a schema that needs to be run again shows up with the fix to apply.

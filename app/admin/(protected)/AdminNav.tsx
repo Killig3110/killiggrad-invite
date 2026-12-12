@@ -6,6 +6,8 @@ import { useEffect, useRef, useState } from "react";
 import { logout } from "../actions";
 import { adminActivity, type Activity, type ActivityItem, type ActivityKind } from "../activity-actions";
 import { adminText } from "@/lib/admin-dict";
+import { optionText, templateOptions } from "@/lib/templates-meta";
+import { setAdminTheme } from "../theme-actions";
 import { common, LANG_COOKIE, type Lang } from "@/lib/i18n";
 import s from "../generator.module.css";
 
@@ -32,7 +34,7 @@ const local = {
 /** name = who is logged in; main = the main admin (sees Users); path = their invite's address; owner = whose invite.
     The menu shows what is new since the owner last opened each page (remembered on this browser), polls every
     30 seconds, puts the total in the tab's title and, if the owner turns it on, shows a browser notification. */
-export default function AdminNav({ lang, name, main, invite, unread, owner }: { lang: Lang; name: string; main: boolean; invite: string; unread: number; owner: string }) {
+export default function AdminNav({ lang, name, main, invite, unread, owner, themePref, themeNow }: { lang: Lang; name: string; main: boolean; invite: string; unread: number; owner: string; themePref: string; themeNow: string }) {
   const path = usePathname();
   const router = useRouter();
   const t = adminText[lang].nav;
@@ -54,7 +56,7 @@ export default function AdminNav({ lang, name, main, invite, unread, owner }: { 
       { href: "/admin/day", label: t.day, icon: "pin" },
       { href: "/admin/checkins", label: t.checkins, icon: "camera", n: count("checkins") },
     ] },
-    { label: t.gAccount, items: [main ? { href: "/admin/users", label: t.users, icon: "users" } : { href: "/admin/account", label: t.account, icon: "user" }] },
+    { label: t.gAccount, items: main ? [{ href: "/admin/users", label: t.users, icon: "users" }, { href: "/admin/setup", label: t.setup, icon: "check" }] : [{ href: "/admin/account", label: t.account, icon: "user" }] },
   ];
   const total = count("rsvp") + count("book") + count("checkins") + count("chat");
   const [open, setOpen] = useState(false);
@@ -204,6 +206,29 @@ export default function AdminNav({ lang, name, main, invite, unread, owner }: { 
               <span>{bell === "on" ? t.bellOnShort : t.bellShort}</span>
             </button>
           )}
+          <div className={s.nItem} title={t.themeHint}>
+            <Svg d={ICON.palette} />
+            <select
+              className={s.themeSel}
+              aria-label={t.theme}
+              value={themePref}
+              onChange={async (e) => {
+                await setAdminTheme(e.target.value).catch(() => {});
+                router.refresh();
+              }}
+            >
+              <option value="auto">
+                {t.themeAuto}
+                {themeNow && themePref === "auto" ? ` (${optionText(templateOptions.find((o) => o.id === themeNow) ?? templateOptions[0], lang).label})` : ""}
+              </option>
+              <option value="default">{t.themeDefault}</option>
+              {templateOptions.map((o) => (
+                <option key={o.id} value={o.id}>
+                  {optionText(o, lang).label}
+                </option>
+              ))}
+            </select>
+          </div>
           <button type="button" className={s.nItem} onClick={switchLang} aria-label={common[lang].switchLabel}>
             <Svg d={ICON.globe} />
             <span>{t.langName}</span>
@@ -232,6 +257,8 @@ const ICON = {
   camera: <path d="M4 8h3l2-3h6l2 3h3v11H4zM12 16.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z" />,
   users: <path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M16 3.5a4 4 0 0 1 0 7.5M18 14a6 6 0 0 1 4 7" />,
   user: <path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0" />,
+  palette: <path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.6-.8 1.6-1.6 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-.9.7-1.6 1.6-1.6H16a5 5 0 0 0 5-5c0-4-4-7.4-9-7.4zM7.5 12.5h.01M9.5 8h.01M14.5 8h.01M17 11.5h.01" />,
+  check: <path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3zM8.5 12l2.5 2.5 4.5-5" />,
   open: <path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6" />,
   bell: <path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4" />,
   bellOn: <path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4M3 6l2 1.5M21 6l-2 1.5" />,
