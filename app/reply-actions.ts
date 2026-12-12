@@ -9,6 +9,7 @@ import { addMessage, canStore, listMessages, recordOpen, saveRsvp, unreadForGues
 import { toShown, type ShownMessage } from "@/lib/wishes";
 import { isLang, type Lang } from "@/lib/i18n";
 import { allow } from "@/lib/rate-limit";
+import { signal } from "@/lib/live";
 
 export type ReplyError = "badLink" | "noStore" | "empty" | "tooMany" | "slow" | "failed";
 export type RsvpResult = { ok: true; attending: boolean; companions: number } | { ok: false; error: ReplyError };
@@ -20,6 +21,7 @@ export async function sendRsvp(token: string, site: string, attending: boolean, 
   if (!(await allow("rsvp", g.id))) return { ok: false, error: "slow" };
   try {
     const r = await saveRsvp(g, attending === true, companions);
+    signal(g.owner, ["admin"]);
     return { ok: true, attending: r.attending, companions: r.companions };
   } catch {
     return { ok: false, error: "failed" };
@@ -32,6 +34,7 @@ export async function sendMessage(token: string, site: string, body: string, lan
   if (!(await allow("wish", g.id))) return { ok: false, error: "slow" };
   try {
     const m = await addMessage(g, String(body ?? ""));
+    signal(g.owner, ["wish", "admin"]);
     return { ok: true, wish: toShown([m], isLang(lang) ? lang : "vi")[0] };
   } catch (e) {
     const code = e instanceof Error ? e.message : "";

@@ -1,6 +1,7 @@
 /* Check-in photo upload from the invite (signed guest links only, on the day of the ceremony).
    The browser shrinks the photo first; the file goes to a private storage bucket only the admin can see. */
 import { NextResponse } from "next/server";
+import { signal } from "@/lib/live";
 import { isOwner } from "@/lib/auth";
 import { ownerActive } from "@/lib/accounts";
 import { MAIN_OWNER, ownerFromSegment } from "@/lib/owner";
@@ -43,6 +44,7 @@ export async function POST(req: Request) {
     const guest = await getGuest(token.id);
     if (!guest || guest.owner !== owner || (guest.link_v ?? 1) !== (token.v ?? 1)) return fail("badLink", 403);
     await addCheckin(guest, bytes, photo.type, { caption: String(form.get("caption") ?? ""), shared: form.get("share") === "1" });
+    signal(owner, ["day", "admin"]);
     return NextResponse.json({ ok: true });
   } catch (e) {
     const m = e instanceof Error ? e.message : "";

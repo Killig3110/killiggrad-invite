@@ -12,6 +12,7 @@
     "node": ">=20.9.0"
   },
   "dependencies": {
+    "@supabase/realtime-js": "^2.120.0",
     "@vercel/blob": "^2.9.0",
     "fflate": "^0.8.4",
     "modern-screenshot": "^4.7.0",
@@ -20,13 +21,15 @@
     "qrcode": "^1.5.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "server-only": "^0.0.1"
+    "server-only": "^0.0.1",
+    "web-push": "^4.0.0"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
     "@types/qrcode": "^1.5.6",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
+    "@types/web-push": "^3.6.4",
     "typescript": "^7.0.2"
   }
 }

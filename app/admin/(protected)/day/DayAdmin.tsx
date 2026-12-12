@@ -5,7 +5,8 @@
    2. Meeting spots and map: a note for the day, a map picture with a pin per spot, the spots themselves.
    3. Who is where: what guests set on the invite, and where the owner is (shown to guests). */
 import { ownerOfPath } from "@/lib/owner";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useCallback, useEffect, useRef, useState, useTransition } from "react";
+import { SAFETY_POLL_MS, useLive } from "@/lib/live-client";
 import { adminText } from "@/lib/admin-dict";
 import { LEFT, MAX_SPOTS, newSpotId, WAY, type DayPlan, type Spot } from "@/lib/day";
 import { locale, type Lang } from "@/lib/i18n";
@@ -294,18 +295,21 @@ function BoardView({ lang, plan }: { lang: Lang; plan: DayPlan }) {
   const [busy, start] = useTransition();
   const now = useRef(Date.now());
 
-  useEffect(() => {
-    const tick = () => {
-      if (document.hidden) return;
-      loadBoard().then((b) => {
-        now.current = Date.now();
-        if (b) setBoard(b);
-      });
-    };
-    tick();
-    const id = setInterval(tick, 15000);
-    return () => clearInterval(id);
+  const tick = useCallback(() => {
+    if (document.hidden) return;
+    loadBoard().then((b) => {
+      now.current = Date.now();
+      if (b) setBoard(b);
+    });
   }, []);
+  const live = useLive("day", tick);
+  useEffect(() => {
+    tick();
+  }, [tick]);
+  useEffect(() => {
+    const id = setInterval(tick, live ? SAFETY_POLL_MS : 15000);
+    return () => clearInterval(id);
+  }, [tick, live]);
 
   const name = (spot: string) => (spot === WAY ? t.way : spot === LEFT ? t.left : (plan.spots.find((x) => x.id === spot)?.name ?? spot));
   const groups = [...plan.spots.map((x) => x.id), WAY, LEFT].map((id) => ({ id, rows: (board?.rows ?? []).filter((r) => r.spot === id) })).filter((x) => x.rows.length);
