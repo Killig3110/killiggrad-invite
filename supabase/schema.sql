@@ -163,3 +163,37 @@ create table if not exists public.rt_salt (
 alter table public.rt_salt enable row level security;
 insert into public.rt_salt (id) values (1) on conflict (id) do nothing;
 grant select on public.rt_salt to service_role;
+
+-- ---------- Login security ----------
+-- Wrong-password counter shared by every server (Vercel runs several), so the limit holds: key = 'ip:<hash>' or
+-- 'user:<username>'. lib/login-guard.ts blocks a key for the rest of its 15-minute window after too many misses.
+create table if not exists public.login_fails (
+  key    text primary key,
+  count  integer not null default 0,
+  until  timestamptz not null
+);
+alter table public.login_fails enable row level security;
+
+-- Count one miss in one statement (a new window starts when the old one has ended). Returns the count so far.
+create or replace function public.login_fail(k text, window_seconds integer) returns integer
+language sql as $$
+  insert into public.login_fails as f (key, count, until) values (k, 1, now() + make_interval(secs => window_seconds))
+  on conflict (key) do update set
+    count = case when f.until < now() then 1 else f.count + 1 end,
+    until = case when f.until < now() then now() + make_interval(secs => window_seconds) else f.until end
+  returning count;
+$$;
+revoke execute on function public.login_fail(text, integer) from public, anon, authenticated;
+grant execute on function public.login_fail(text, integer) to service_role;
+
+-- Main admin logins (friends' are in accounts.sessions). Every request checks its row, so logging out, or
+-- "Sign out other devices", ends a session at once even if its cookie was copied.
+create table if not exists public.admin_sessions (
+  sid         text primary key,
+  ua          text not null default '',
+  created_at  timestamptz not null default now(),
+  expires_at  timestamptz not null
+);
+alter table public.admin_sessions enable row level security;
+
+grant select, insert, update, delete on public.login_fails, public.admin_sessions to service_role;

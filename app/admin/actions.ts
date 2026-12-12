@@ -4,7 +4,8 @@ import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { after } from "next/server";
 import { redirect } from "next/navigation";
-import { checkPassword, clearFailures, endSession, loginBlocked, recordFailure, requireAdmin, startAccountSession, startSession } from "@/lib/auth";
+import { checkPassword, endSession, requireAdmin, startAccountSession, startSession } from "@/lib/auth";
+import { clearFailures, loginBlocked, recordFailure } from "@/lib/login-guard";
 import { checkAccount } from "@/lib/accounts";
 import { cleanUsername, isNewName, MAIN_LOGIN, MAIN_OWNER, nameKey } from "@/lib/owner";
 import { deleteOwnerData, listGuests } from "@/lib/store";
@@ -26,21 +27,22 @@ async function clientIp() {
 export async function login(_: string | null, form: FormData): Promise<string | null> {
   const ip = await clientIp();
   const t = adminText[await adminLang()].login;
-  if (loginBlocked(ip)) {
-    await sleep(800);
-    return t.blocked;
-  }
   const pw = String(form.get("password") ?? "").slice(0, 200);
   const user = cleanUsername(form.get("username"));
   // No username, or "admin": the main admin (ADMIN_PASSWORD). Otherwise a friend's account.
   const main = !user || user === MAIN_LOGIN;
+  const who = main ? MAIN_LOGIN : user;
+  if (await loginBlocked(ip, who)) {
+    await sleep(800);
+    return t.blocked;
+  }
   const account = main ? null : await checkAccount(user, pw);
   if (main ? !checkPassword(pw) : !account) {
-    recordFailure(ip);
+    await recordFailure(ip, who);
     await sleep(800); // slows down password guessing
     return t.wrong;
   }
-  clearFailures(ip);
+  await clearFailures(ip, who);
   if (account) await startAccountSession(account);
   else await startSession();
   redirect("/admin");
