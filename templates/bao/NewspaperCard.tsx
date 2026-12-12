@@ -6,6 +6,7 @@ import type { InviteView } from "@/lib/view";
 import { useCountdown } from "@/lib/hooks";
 import Pic, { type Shot } from "../shared/Pic";
 import s from "./newspaper.module.css";
+import AddToCalendar from "../shared/AddToCalendar";
 
 const body = Noto_Serif({ subsets: ["latin", "vietnamese"], weight: ["400", "600"], variable: "--f-body" });
 const head = Playfair_Display({ subsets: ["latin", "vietnamese"], weight: ["900"], variable: "--f-head" });
@@ -117,9 +118,9 @@ export default function NewspaperCard({ view }: { view: InviteView }) {
 
       <nav className={s.bar} aria-label="Hành động">
         <div>
-          <a href={links.calendar} target="_blank" rel="noopener noreferrer">
+          <AddToCalendar links={links}>
             Lưu lịch
-          </a>
+          </AddToCalendar>
           <a href={links.map} target="_blank" rel="noopener noreferrer">
             Chỉ đường
           </a>

@@ -7,6 +7,7 @@ import type { InviteView } from "@/lib/view";
 import { useCountdown } from "@/lib/hooks";
 import Pic, { type Shot } from "../shared/Pic";
 import s from "./terminal.module.css";
+import AddToCalendar from "../shared/AddToCalendar";
 
 const mono = JetBrains_Mono({ subsets: ["latin", "vietnamese"], weight: ["400", "700"], variable: "--f-mono" });
 
@@ -158,9 +159,9 @@ export default function TerminalCard({ view }: { view: InviteView }) {
 
       <nav className={s.nav} aria-label="Hành động">
         <div>
-          <a href={links.calendar} target="_blank" rel="noopener noreferrer">
+          <AddToCalendar links={links}>
             Lưu lịch
-          </a>
+          </AddToCalendar>
           <a href={links.map} target="_blank" rel="noopener noreferrer">
             Chỉ đường
           </a>

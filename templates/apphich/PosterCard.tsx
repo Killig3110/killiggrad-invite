@@ -8,6 +8,7 @@ import type { InviteView } from "@/lib/view";
 import { useCountdown } from "@/lib/hooks";
 import Pic, { type Shot } from "../shared/Pic";
 import s from "./poster.module.css";
+import AddToCalendar from "../shared/AddToCalendar";
 
 const big = Anton({ subsets: ["latin", "vietnamese"], weight: "400", variable: "--f-big" });
 const body = Be_Vietnam_Pro({ subsets: ["latin", "vietnamese"], weight: ["400", "600", "800"], variable: "--f-body" });
@@ -137,9 +138,9 @@ export default function PosterCard({ view }: { view: InviteView }) {
 
       <nav className={s.bar} aria-label="Hành động">
         <div>
-          <a href={links.calendar} target="_blank" rel="noopener noreferrer">
+          <AddToCalendar links={links}>
             Lưu lịch
-          </a>
+          </AddToCalendar>
           <a href={links.map} target="_blank" rel="noopener noreferrer">
             Chỉ đường
           </a>
