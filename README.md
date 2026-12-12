@@ -85,6 +85,7 @@ Links made before signing was added now show the generic greeting; the generator
 |---|---|
 | `/admin/login` | Password login (one password from `ADMIN_PASSWORD`; 5 wrong tries in 15 minutes blocks the IP) |
 | `/admin` | Link generator, QR codes, guest list (saved on the server, with delete) |
+| `/admin/stats` | Who opened the invite (first and last time, how often), who is coming and with how many people, guestbook and photo counts, totals |
 | `/admin/guestbook` | Approve, hide or delete guestbook messages |
 | `/admin/checkins` | Check-in photos guests sent on the day (private) |
 | `/admin/content` | Edit the graduate, date and venue, invitation, letter, photos, English version, contact button, share message |

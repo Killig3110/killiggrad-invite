@@ -47,5 +47,8 @@ One person (honorific, name, template, invite language) or a whole list (one per
 ## Guestbook (`/admin/guestbook`)
 Lists messages waiting for approval first, then the ones shown on the invite. Approve shows a message on every signed invite, Hide takes it back, Delete removes it for good (after a confirmation).
 
+## Stats (`/admin/stats`)
+Totals (guests, opened, coming, not coming, total people = guests coming plus the people they bring), then one row per guest: opens (count, first and last time), their reply, and how many guestbook messages and check-in photos they sent. Guests who replied come first, then those who opened, each newest first. Opens come from the `opens` table; the admin's own visits while logged in are never counted. Times are shown in Vietnam time.
+
 ## Check-in photos (`/admin/checkins`)
 Photos guests sent, newest first, with the guest's name and time. Images load through `/admin/api/checkin/<id>`, which requires login and redirects to a Supabase link that expires after 60 seconds, so the bucket stays private. Delete removes the file and the row. The page shows the window in which guests can send photos; the admin can test any time by opening a guest's link while logged in.

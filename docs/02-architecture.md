@@ -25,6 +25,7 @@ app/
     login/              Login page
     (protected)/layout.tsx  Requires login for every page inside
     (protected)/page.tsx    /admin = link generator (Generator.tsx), each guest gets a QR code (GuestQr.tsx)
+    (protected)/stats/      /admin/stats = per-guest opens, reply, guestbook and photo counts, plus totals (server component)
     (protected)/guestbook/  /admin/guestbook = approve, hide or delete guestbook messages (Moderation.tsx)
     guestbook-actions.ts  Server actions for moderation (login required)
     (protected)/checkins/   /admin/checkins = check-in photos (Photos.tsx), delete; checkin-actions.ts

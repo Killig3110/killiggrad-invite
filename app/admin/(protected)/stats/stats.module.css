@@ -1,0 +1,13 @@
+.totals{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin:12px 0}
+.totals div{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--field)}
+.totals dt{font-size:13px;color:var(--soft)}
+.totals dd{margin:2px 0 0;font-size:26px;font-weight:700;font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto;margin-top:8px}
+.table{width:100%;border-collapse:collapse;font-size:14px;min-width:520px}
+.table th,.table td{text-align:left;padding:8px 6px;border-top:1px solid var(--line);vertical-align:top}
+.table thead th{border-top:0;font-size:13px;color:var(--soft);font-weight:600}
+.table tbody th{font-weight:600}
+.table small{display:block;color:var(--soft);font-size:12px;margin-top:2px}
+.ok{color:light-dark(#2f6b3a,#8fd19e);font-weight:600}
+.no{color:light-dark(#9a3b2e,#f0a597);font-weight:600}
+.dim{color:var(--soft)}

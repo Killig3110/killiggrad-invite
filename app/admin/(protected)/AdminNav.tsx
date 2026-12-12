@@ -15,6 +15,7 @@ export default function AdminNav({ lang }: { lang: Lang }) {
   const items = [
     { href: "/admin", label: t.links },
     { href: "/admin/content", label: t.content },
+    { href: "/admin/stats", label: t.stats },
     { href: "/admin/guestbook", label: t.book },
     { href: "/admin/checkins", label: t.checkins },
   ];
