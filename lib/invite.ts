@@ -3,7 +3,7 @@
    Ngày giờ bên dưới còn TẠM. Ảnh đang dùng bộ test (public/photos/test/).
    ========================================================= */
 export const invite = {
-  // Mẫu thiệp mặc định: "film", "nhatky", "bao", "mixtape" (lib/templates-meta.ts).
+  // Mẫu thiệp mặc định: một id trong lib/templates-meta.ts, ví dụ "film", "nhatky", "santruong".
   // Từng khách có thể được gán mẫu riêng ở trang /admin.
   template: "film",
 
