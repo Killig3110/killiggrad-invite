@@ -14,6 +14,7 @@
   "dependencies": {
     "@vercel/blob": "^2.9.0",
     "fflate": "^0.8.4",
+    "modern-screenshot": "^4.7.0",
     "next": "^16.5.1",
     "pdf-lib": "^1.17.1",
     "qrcode": "^1.5.4",

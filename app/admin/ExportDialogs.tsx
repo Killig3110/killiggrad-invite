@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { adminText } from "@/lib/admin-dict";
 import type { Lang } from "@/lib/i18n";
 import type { GuestLink } from "./guest-actions";
-import { cardImage, download, encode, qrCard, slug, toPdf, toZip, type Format, type Item, type Kind, type QrText } from "./export";
+import { cardImage, download, encode, fullCard, qrCard, slug, toPdf, toZip, type Format, type Item, type Kind, type QrText } from "./export";
 import s from "./generator.module.css";
 
 export type Exp = {
@@ -24,6 +24,8 @@ const qrText = (e: Exp, g: GuestLink): QrText => {
   return { to: e.who(g), from: e.host, toLabel: en ? "To" : "Thân gửi", fromLabel: en ? "From" : "Từ", scan: adminText[e.cardLang(g)].qr.scan };
 };
 
+const PREFIX: Record<Kind, string> = { qr: "qr", card: "anh-xem-truoc", full: "thiep" };
+
 /** Images for some guests, in order; PDF pages are JPEG to keep the file small */
 async function makeItems(e: Exp, guests: GuestLink[], kinds: Kind[], format: Format, progress: (i: number, n: number) => void) {
   const items: Item[] = [];
@@ -32,9 +34,9 @@ async function makeItems(e: Exp, guests: GuestLink[], kinds: Kind[], format: For
   for (const g of guests) {
     for (const k of kinds) {
       progress(++i, n);
-      const src = k === "qr" ? await qrCard(e.link(g), qrText(e, g)) : await cardImage(e.og(g, 2));
+      const src = k === "qr" ? await qrCard(e.link(g), qrText(e, g)) : k === "full" ? await fullCard(e.link(g)) : await cardImage(e.og(g, 2));
       const { blob, w, h } = await encode(src, format === "pdf" ? "pdf-page" : format);
-      items.push({ name: `${k === "qr" ? "qr" : "thiep"}-${slug(e.label(g))}.${format === "png" ? "png" : "jpg"}`, blob, w, h });
+      items.push({ name: `${PREFIX[k]}-${slug(e.label(g))}.${format === "png" ? "png" : "jpg"}`, blob, w, h });
     }
   }
   return items;
@@ -89,7 +91,7 @@ export function GuestExport({ e, g, onClose, onRevoke, revoking }: { e: Exp; g: 
     setNote("");
     try {
       const items = await makeItems(e, [g], [kind], format, (i, n) => setNote(t.expMaking(i, n)));
-      await save(items, format, `${kind === "qr" ? "qr" : "thiep"}-${slug(e.label(g))}`);
+      await save(items, format, `${PREFIX[kind]}-${slug(e.label(g))}`);
       setNote("");
     } catch (err) {
       console.error(err);
@@ -104,6 +106,11 @@ export function GuestExport({ e, g, onClose, onRevoke, revoking }: { e: Exp; g: 
       <div className={s.qrscrim} onClick={onClose} />
       <div className={`${s.qrdlg} ${s.expdlg}`} role="dialog" aria-modal="true" aria-labelledby="exp-h">
         <h2 id="exp-h">{t.expTitle(e.label(g))}</h2>
+        <section className={`${s.expbox} ${s.expfull}`}>
+          <h3>{t.expFull}</h3>
+          <p>{t.expFullHint}</p>
+          <Formats busy={busy} onPick={(f) => go("full", f)} />
+        </section>
         <div className={s.expgrid}>
           <section className={s.expbox}>
             <h3>{t.expQr}</h3>
@@ -143,7 +150,7 @@ export function GuestExport({ e, g, onClose, onRevoke, revoking }: { e: Exp; g: 
 
 export function BulkExport({ e, guests, onClose }: { e: Exp; guests: GuestLink[]; onClose: () => void }) {
   const t = adminText[e.lang].gen;
-  const [what, setWhat] = useState<"card" | "qr" | "both">("qr");
+  const [what, setWhat] = useState<"full" | "card" | "qr" | "both">("full");
   const [format, setFormat] = useState<Format>("pdf");
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
@@ -152,9 +159,9 @@ export function BulkExport({ e, guests, onClose }: { e: Exp; guests: GuestLink[]
   async function go() {
     setBusy(true);
     try {
-      const kinds: Kind[] = what === "both" ? ["card", "qr"] : [what];
+      const kinds: Kind[] = what === "both" ? ["full", "qr"] : [what];
       const items = await makeItems(e, guests, kinds, format, (i, n) => setNote(t.expMaking(i, n)));
-      await save(items, format, `killiggrad-${what === "both" ? "thiep-qr" : what === "qr" ? "qr" : "thiep"}-${guests.length}`);
+      await save(items, format, `killiggrad-${what === "both" ? "thiep-qr" : PREFIX[what]}-${guests.length}`);
       setNote(t.expDone(format === "pdf" ? 1 : items.length));
     } catch (err) {
       console.error(err);
@@ -173,9 +180,10 @@ export function BulkExport({ e, guests, onClose }: { e: Exp; guests: GuestLink[]
           <legend>{t.bulkWhat}</legend>
           {(
             [
+              ["full", t.bulkFull],
               ["qr", t.bulkQr],
-              ["card", t.bulkCard],
               ["both", t.bulkBoth],
+              ["card", t.bulkCard],
             ] as const
           ).map(([v, text]) => (
             <label key={v}>
