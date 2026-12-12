@@ -83,14 +83,18 @@ Links made before signing was added now show the generic greeting; the generator
 ## Admin area
 | Path | What it does |
 |---|---|
-| `/admin/login` | Password login (one password from `ADMIN_PASSWORD`; 5 wrong tries in 15 minutes blocks the IP) |
+| `/admin/login` | Login: the main admin leaves the username empty (or types `admin`) and uses `ADMIN_PASSWORD`; friends use the username and password made for them. 5 wrong tries in 15 minutes blocks the IP |
 | `/admin` | Link generator, QR codes, guest list (saved on the server, with delete) |
 | `/admin/stats` | Who opened the invite (first and last time, how often), who is coming and with how many people, guestbook and photo counts, totals |
 | `/admin/guestbook` | Approve, hide or delete guestbook messages |
 | `/admin/checkins` | Check-in photos guests sent on the day (private) |
 | `/admin/content` | Edit the graduate, date and venue, invitation, letter, photos, English version, contact button, share message |
+| `/admin/users` | Main admin only: create friend accounts (username + password), reset passwords, lock, delete |
+| `/admin/account` | Friends: see their invite address and change their password |
 
-Content is saved to `config/invite.json` on Vercel Blob. Until something is saved, the defaults in `lib/invite.ts` are used. Photos are resized to 2000px and stripped of location data in the browser before upload. Sessions last 7 days and are signed with `SESSION_SECRET`.
+**Friend accounts.** Each friend has their own invite at `/<username>` with its own content, guests, links, replies, guestbook and check-in photos, and only sees their own data in the admin. The main admin's invite stays at `/` and links already sent keep working. Needs Supabase, and `supabase/schema.sql` run again after updating.
+
+Content is saved to `config/invite.json` on Vercel Blob (a friend's to `config/u/<username>/invite.json`). Until something is saved, the defaults in `lib/invite.ts` are used. Photos are resized to 2000px and stripped of location data in the browser before upload. Sessions last 7 days and are signed with `SESSION_SECRET`.
 
 ## Project structure
 ```

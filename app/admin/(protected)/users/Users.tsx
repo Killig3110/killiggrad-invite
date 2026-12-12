@@ -1,0 +1,212 @@
+"use client";
+
+/* Users page: add a friend (username, display name, password or a generated one), then copy their login details.
+   Each row: open their invite, reset the password, lock or unlock, delete with all their data. */
+import { useEffect, useState, useTransition } from "react";
+import { adminText } from "@/lib/admin-dict";
+import { locale, type Lang } from "@/lib/i18n";
+import { cleanUsername, invitePath, USERNAME_MAX, USERNAME_MIN } from "@/lib/owner";
+import type { AccountInfo } from "@/lib/accounts";
+import { addUser, removeUser, resetUserPassword, setUserLocked, type UserError } from "../../user-actions";
+import g from "../../generator.module.css";
+import s from "./users.module.css";
+
+type Shown = { username: string; password: string; fresh: boolean };
+
+export default function Users({ lang, initial, failed }: { lang: Lang; initial: AccountInfo[] | null; failed: boolean }) {
+  const t = adminText[lang].users;
+  const [list, setList] = useState<AccountInfo[]>(initial ?? []);
+  const [username, setUsername] = useState("");
+  const [display, setDisplay] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [shown, setShown] = useState<Shown | null>(null);
+  const [copied, setCopied] = useState(false);
+  const [origin, setOrigin] = useState("");
+  const [busy, start] = useTransition();
+  const fmt = new Intl.DateTimeFormat(locale(lang), { dateStyle: "medium", timeZone: "Asia/Ho_Chi_Minh" });
+
+  useEffect(() => setOrigin(location.origin), []);
+
+  const errorText = (e: UserError) => (e === "failed" ? t.failed : t.errors[e]);
+
+  if (!initial) {
+    return (
+      <Frame t={t}>
+        <section className={`${g.section} ${g.warn}`}>
+          <p>{failed ? t.failed : t.noStore}</p>
+        </section>
+      </Frame>
+    );
+  }
+
+  function add(e: React.FormEvent) {
+    e.preventDefault();
+    setError("");
+    start(async () => {
+      const r = await addUser(username, display, password);
+      if (!r.ok) return setError(errorText(r.error));
+      if (r.account) setList((l) => [...l, r.account!]);
+      setShown({ username: r.account!.username, password: r.password ?? "", fresh: true });
+      setCopied(false);
+      setUsername("");
+      setDisplay("");
+      setPassword("");
+    });
+  }
+
+  function reset(a: AccountInfo) {
+    if (!confirm(t.resetConfirm(a.username))) return;
+    setError("");
+    start(async () => {
+      const r = await resetUserPassword(a.username);
+      if (!r.ok) return setError(errorText(r.error));
+      setShown({ username: a.username, password: r.password ?? "", fresh: false });
+      setCopied(false);
+    });
+  }
+
+  function lock(a: AccountInfo) {
+    setError("");
+    start(async () => {
+      const r = await setUserLocked(a.username, !a.disabled);
+      if (!r.ok) return setError(errorText(r.error));
+      setList((l) => l.map((x) => (x.username === a.username ? { ...x, disabled: !a.disabled } : x)));
+    });
+  }
+
+  function drop(a: AccountInfo) {
+    if (!confirm(t.delConfirm(a.username))) return;
+    setError("");
+    start(async () => {
+      const r = await removeUser(a.username);
+      if (!r.ok) return setError(errorText(r.error));
+      setList((l) => l.filter((x) => x.username !== a.username));
+      if (shown?.username === a.username) setShown(null);
+    });
+  }
+
+  const info = shown ? t.infoText(`${origin}/admin/login`, shown.username, shown.password, origin + invitePath(shown.username)) : "";
+  async function copyInfo() {
+    try {
+      await navigator.clipboard.writeText(info);
+      setCopied(true);
+    } catch {
+      setCopied(false);
+    }
+  }
+
+  return (
+    <Frame t={t}>
+      <section className={g.section} aria-labelledby="h-add">
+        <h2 id="h-add">{t.addTitle}</h2>
+        <form onSubmit={add} className={s.form}>
+          <label>
+            {t.username}
+            <input
+              value={username}
+              onChange={(e) => setUsername(cleanUsername(e.target.value))}
+              autoComplete="off"
+              autoCapitalize="none"
+              spellCheck={false}
+              required
+              minLength={USERNAME_MIN}
+              maxLength={USERNAME_MAX}
+              placeholder="vd: minh-anh"
+            />
+            <small className={s.small}>{t.usernameHint(USERNAME_MIN, USERNAME_MAX)}</small>
+          </label>
+          <label>
+            {t.displayName}
+            <input value={display} onChange={(e) => setDisplay(e.target.value)} maxLength={60} autoComplete="off" />
+          </label>
+          <label>
+            {t.password}
+            <input value={password} onChange={(e) => setPassword(e.target.value)} type="text" autoComplete="new-password" maxLength={200} spellCheck={false} />
+            <small className={s.small}>{t.passwordHint(8)}</small>
+          </label>
+          <div>
+            <button className={g.go} disabled={busy || !username}>
+              {t.add}
+            </button>
+          </div>
+        </form>
+        {error && (
+          <p role="alert" className={s.error}>
+            {error}
+          </p>
+        )}
+        {shown && (
+          <div className={s.created} role="status">
+            <p>{shown.fresh ? t.created : t.newPassword}</p>
+            <pre className={g.linkbox}>{info}</pre>
+            <div className={g.btns}>
+              <button type="button" onClick={copyInfo}>
+                {copied ? t.copied : t.copyInfo}
+              </button>
+            </div>
+          </div>
+        )}
+      </section>
+
+      <section className={g.section} aria-labelledby="h-list">
+        <h2 id="h-list">{t.listTitle}</h2>
+        <ul className={s.list}>
+          <li className={s.item}>
+            <div>
+              <b>{t.main}</b>
+              <small>{t.mainNote}</small>
+            </div>
+            <div className={g.btns}>
+              <a className={g.b} href="/" target="_blank" rel="noopener">
+                {t.openInvite}
+              </a>
+            </div>
+          </li>
+          {list.map((a) => (
+            <li key={a.username} className={s.item}>
+              <div>
+                <b>
+                  {a.display_name || a.username} {a.disabled && <span className={s.tag}>{t.locked}</span>}
+                </b>
+                <small>
+                  {a.username} · {invitePath(a.username)} · {t.since(fmt.format(new Date(a.created_at)))}
+                </small>
+              </div>
+              <div className={g.btns}>
+                <a className={g.b} href={invitePath(a.username)} target="_blank" rel="noopener">
+                  {t.openInvite}
+                </a>
+                <button type="button" className={g.sm} onClick={() => reset(a)} disabled={busy}>
+                  {t.reset}
+                </button>
+                <button type="button" className={g.sm} onClick={() => lock(a)} disabled={busy} aria-pressed={a.disabled}>
+                  {a.disabled ? t.unlock : t.lock}
+                </button>
+                <button type="button" className={g.sm} onClick={() => drop(a)} disabled={busy}>
+                  {t.del}
+                </button>
+              </div>
+            </li>
+          ))}
+        </ul>
+        {!list.length && <p className={g.hint}>{t.none}</p>}
+        <p className={g.hint}>{t.lockNote}</p>
+      </section>
+    </Frame>
+  );
+}
+
+function Frame({ t, children }: { t: (typeof adminText)["vi"]["users"]; children: React.ReactNode }) {
+  return (
+    <>
+      <header className={g.header}>
+        <div>
+          <h1>{t.title}</h1>
+          <p>{t.intro}</p>
+        </div>
+      </header>
+      <main className={g.main}>{children}</main>
+    </>
+  );
+}

@@ -1,5 +1,7 @@
 /* Guest data storage: Supabase (free tier) through its REST API, no extra library.
    In local dev without Supabase, falls back to .data/*.json (gitignored).
+   Every row carries an "owner": the account whose invite it belongs to (lib/owner.ts). Admin functions take the
+   logged-in owner and only ever read or change that owner's rows.
    Server only. The secret key never reaches the browser. */
 import "server-only";
 import { randomBytes } from "node:crypto";
@@ -7,8 +9,18 @@ import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { clean, cleanId, type Guest } from "./guest";
 import { isLang } from "./i18n";
+import { MAIN_OWNER } from "./owner";
 
-export type StoredGuest = { id: string; prefix: string; name: string; template: string; lang: string; created_at: string };
+export type StoredGuest = { id: string; owner: string; prefix: string; name: string; template: string; lang: string; created_at: string };
+
+/** Rows saved locally before accounts existed have no owner: they belong to the main admin */
+const ownerOf = (r: { owner?: string }) => r.owner || MAIN_OWNER;
+/** Owner id safe to put in a PostgREST filter (lower case letters, digits, "-") */
+const ownerQ = (owner: string) => {
+  const o = String(owner ?? "").replace(/[^a-z0-9-]/g, "");
+  if (!o) throw new Error("NO_OWNER");
+  return o;
+};
 
 /** Strip what people often paste along with the value: spaces, quotes, a trailing slash or /rest/v1, upper case. */
 const tidy = (v: string | undefined) => (v ?? "").trim().replace(/^["'`]+|["'`]+$/g, "").trim();
@@ -46,7 +58,7 @@ function headers(extra: Record<string, string> = {}) {
   return h;
 }
 
-async function rest<T>(method: string, pathAndQuery: string, body?: unknown, prefer?: string): Promise<T> {
+export async function rest<T>(method: string, pathAndQuery: string, body?: unknown, prefer?: string): Promise<T> {
   const r = await fetch(`${url()}/rest/v1/${pathAndQuery}`, {
     signal: AbortSignal.timeout(10000),
     method,
@@ -66,7 +78,7 @@ async function rest<T>(method: string, pathAndQuery: string, body?: unknown, pre
 /* ---------- Local dev files ---------- */
 
 const LOCAL_DIR = path.join(process.cwd(), ".data");
-async function readLocal<T>(name: string): Promise<T[]> {
+export async function readLocal<T>(name: string): Promise<T[]> {
   try {
     const v = JSON.parse(await readFile(path.join(LOCAL_DIR, name), "utf8"));
     return Array.isArray(v) ? v : [];
@@ -74,7 +86,7 @@ async function readLocal<T>(name: string): Promise<T[]> {
     return [];
   }
 }
-async function writeLocal(name: string, rows: unknown[]) {
+export async function writeLocal(name: string, rows: unknown[]) {
   await mkdir(LOCAL_DIR, { recursive: true });
   await writeFile(path.join(LOCAL_DIR, name), JSON.stringify(rows, null, 2));
 }
@@ -96,10 +108,13 @@ function newId(len = 8) {
 const GUESTS = "guests.json";
 const MAX_GUESTS = 2000;
 
-export async function listGuests(): Promise<StoredGuest[]> {
-  if (hasSupabase()) return rest<StoredGuest[]>("GET", `guests?select=id,prefix,name,template,lang,created_at&order=created_at.desc&limit=${MAX_GUESTS}`);
+const GUEST_COLS = "id,owner,prefix,name,template,lang,created_at";
+
+export async function listGuests(owner: string): Promise<StoredGuest[]> {
+  const o = ownerQ(owner);
+  if (hasSupabase()) return rest<StoredGuest[]>("GET", `guests?select=${GUEST_COLS}&owner=eq.${o}&order=created_at.desc&limit=${MAX_GUESTS}`);
   if (isProd()) return [];
-  const rows = await readLocal<StoredGuest>(GUESTS);
+  const rows = (await readLocal<StoredGuest>(GUESTS)).map((g) => ({ ...g, owner: ownerOf(g) })).filter((g) => g.owner === o);
   return rows.sort((a, b) => b.created_at.localeCompare(a.created_at));
 }
 
@@ -107,20 +122,23 @@ export async function getGuest(id: string): Promise<StoredGuest | null> {
   const gid = cleanId(id);
   if (!gid) return null;
   if (hasSupabase()) {
-    const rows = await rest<StoredGuest[]>("GET", `guests?select=id,prefix,name,template,lang,created_at&id=eq.${gid}&limit=1`);
+    const rows = await rest<StoredGuest[]>("GET", `guests?select=${GUEST_COLS}&id=eq.${gid}&limit=1`);
     return rows[0] ?? null;
   }
   if (isProd()) return null;
-  return (await readLocal<StoredGuest>(GUESTS)).find((g) => g.id === gid) ?? null;
+  const g = (await readLocal<StoredGuest>(GUESTS)).find((x) => x.id === gid);
+  return g ? { ...g, owner: ownerOf(g) } : null;
 }
 
 /** Store one or more new guests and return them with their ids */
-export async function addGuests(list: Guest[]): Promise<StoredGuest[]> {
+export async function addGuests(owner: string, list: Guest[]): Promise<StoredGuest[]> {
   assertStore();
+  const o = ownerQ(owner);
   const now = Date.now();
   const rows: StoredGuest[] = list
     .map((g, i) => ({
       id: newId(),
+      owner: o,
       prefix: clean(g.prefix),
       name: clean(g.name),
       template: clean(g.template).replace(/[^a-z0-9-]/g, ""),
@@ -136,29 +154,55 @@ export async function addGuests(list: Guest[]): Promise<StoredGuest[]> {
   return rows;
 }
 
-export async function deleteGuest(id: string) {
+/** Delete one of the owner's guests (a guest of another owner is left alone) */
+export async function deleteGuest(owner: string, id: string) {
   assertStore();
   const gid = cleanId(id);
   if (!gid) return;
+  const g = await getGuest(gid);
+  if (!g || g.owner !== ownerQ(owner)) return;
+  await removeGuests([gid], owner);
+}
+
+/** Delete everything an owner stored: guests and, through them, replies, messages, opens and check-in photos */
+export async function deleteOwnerData(owner: string) {
+  assertStore();
+  const o = ownerQ(owner);
   if (hasSupabase()) {
-    // Check-in files aren't covered by "on delete cascade": remove them from the bucket first
-    const photos = await listCheckins(gid).catch(() => []);
-    if (photos.length) await storage("DELETE", `object/checkins`, JSON.stringify({ prefixes: photos.map((c) => c.path) })).catch(() => {});
-    await rest("DELETE", `guests?id=eq.${gid}`);
+    const photos = await listCheckins(o).catch(() => []);
+    for (let i = 0; i < photos.length; i += 100) {
+      await storage("DELETE", `object/${BUCKET}`, JSON.stringify({ prefixes: photos.slice(i, i + 100).map((c) => c.path) })).catch(() => {});
+    }
+    await rest("DELETE", `guests?owner=eq.${o}`);
     return;
   }
-  await writeLocal(GUESTS, (await readLocal<StoredGuest>(GUESTS)).filter((g) => g.id !== gid));
+  const ids = (await readLocal<StoredGuest>(GUESTS)).filter((g) => ownerOf(g) === o).map((g) => g.id);
+  if (ids.length) await removeGuests(ids, o);
+}
+
+async function removeGuests(ids: string[], owner: string) {
+  const o = ownerQ(owner);
+  if (hasSupabase()) {
+    // Check-in files aren't covered by "on delete cascade": remove them from the bucket first
+    const photos = (await listCheckins(o).catch(() => [])).filter((c) => ids.includes(c.guest_id));
+    if (photos.length) await storage("DELETE", `object/${BUCKET}`, JSON.stringify({ prefixes: photos.map((c) => c.path) })).catch(() => {});
+    await rest("DELETE", `guests?owner=eq.${o}&id=in.(${ids.join(",")})`);
+    return;
+  }
+  const gone = new Set(ids);
+  await writeLocal(GUESTS, (await readLocal<StoredGuest>(GUESTS)).filter((g) => !gone.has(g.id)));
   // Same as "on delete cascade" in Supabase
   for (const file of ["rsvps.json", "messages.json", "opens.json", "checkins.json"]) {
     const rows = await readLocal<{ guest_id: string }>(file);
-    if (rows.length) await writeLocal(file, rows.filter((r) => r.guest_id !== gid));
+    if (rows.length) await writeLocal(file, rows.filter((r) => !gone.has(r.guest_id)));
   }
-  await rm(path.join(LOCAL_DIR, "checkins", gid), { recursive: true, force: true });
+  for (const gid of ids) await rm(path.join(LOCAL_DIR, "checkins", gid), { recursive: true, force: true });
 }
 
 /* ---------- RSVP ---------- */
 
-export type Rsvp = { guest_id: string; attending: boolean; companions: number; updated_at: string };
+export type Rsvp = { guest_id: string; owner: string; attending: boolean; companions: number; updated_at: string };
+const RSVP_COLS = "guest_id,owner,attending,companions,updated_at";
 const RSVPS = "rsvps.json";
 export const MAX_COMPANIONS = 10;
 
@@ -166,24 +210,26 @@ export async function getRsvp(guestId: string): Promise<Rsvp | null> {
   const gid = cleanId(guestId);
   if (!gid) return null;
   if (hasSupabase()) {
-    const rows = await rest<Rsvp[]>("GET", `rsvps?select=guest_id,attending,companions,updated_at&guest_id=eq.${gid}&limit=1`);
+    const rows = await rest<Rsvp[]>("GET", `rsvps?select=${RSVP_COLS}&guest_id=eq.${gid}&limit=1`);
     return rows[0] ?? null;
   }
   if (isProd()) return null;
   return (await readLocal<Rsvp>(RSVPS)).find((r) => r.guest_id === gid) ?? null;
 }
 
-export async function listRsvps(): Promise<Rsvp[]> {
-  if (hasSupabase()) return rest<Rsvp[]>("GET", `rsvps?select=guest_id,attending,companions,updated_at&order=updated_at.desc&limit=${MAX_GUESTS}`);
+export async function listRsvps(owner: string): Promise<Rsvp[]> {
+  const o = ownerQ(owner);
+  if (hasSupabase()) return rest<Rsvp[]>("GET", `rsvps?select=${RSVP_COLS}&owner=eq.${o}&order=updated_at.desc&limit=${MAX_GUESTS}`);
   if (isProd()) return [];
-  return readLocal<Rsvp>(RSVPS);
+  return (await readLocal<Rsvp>(RSVPS)).filter((r) => ownerOf(r) === o);
 }
 
 /** Save (or replace) a guest's answer */
-export async function saveRsvp(guestId: string, attending: boolean, companions: number): Promise<Rsvp> {
+export async function saveRsvp(guest: Pick<StoredGuest, "id" | "owner">, attending: boolean, companions: number): Promise<Rsvp> {
   assertStore();
   const row: Rsvp = {
-    guest_id: cleanId(guestId),
+    guest_id: cleanId(guest.id),
+    owner: ownerQ(guest.owner),
     attending: !!attending,
     companions: attending ? Math.max(0, Math.min(MAX_COMPANIONS, Math.floor(Number(companions) || 0))) : 0,
     updated_at: new Date().toISOString(),
@@ -200,11 +246,11 @@ export async function saveRsvp(guestId: string, attending: boolean, companions: 
 
 /* ---------- Guestbook ---------- */
 
-export type Message = { id: number; guest_id: string; prefix: string; name: string; body: string; approved: boolean; created_at: string };
+export type Message = { id: number; guest_id: string; owner: string; prefix: string; name: string; body: string; approved: boolean; created_at: string };
 const MESSAGES = "messages.json";
 export const MAX_MESSAGE = 500;
 export const MAX_MESSAGES_PER_GUEST = 5;
-const MSG_COLS = "id,guest_id,prefix,name,body,approved,created_at";
+const MSG_COLS = "id,guest_id,owner,prefix,name,body,approved,created_at";
 
 /** Message text: NFC, no control characters except line breaks, at most 3 blank lines in a row, trimmed */
 export function cleanMessage(s: unknown) {
@@ -217,27 +263,29 @@ export function cleanMessage(s: unknown) {
     .slice(0, MAX_MESSAGE);
 }
 
-/** Approved messages (shown on the invite), or every message (admin) */
-export async function listMessages(opts: { approvedOnly?: boolean; guestId?: string } = {}): Promise<Message[]> {
+/** An owner's approved messages (shown on their invite), or all of them (admin) */
+export async function listMessages(owner: string, opts: { approvedOnly?: boolean; guestId?: string } = {}): Promise<Message[]> {
+  const o = ownerQ(owner);
   const gid = opts.guestId ? cleanId(opts.guestId) : "";
   if (hasSupabase()) {
-    const q = [`select=${MSG_COLS}`, "order=created_at.desc", "limit=500"];
+    const q = [`select=${MSG_COLS}`, `owner=eq.${o}`, "order=created_at.desc", "limit=500"];
     if (opts.approvedOnly) q.push("approved=is.true");
     if (gid) q.push(`guest_id=eq.${gid}`);
     return rest<Message[]>("GET", `messages?${q.join("&")}`);
   }
   if (isProd()) return [];
   return (await readLocal<Message>(MESSAGES))
-    .filter((m) => (!opts.approvedOnly || m.approved) && (!gid || m.guest_id === gid))
+    .map((m) => ({ ...m, owner: ownerOf(m) }))
+    .filter((m) => m.owner === o && (!opts.approvedOnly || m.approved) && (!gid || m.guest_id === gid))
     .sort((a, b) => b.created_at.localeCompare(a.created_at));
 }
 
-export async function addMessage(guest: Pick<StoredGuest, "id" | "prefix" | "name">, body: string): Promise<Message> {
+export async function addMessage(guest: Pick<StoredGuest, "id" | "owner" | "prefix" | "name">, body: string): Promise<Message> {
   assertStore();
   const text = cleanMessage(body);
   if (!text) throw new Error("EMPTY");
-  if ((await listMessages({ guestId: guest.id })).length >= MAX_MESSAGES_PER_GUEST) throw new Error("TOO_MANY");
-  const row = { guest_id: cleanId(guest.id), prefix: clean(guest.prefix), name: clean(guest.name), body: text, approved: false };
+  if ((await listMessages(guest.owner, { guestId: guest.id })).length >= MAX_MESSAGES_PER_GUEST) throw new Error("TOO_MANY");
+  const row = { guest_id: cleanId(guest.id), owner: ownerQ(guest.owner), prefix: clean(guest.prefix), name: clean(guest.name), body: text, approved: false };
   if (hasSupabase()) {
     const rows = await rest<Message[]>("POST", `messages?select=${MSG_COLS}`, row, "return=representation");
     return rows[0];
@@ -248,58 +296,63 @@ export async function addMessage(guest: Pick<StoredGuest, "id" | "prefix" | "nam
   return msg;
 }
 
-export async function setMessageApproved(id: number, approved: boolean) {
+export async function setMessageApproved(owner: string, id: number, approved: boolean) {
   assertStore();
+  const o = ownerQ(owner);
   const mid = Math.floor(Number(id));
   if (!(mid > 0)) return;
   if (hasSupabase()) {
-    await rest("PATCH", `messages?id=eq.${mid}`, { approved: !!approved });
+    await rest("PATCH", `messages?id=eq.${mid}&owner=eq.${o}`, { approved: !!approved });
     return;
   }
-  await writeLocal(MESSAGES, (await readLocal<Message>(MESSAGES)).map((m) => (m.id === mid ? { ...m, approved: !!approved } : m)));
+  await writeLocal(MESSAGES, (await readLocal<Message>(MESSAGES)).map((m) => (m.id === mid && ownerOf(m) === o ? { ...m, approved: !!approved } : m)));
 }
 
-export async function deleteMessage(id: number) {
+export async function deleteMessage(owner: string, id: number) {
   assertStore();
+  const o = ownerQ(owner);
   const mid = Math.floor(Number(id));
   if (!(mid > 0)) return;
   if (hasSupabase()) {
-    await rest("DELETE", `messages?id=eq.${mid}`);
+    await rest("DELETE", `messages?id=eq.${mid}&owner=eq.${o}`);
     return;
   }
-  await writeLocal(MESSAGES, (await readLocal<Message>(MESSAGES)).filter((m) => m.id !== mid));
+  await writeLocal(MESSAGES, (await readLocal<Message>(MESSAGES)).filter((m) => !(m.id === mid && ownerOf(m) === o)));
 }
 
 /* ---------- Opens ---------- */
 
-export type Open = { guest_id: string; first_at: string; last_at: string; count: number };
+export type Open = { guest_id: string; owner: string; first_at: string; last_at: string; count: number };
 const OPENS = "opens.json";
 
 /** Note that a guest opened their link (first time, latest time, count) */
-export async function recordOpen(guestId: string) {
+export async function recordOpen(guest: Pick<StoredGuest, "id" | "owner">) {
   assertStore();
-  const gid = cleanId(guestId);
+  const gid = cleanId(guest.id);
   if (!gid) return;
   if (hasSupabase()) {
-    await rest("POST", "rpc/record_open", { gid });
+    await rest("POST", "rpc/record_open", { gid }); // the function copies the owner from the guest row
     return;
   }
   const all = await readLocal<Open>(OPENS);
   const now = new Date().toISOString();
   const old = all.find((o) => o.guest_id === gid);
-  const row: Open = old ? { ...old, last_at: now, count: old.count + 1 } : { guest_id: gid, first_at: now, last_at: now, count: 1 };
+  const owner = ownerQ(guest.owner);
+  const row: Open = old ? { ...old, owner, last_at: now, count: old.count + 1 } : { guest_id: gid, owner, first_at: now, last_at: now, count: 1 };
   await writeLocal(OPENS, [row, ...all.filter((o) => o.guest_id !== gid)]);
 }
 
-export async function listOpens(): Promise<Open[]> {
-  if (hasSupabase()) return rest<Open[]>("GET", `opens?select=guest_id,first_at,last_at,count&order=first_at.desc&limit=${MAX_GUESTS}`);
+export async function listOpens(owner: string): Promise<Open[]> {
+  const o = ownerQ(owner);
+  if (hasSupabase()) return rest<Open[]>("GET", `opens?select=guest_id,owner,first_at,last_at,count&owner=eq.${o}&order=first_at.desc&limit=${MAX_GUESTS}`);
   if (isProd()) return [];
-  return readLocal<Open>(OPENS);
+  return (await readLocal<Open>(OPENS)).filter((x) => ownerOf(x) === o);
 }
 
 /* ---------- Check-in photos ---------- */
 
-export type Checkin = { id: number; guest_id: string; path: string; created_at: string };
+export type Checkin = { id: number; guest_id: string; owner: string; path: string; created_at: string };
+const CHECKIN_COLS = "id,guest_id,owner,path,created_at";
 const CHECKINS = "checkins.json";
 const BUCKET = "checkins";
 export const MAX_CHECKIN_BYTES = 4 * 1024 * 1024;
@@ -313,32 +366,35 @@ async function storage(method: string, pathAndQuery: string, body?: BodyInit, ty
   return r;
 }
 
-export async function listCheckins(guestId?: string): Promise<Checkin[]> {
+export async function listCheckins(owner: string, guestId?: string): Promise<Checkin[]> {
+  const o = ownerQ(owner);
   const gid = guestId ? cleanId(guestId) : "";
   if (hasSupabase()) {
-    const q = ["select=id,guest_id,path,created_at", "order=created_at.desc", "limit=1000"];
+    const q = [`select=${CHECKIN_COLS}`, `owner=eq.${o}`, "order=created_at.desc", "limit=1000"];
     if (gid) q.push(`guest_id=eq.${gid}`);
     return rest<Checkin[]>("GET", `checkins?${q.join("&")}`);
   }
   if (isProd()) return [];
   return (await readLocal<Checkin>(CHECKINS))
-    .filter((c) => !gid || c.guest_id === gid)
+    .map((c) => ({ ...c, owner: ownerOf(c) }))
+    .filter((c) => c.owner === o && (!gid || c.guest_id === gid))
     .sort((a, b) => b.created_at.localeCompare(a.created_at));
 }
 
 /** Save a check-in photo for a guest (bytes already checked for size; type must be JPEG, PNG or WebP) */
-export async function addCheckin(guestId: string, bytes: Uint8Array, type: string): Promise<Checkin> {
+export async function addCheckin(guest: Pick<StoredGuest, "id" | "owner">, bytes: Uint8Array, type: string): Promise<Checkin> {
   assertStore();
-  const gid = cleanId(guestId);
+  const gid = cleanId(guest.id);
+  const owner = ownerQ(guest.owner);
   const ext = PHOTO_TYPES[type];
   if (!gid || !ext) throw new Error("BAD_PHOTO");
   if (bytes.byteLength > MAX_CHECKIN_BYTES) throw new Error("TOO_BIG");
-  if ((await listCheckins(gid)).length >= MAX_CHECKINS_PER_GUEST) throw new Error("TOO_MANY");
+  if ((await listCheckins(owner, gid)).length >= MAX_CHECKINS_PER_GUEST) throw new Error("TOO_MANY");
   const file = `${gid}/${Date.now()}-${newId(6)}.${ext}`;
   if (hasSupabase()) {
     await storage("POST", `object/${BUCKET}/${file}`, new Blob([bytes as BlobPart], { type }), type);
     try {
-      const rows = await rest<Checkin[]>("POST", "checkins?select=id,guest_id,path,created_at", { guest_id: gid, path: file }, "return=representation");
+      const rows = await rest<Checkin[]>("POST", `checkins?select=${CHECKIN_COLS}`, { guest_id: gid, owner, path: file }, "return=representation");
       return rows[0];
     } catch (e) {
       await storage("DELETE", `object/${BUCKET}`, JSON.stringify({ prefixes: [file] })).catch(() => {});
@@ -349,25 +405,27 @@ export async function addCheckin(guestId: string, bytes: Uint8Array, type: strin
   await mkdir(dir, { recursive: true });
   await writeFile(path.join(LOCAL_DIR, "checkins", file), bytes);
   const all = await readLocal<Checkin>(CHECKINS);
-  const row: Checkin = { id: all.reduce((n, c) => Math.max(n, c.id), 0) + 1, guest_id: gid, path: file, created_at: new Date().toISOString() };
+  const row: Checkin = { id: all.reduce((n, c) => Math.max(n, c.id), 0) + 1, guest_id: gid, owner, path: file, created_at: new Date().toISOString() };
   await writeLocal(CHECKINS, [row, ...all]);
   return row;
 }
 
-async function findCheckin(id: number): Promise<Checkin | null> {
+/** One of the owner's check-in photos; another owner's photo reads as missing */
+async function findCheckin(owner: string, id: number): Promise<Checkin | null> {
+  const o = ownerQ(owner);
   const cid = Math.floor(Number(id));
   if (!(cid > 0)) return null;
   if (hasSupabase()) {
-    const rows = await rest<Checkin[]>("GET", `checkins?select=id,guest_id,path,created_at&id=eq.${cid}&limit=1`);
+    const rows = await rest<Checkin[]>("GET", `checkins?select=${CHECKIN_COLS}&id=eq.${cid}&owner=eq.${o}&limit=1`);
     return rows[0] ?? null;
   }
   if (isProd()) return null;
-  return (await readLocal<Checkin>(CHECKINS)).find((c) => c.id === cid) ?? null;
+  return (await readLocal<Checkin>(CHECKINS)).find((c) => c.id === cid && ownerOf(c) === o) ?? null;
 }
 
 /** For the admin: a short-lived link to the photo (Supabase), or the file itself (local dev) */
-export async function checkinPhoto(id: number): Promise<{ url: string } | { bytes: Buffer; type: string } | null> {
-  const c = await findCheckin(id);
+export async function checkinPhoto(owner: string, id: number): Promise<{ url: string } | { bytes: Buffer; type: string } | null> {
+  const c = await findCheckin(owner, id);
   if (!c) return null;
   if (hasSupabase()) {
     const r = await storage("POST", `object/sign/${BUCKET}/${c.path}`, JSON.stringify({ expiresIn: 60 }));
@@ -379,9 +437,9 @@ export async function checkinPhoto(id: number): Promise<{ url: string } | { byte
   return { bytes: await readFile(path.join(LOCAL_DIR, "checkins", c.path)), type };
 }
 
-export async function deleteCheckin(id: number) {
+export async function deleteCheckin(owner: string, id: number) {
   assertStore();
-  const c = await findCheckin(id);
+  const c = await findCheckin(owner, id);
   if (!c) return;
   if (hasSupabase()) {
     await storage("DELETE", `object/${BUCKET}`, JSON.stringify({ prefixes: [c.path] }));

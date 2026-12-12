@@ -3,7 +3,9 @@
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { checkPassword, clearFailures, endSession, loginBlocked, recordFailure, requireAdmin, startSession } from "@/lib/auth";
+import { checkPassword, clearFailures, endSession, loginBlocked, recordFailure, requireAdmin, startAccountSession, startSession } from "@/lib/auth";
+import { checkAccount } from "@/lib/accounts";
+import { cleanUsername, MAIN_LOGIN } from "@/lib/owner";
 import { saveInvite } from "@/lib/content";
 import { adminLang } from "@/lib/admin-lang";
 import { adminText } from "@/lib/admin-dict";
@@ -25,13 +27,18 @@ export async function login(_: string | null, form: FormData): Promise<string | 
     return t.blocked;
   }
   const pw = String(form.get("password") ?? "").slice(0, 200);
-  if (!checkPassword(pw)) {
+  const user = cleanUsername(form.get("username"));
+  // No username, or "admin": the main admin (ADMIN_PASSWORD). Otherwise a friend's account.
+  const main = !user || user === MAIN_LOGIN;
+  const account = main ? null : await checkAccount(user, pw);
+  if (main ? !checkPassword(pw) : !account) {
     recordFailure(ip);
     await sleep(800); // slows down password guessing
     return t.wrong;
   }
   clearFailures(ip);
-  await startSession();
+  if (account) await startAccountSession(account);
+  else await startSession();
   redirect("/admin");
 }
 
@@ -43,9 +50,9 @@ export async function logout() {
 export type SaveResult = { ok: true; invite: Invite } | { ok: false; error: string };
 
 export async function save(data: unknown): Promise<SaveResult> {
-  await requireAdmin();
+  const { owner } = await requireAdmin();
   try {
-    const invite = await saveInvite(data);
+    const invite = await saveInvite(owner, data);
     revalidatePath("/", "layout");
     return { ok: true, invite };
   } catch (e) {

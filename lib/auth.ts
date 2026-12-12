@@ -1,12 +1,20 @@
-/* Admin login with a single password from the ADMIN_PASSWORD environment variable (Vercel > Settings > Environment Variables).
-   The session cookie is signed with SESSION_SECRET (a separate key, not derived from the password) and expires after 7 days.
-   Changing ADMIN_PASSWORD or SESSION_SECRET invalidates every existing session. */
+/* Admin login.
+   - The main admin logs in with the ADMIN_PASSWORD environment variable (Vercel > Settings > Environment Variables),
+     with the username "admin" or none. They own the invite at "/" and manage friend accounts.
+   - Friends log in with the username and password the main admin made for them (lib/accounts.ts). Each owns the
+     invite at "/<username>" and only sees their own content, guests, replies and photos.
+   The session cookie is signed with SESSION_SECRET (a separate key, not derived from any password) and expires after
+   7 days. Changing ADMIN_PASSWORD or SESSION_SECRET signs the main admin out; a new password or a locked account
+   signs that friend out. */
 import "server-only";
+import { cache } from "react";
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { adminText } from "./admin-dict";
 import type { Lang } from "./i18n";
+import { getAccount } from "./accounts";
+import { MAIN_OWNER } from "./owner";
 
 export const COOKIE = "kg_admin";
 const MAX_AGE = 60 * 60 * 24 * 7; // 7 days
@@ -34,45 +42,96 @@ function same(a: string, b: string) {
 
 const hmac = (data: string) => createHmac("sha256", secret()).update(data).digest("base64url");
 
-/* Token = "<created seconds>.<signature>". The signature includes a fingerprint of the password, so changing the
-   password breaks old tokens, but the cookie holds nothing that could be reversed into the password. */
-function sign(issuedAt: number) {
-  return hmac(`kg-admin-v2|${issuedAt}|${hmac("pw|" + password())}`);
-}
+/* Main admin token = "m.<created seconds>.<signature>" (the older "<created seconds>.<signature>" still works).
+   Friend token = "u.<username>.<created seconds>.<signature>".
+   The signature covers a fingerprint of the password (main) or of the stored password hash (friend), so a new
+   password breaks old tokens, but the cookie holds nothing that could be reversed into a password. */
+const mainPrint = () => hmac("pw|" + password());
+const accountPrint = (hash: string) => hmac("acct|" + hash);
+const signMain = (issuedAt: number) => hmac(`kg-admin-v2|${issuedAt}|${mainPrint()}`);
+const signAccount = (u: string, issuedAt: number, hash: string) => hmac(`kg-admin-v3|${u}|${issuedAt}|${accountPrint(hash)}`);
 
-function verify(token: string) {
-  const m = /^(\d{1,12})\.([A-Za-z0-9_-]{43})$/.exec(token);
-  if (!m) return false; // includes old-style cookies: log in again
-  const issuedAt = Number(m[1]);
+export type Session = {
+  /** Owner id: "main" for the main admin, otherwise the friend's username */
+  owner: string;
+  /** Main admin: can manage accounts */
+  main: boolean;
+  /** Name shown in the admin menu */
+  name: string;
+};
+
+const fresh = (issuedAt: number) => {
   const age = Math.floor(Date.now() / 1000) - issuedAt;
-  if (age < -60 || age > MAX_AGE) return false; // allow 1 minute of clock skew
-  return same(m[2], sign(issuedAt));
+  return age >= -60 && age <= MAX_AGE; // allow 1 minute of clock skew
+};
+
+async function verify(token: string): Promise<Session | null> {
+  const main = /^(?:m\.)?(\d{1,12})\.([A-Za-z0-9_-]{43})$/.exec(token);
+  if (main) {
+    const issuedAt = Number(main[1]);
+    return fresh(issuedAt) && same(main[2], signMain(issuedAt)) ? { owner: MAIN_OWNER, main: true, name: "admin" } : null;
+  }
+  const friend = /^u\.([a-z0-9-]{3,24})\.(\d{1,12})\.([A-Za-z0-9_-]{43})$/.exec(token);
+  if (!friend) return null; // includes old-style cookies: log in again
+  const issuedAt = Number(friend[2]);
+  if (!fresh(issuedAt)) return null;
+  const a = await getAccount(friend[1]).catch(() => null);
+  if (!a || a.disabled) return null;
+  return same(friend[3], signAccount(a.username, issuedAt, a.password_hash)) ? { owner: a.username, main: false, name: a.display_name || a.username } : null;
 }
 
 export function checkPassword(input: string) {
   return adminConfigured() && same(input, password());
 }
 
-export async function isAdmin() {
+/** Who is logged in, or null. Read once per request. */
+export const getSession = cache(async (): Promise<Session | null> => {
   const v = (await cookies()).get(COOKIE)?.value; // read cookies first so the page always renders dynamically
-  if (!adminConfigured()) return false;
-  return !!v && verify(v);
+  if (!adminConfigured() || !v) return null;
+  return verify(v);
+});
+
+export async function isAdmin() {
+  return (await getSession()) !== null;
 }
 
-/** Call at the top of every admin page, server action and API route */
-export async function requireAdmin() {
-  if (!(await isAdmin())) redirect("/admin/login");
+/** Whether the person logged in owns this invite (their own visits aren't counted, they can test check-in early) */
+export async function isOwner(owner: string) {
+  return (await getSession())?.owner === owner;
 }
 
-export async function startSession() {
-  const issuedAt = Math.floor(Date.now() / 1000);
-  (await cookies()).set(COOKIE, `${issuedAt}.${sign(issuedAt)}`, {
+/** Call at the top of every admin page, server action and API route. Returns who is logged in. */
+export async function requireAdmin(): Promise<Session> {
+  const s = await getSession();
+  if (!s) redirect("/admin/login");
+  return s;
+}
+
+/** For account management: the main admin only */
+export async function requireMain(): Promise<Session> {
+  const s = await requireAdmin();
+  if (!s.main) redirect("/admin");
+  return s;
+}
+
+async function setCookie(value: string) {
+  (await cookies()).set(COOKIE, value, {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
     path: "/",
     maxAge: MAX_AGE,
   });
+}
+
+export async function startSession() {
+  const issuedAt = Math.floor(Date.now() / 1000);
+  await setCookie(`m.${issuedAt}.${signMain(issuedAt)}`);
+}
+
+export async function startAccountSession(a: { username: string; password_hash: string }) {
+  const issuedAt = Math.floor(Date.now() / 1000);
+  await setCookie(`u.${a.username}.${issuedAt}.${signAccount(a.username, issuedAt, a.password_hash)}`);
 }
 
 export async function endSession() {

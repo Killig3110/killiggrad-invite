@@ -1,8 +1,16 @@
 # 3. Admin area and storage
 
 ## Roles
-- **Admin** (the owner): goes to `/admin`, password required. Creates guest links, edits content and photos.
+- **Main admin** (the owner): goes to `/admin`, logs in with `ADMIN_PASSWORD` (username empty or `admin`). Owns the invite at `/` and manages friend accounts at `/admin/users`.
+- **Friends**: accounts the main admin creates (username + password). Each owns the invite at `/<username>` and has the same admin pages, limited to their own data. They can change their password at `/admin/account`.
 - **Guests**: only open the card link. The card shows no way into admin.
+
+## Owners and accounts (`lib/owner.ts`, `lib/accounts.ts`)
+- Every stored row (`guests`, `rsvps`, `messages`, `opens`, `checkins`) has an `owner`: `main` or the friend's username. Rows from before accounts existed are `main`. Every admin function in `lib/store.ts` takes the logged-in owner and filters on it, including updates and deletes, so one account can never read or change another's guests, messages or photos.
+- Invite content: `config/invite.json` (main) or `config/u/<username>/invite.json` (friend). A friend who hasn't saved anything gets `blankInvite` from `lib/invite.ts` (placeholders, no photos).
+- Guest links: friends' links are signed with the owner included (`kg-guest-v2|<owner>|...`), so a link only works on the invite it was made for. The main admin's links are signed exactly as before, so links already sent keep working. `/og` and `/calendar.ics` take `?u=<username>` for a friend's invite.
+- Accounts: Supabase table `accounts` (local dev: `.data/accounts.json`). Passwords are hashed with scrypt and a random salt. Usernames: 3 to 24 characters, `a-z 0-9 -`, not a reserved path (`admin`, `api`, `og`...), and can't be changed. A locked account can't log in and its invite returns 404. Deleting an account removes its guests (and through them replies, messages, opens, photo files) and its content file.
+- Session cookie: `m.<time>.<sig>` for the main admin (the older `<time>.<sig>` still works), `u.<username>.<time>.<sig>` for a friend, where the signature covers a fingerprint of the stored password hash. A new password or locking the account signs that friend out everywhere.
 
 ## Login (`lib/auth.ts`)
 - A single password in the `ADMIN_PASSWORD` environment variable (at least 16 characters) and a session signing key `SESSION_SECRET` (random string, at least 32 characters). If either is missing, the login page shows setup instructions and nobody can log in.

@@ -1,6 +1,7 @@
 /* Admin stats: one row per guest (opens, reply, guestbook, photos) and the totals above. */
 import { adminText } from "@/lib/admin-dict";
 import { adminLang } from "@/lib/admin-lang";
+import { requireAdmin } from "@/lib/auth";
 import { guestLabel } from "@/lib/guest";
 import { locale } from "@/lib/i18n";
 import { canStore, listCheckins, listGuests, listMessages, listOpens, listRsvps } from "@/lib/store";
@@ -9,8 +10,8 @@ import s from "./stats.module.css";
 
 export const dynamic = "force-dynamic";
 
-async function load() {
-  const [guests, opens, rsvps, messages, checkins] = await Promise.all([listGuests(), listOpens(), listRsvps(), listMessages(), listCheckins()]);
+async function load(owner: string) {
+  const [guests, opens, rsvps, messages, checkins] = await Promise.all([listGuests(owner), listOpens(owner), listRsvps(owner), listMessages(owner), listCheckins(owner)]);
   const count = (ids: string[]) => ids.reduce((m, id) => m.set(id, (m.get(id) ?? 0) + 1), new Map<string, number>());
   const msgs = count(messages.map((m) => m.guest_id));
   const pics = count(checkins.map((c) => c.guest_id));
@@ -42,13 +43,14 @@ async function load() {
 }
 
 export default async function Page() {
+  const { owner } = await requireAdmin();
   const lang = await adminLang();
   const t = adminText[lang].stats;
   let data: Awaited<ReturnType<typeof load>> | null = null;
   let failed = false;
   if (canStore()) {
     try {
-      data = await load();
+      data = await load(owner);
     } catch {
       failed = true;
     }

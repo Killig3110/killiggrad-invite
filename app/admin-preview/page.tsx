@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Preview", robots: { index: false, follow: false } };
 
 export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  await requireAdmin();
+  const { owner } = await requireAdmin();
   const edit = (await searchParams).edit === "1";
-  return <Preview initial={await getInvite()} edit={edit} />;
+  return <Preview initial={await getInvite(owner)} edit={edit} />;
 }

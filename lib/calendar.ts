@@ -43,8 +43,9 @@ export function googleCalendarUrl(ev: CalendarEvent) {
 }
 
 /** Path of the .ics file. Includes the start time so browsers don't reuse an old file after the date changes in admin. */
-export function icsPath(ev: CalendarEvent, lang: Lang = "vi") {
-  return `/calendar.ics?v=${Math.floor(ev.start.getTime() / 1000).toString(36)}${lang === "vi" ? "" : `&lang=${lang}`}`;
+/** Address of the .ics file; owner = whose invite (lib/owner.ts), left out for the main admin's */
+export function icsPath(ev: CalendarEvent, lang: Lang = "vi", owner = "main") {
+  return `/calendar.ics?v=${Math.floor(ev.start.getTime() / 1000).toString(36)}${lang === "vi" ? "" : `&lang=${lang}`}${owner === "main" ? "" : `&u=${encodeURIComponent(owner)}`}`;
 }
 
 /** Escape characters per RFC 5545: \ ; , and newlines */
