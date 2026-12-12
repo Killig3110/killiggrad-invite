@@ -75,7 +75,7 @@
 .scrim{position:fixed;inset:0;z-index:16;background:rgba(0,0,0,.4)}
 .sheet{position:fixed;left:0;right:0;bottom:0;z-index:17;max-width:560px;max-height:88dvh;overflow-y:auto;overscroll-behavior:contain;margin:0 auto;
   background:var(--kg-paper);color:var(--kg-ink);border-radius:22px 22px 0 0;padding:16px 16px calc(20px + env(safe-area-inset-bottom));
-  box-shadow:0 -10px 30px rgba(0,0,0,.3);font:16px/1.5 var(--kg-font);animation:up .25s ease-out;scrollbar-width:thin}
+  box-shadow:0 -10px 30px rgba(0,0,0,.3);font:16px/1.5 var(--kg-font);animation:up .25s ease-out}
 @keyframes up{from{transform:translateY(100%)}}
 .top{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .sheet h2{margin:0;font-size:17px}

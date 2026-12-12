@@ -20,6 +20,8 @@ import { guestTheme } from "@/lib/guest-theme";
 import { toShown, type ShownMessage } from "@/lib/wishes";
 import type { Replies } from "./ReplySheet";
 import GuestLayer from "./GuestLayer";
+import Landing from "./Landing";
+import { landingText } from "@/lib/landing";
 import r from "./reply.module.css";
 
 export type Params = Record<string, string | string[] | undefined>;
@@ -43,9 +45,24 @@ async function pickPageLang(p: Params, guest: Guest | null, invite: Invite): Pro
   return pickLang(one(p.lang), jar.get(LANG_COOKIE)?.value, guest?.lang);
 }
 
+/** No guest link (or one that doesn't verify) and not the owner: the public home page instead of the invite */
+async function showLanding(owner: string, guest: Guest | null) {
+  return !guest && !(await isOwner(owner));
+}
+
+/** Landing language: ?lang= > the switch's cookie > Vietnamese (the invite's English setting doesn't apply) */
+async function landingLang(p: Params) {
+  const jar = await cookies();
+  return pickLang(one(p.lang), jar.get(LANG_COOKIE)?.value, undefined);
+}
+
 export async function inviteMetadata(owner: string, p: Params): Promise<Metadata> {
   const invite = await getInvite(owner);
   const guest = guestFromParams(p, owner);
+  if (await showLanding(owner, guest)) {
+    const l = landingText[await landingLang(p)];
+    return { title: l.meta, description: l.metaDesc, robots: { index: true, follow: true }, openGraph: { type: "website", title: l.meta, description: l.metaDesc } };
+  }
   const lang = await pickPageLang(p, guest, invite);
   const m = common[lang].meta;
   const g = invite.graduate;
@@ -104,8 +121,9 @@ async function ownerWishes(owner: string, lang: Lang): Promise<ShownMessage[] | 
 }
 
 export async function InvitePage({ owner, p }: { owner: string; p: Params }) {
-  const invite = await getInvite(owner);
   const guest = guestFromParams(p, owner);
+  if (await showLanding(owner, guest)) return <Landing lang={await landingLang(p)} />;
+  const invite = await getInvite(owner);
   const lang = await pickPageLang(p, guest, invite);
   const tpl = await pickTemplate(owner, invite, p, guest?.template);
   const view = buildView(guest, invite, lang, owner);
@@ -123,7 +141,6 @@ export async function InvitePage({ owner, p }: { owner: string; p: Params }) {
     <>
       <tpl.Component view={view} />
       {replies && token && <p className={r.foot}>{common[lang].reply.openNote(host)}</p>}
-      <i data-invite hidden />
       <GuestLayer
         token={token}
         site={owner}

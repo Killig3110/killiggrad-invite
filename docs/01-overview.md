@@ -21,6 +21,7 @@ The owner (Huỳnh Thanh Duy, display name "Phat" on Claude, called the **admin*
 9. **2026-12-12**: code, docs and PR text moved to English; guest-facing text to become bilingual Vietnamese/English with a language switch.
 10. **2026-12-12**: Thanh Duy approved a feature package: signed guest links, a guest list on the server, RSVP, a guestbook moderated by the admin, open tracking with a visible note, contact buttons (Zalo, Messenger, phone), private check-in photos and an admin stats page. Storage: Supabase free tier. Split into small PRs; the first one adds signed links and the guest list.
 11. **2026-12-12**: guest UI redesign: a button row in each template's colours with a hint arrow (Reply / Today), contact buttons out of the sheet, wishes without approval rising like live-stream comments, notifications in admin and on the invite, English optional per invite.
+12. **2026-12-12**: admin redesigned in a modern flat style (no gradients, the owner dislikes them) with a sidebar; scrollbars hidden everywhere; a public home page with every style as a live sample and a "Request an account" email button replaces the invite for visitors without a link.
 
 ## Settled decisions (don't change without asking Thanh Duy)
 - Next.js App Router, deployed on Vercel Hobby. Guest data (guest list, and later RSVP, guestbook, opens, check-ins) lives in Supabase (free tier, Postgres), called through its REST API with a server-only key.

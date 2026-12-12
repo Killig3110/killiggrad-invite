@@ -11,6 +11,8 @@
 ## Folder layout
 ```
 app/
+  Landing.tsx           Public home page for visitors without a guest link: features, live samples of every style, "Request an account" email (lib/landing.ts)
+  demo/[template]/      /demo/<style> = sample invitation with made-up content and flat illustrations (lib/demo.ts); ?embed=1 = gallery thumbnail
   page.tsx              The card (/). Reads the guest from the link, picks a template and a language, renders it + the two buttons
   GuestLayer.tsx        Everything over the invite: button row (Reply, Today, chat, Zalo/Messenger/phone) in the template's colours
                         (lib/guest-theme.ts), hint bubble with an arrow, wishes rising like live-stream comments, chat note,
@@ -68,6 +70,7 @@ scripts/build-icons.py  Regenerates the site icons with Pillow (python3 scripts/
 ```
 
 ## Rendering flow
+0. Without a verified guest link and when the visitor isn't the logged-in owner, `app/invite-page.tsx` renders `Landing` instead of the invite (no invite content is read).
 1. `app/page.tsx` receives `searchParams` and calls `getInvite()` (reads Blob, falls back to `lib/invite.ts`).
 2. `guestFromParams()` (`lib/guest-link.ts`) reads the guest from a signed `?to=` token. A missing, unsigned or tampered token gives no guest (generic greeting). On a developer's machine only, `?title=&name=` (legacy `?xh=&ten=`) also works.
 3. Template: the one inside the token if the invite has everything that style shows (`gapsFor` in `lib/requirements.ts`), otherwise `invite.template`. Guests can't change it; `?m=` (legacy `?mau=`) only works for the logged-in owner, to try a style. Old ids are mapped by `normalizeTemplateId()`.

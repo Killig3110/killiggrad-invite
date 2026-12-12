@@ -40,17 +40,25 @@ export default function AdminNav({ lang, name, main, invite, unread, owner }: { 
   const [bell, setBell] = useState<"off" | "on" | "blocked" | "none">("none");
   const notified = useRef("");
   const count = (k: ActivityKind) => (act ? act.counts[k] : k === "chat" ? unread : 0);
-  const badge = (label: string, k: ActivityKind) => (count(k) ? `${label} (${count(k)})` : label);
-  const items = [
-    { href: "/admin", label: t.links },
-    { href: "/admin/content", label: t.content },
-    { href: "/admin/stats", label: badge(t.stats, "rsvp") },
-    { href: "/admin/guestbook", label: badge(t.book, "book") },
-    { href: "/admin/checkins", label: badge(t.checkins, "checkins") },
-    { href: "/admin/day", label: t.day },
-    { href: "/admin/chat", label: badge(t.chat, "chat") },
-    main ? { href: "/admin/users", label: t.users } : { href: "/admin/account", label: t.account },
+  const groups: { label: string; items: { href: string; label: string; icon: keyof typeof ICON; n?: number }[] }[] = [
+    { label: t.gInvite, items: [
+      { href: "/admin", label: t.links, icon: "send" },
+      { href: "/admin/content", label: t.content, icon: "edit" },
+    ] },
+    { label: t.gReplies, items: [
+      { href: "/admin/stats", label: t.stats, icon: "chart", n: count("rsvp") },
+      { href: "/admin/guestbook", label: t.book, icon: "heart", n: count("book") },
+      { href: "/admin/chat", label: t.chat, icon: "chat", n: count("chat") },
+    ] },
+    { label: t.gDay, items: [
+      { href: "/admin/day", label: t.day, icon: "pin" },
+      { href: "/admin/checkins", label: t.checkins, icon: "camera", n: count("checkins") },
+    ] },
+    { label: t.gAccount, items: [main ? { href: "/admin/users", label: t.users, icon: "users" } : { href: "/admin/account", label: t.account, icon: "user" }] },
   ];
+  const total = count("rsvp") + count("book") + count("checkins") + count("chat");
+  const [open, setOpen] = useState(false);
+  useEffect(() => setOpen(false), [path]);
 
   useEffect(() => {
     document.documentElement.lang = lang;
@@ -149,33 +157,92 @@ export default function AdminNav({ lang, name, main, invite, unread, owner }: { 
     router.refresh();
   }
 
+  const brand = (
+    <span className={s.brand}>
+      <span className={s.logo} aria-hidden>
+        <Svg d={ICON.cap} />
+      </span>
+      <span>
+        {t.brand}
+        <small>{main ? t.mainAccount : name}</small>
+      </span>
+    </span>
+  );
+
   return (
-    <nav className={s.nav} aria-label={t.aria}>
-      <div>
-        <span className={s.brand}>
-          {t.brand}
-          {!main && <small> · {name}</small>}
-        </span>
-        {items.map((i) => (
-          <Link key={i.href} href={i.href} aria-current={path === i.href ? "page" : undefined}>
-            {i.label}
-          </Link>
-        ))}
-        <a href={invite} target="_blank" rel="noopener">
-          {t.view}
-        </a>
-        {bell !== "none" && (
-          <button type="button" onClick={toggleBell} aria-pressed={bell === "on"} aria-label={bell === "on" ? t.bellOn : t.bell} title={bell === "blocked" ? t.bellBlocked : bell === "on" ? t.bellOn : t.bell}>
-            {bell === "on" ? "🔔" : "🔕"}
-          </button>
-        )}
-        <button type="button" onClick={switchLang} aria-label={common[lang].switchLabel}>
-          {common[lang].switchShort}
+    <>
+      <header className={s.top}>
+        {brand}
+        <button type="button" onClick={() => setOpen(true)} aria-label={t.menu} aria-expanded={open} aria-controls="admin-side">
+          <Svg d={ICON.menu} />
+          {total > 0 && <i className={s.dotTop} aria-hidden />}
         </button>
-        <form action={logout}>
-          <button type="submit">{t.logout}</button>
-        </form>
-      </div>
-    </nav>
+      </header>
+      {open && <div className={s.scrim} onClick={() => setOpen(false)} aria-hidden />}
+      <nav id="admin-side" className={s.side} data-open={open} aria-label={t.aria}>
+        {brand}
+        {groups.map((g) => (
+          <div key={g.label} role="group" aria-label={g.label}>
+            <p className={s.nGroup}>{g.label}</p>
+            {g.items.map((i) => (
+              <Link key={i.href} href={i.href} className={s.nItem} aria-current={path === i.href ? "page" : undefined}>
+                <Svg d={ICON[i.icon]} />
+                <span>{i.label}</span>
+                {!!i.n && <b className={s.nCount}>{i.n}</b>}
+              </Link>
+            ))}
+          </div>
+        ))}
+        <div className={s.sideFoot}>
+          <a href={invite} target="_blank" rel="noopener" className={s.nItem}>
+            <Svg d={ICON.open} />
+            <span>{t.view}</span>
+          </a>
+          {bell !== "none" && (
+            <button type="button" className={s.nItem} onClick={toggleBell} aria-pressed={bell === "on"} title={bell === "blocked" ? t.bellBlocked : undefined}>
+              <Svg d={bell === "on" ? ICON.bellOn : ICON.bell} />
+              <span>{bell === "on" ? t.bellOnShort : t.bellShort}</span>
+            </button>
+          )}
+          <button type="button" className={s.nItem} onClick={switchLang} aria-label={common[lang].switchLabel}>
+            <Svg d={ICON.globe} />
+            <span>{t.langName}</span>
+          </button>
+          <form action={logout}>
+            <button type="submit" className={s.nItem}>
+              <Svg d={ICON.out} />
+              <span>{t.logout}</span>
+            </button>
+          </form>
+        </div>
+      </nav>
+    </>
+  );
+}
+
+const ICON = {
+  cap: <path d="M2 9l10-5 10 5-10 5zM6 11v5c3 2.5 9 2.5 12 0v-5M22 9v6" />,
+  menu: <path d="M4 7h16M4 12h16M4 17h16" />,
+  send: <path d="M21 3 10 14M21 3l-7 18-4-7-7-4z" />,
+  edit: <path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4" />,
+  chart: <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />,
+  heart: <path d="M12 20s-7-4.4-9.2-9A5 5 0 0 1 12 6a5 5 0 0 1 9.2 5c-2.2 4.6-9.2 9-9.2 9z" />,
+  chat: <path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z" />,
+  pin: <path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z" />,
+  camera: <path d="M4 8h3l2-3h6l2 3h3v11H4zM12 16.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z" />,
+  users: <path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M16 3.5a4 4 0 0 1 0 7.5M18 14a6 6 0 0 1 4 7" />,
+  user: <path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0" />,
+  open: <path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6" />,
+  bell: <path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4" />,
+  bellOn: <path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4M3 6l2 1.5M21 6l-2 1.5" />,
+  globe: <path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3c2.5 2.6 3.7 5.6 3.7 9s-1.2 6.4-3.7 9c-2.5-2.6-3.7-5.6-3.7-9S9.5 5.6 12 3z" />,
+  out: <path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10" />,
+};
+
+function Svg({ d }: { d: React.ReactNode }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {d}
+    </svg>
   );
 }

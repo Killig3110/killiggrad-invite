@@ -436,7 +436,11 @@ export default function Editor({ initial, store, lang, owner }: { initial: Invit
                   const n = gapsFor(d, o.id).length;
                   return (
                     <button key={o.id} type="button" role="radio" aria-checked={d.template === o.id} className={s.tpl} onClick={() => setTop("template", o.id)}>
-                      <span className={s.sw} style={{ background: o.swatch }} aria-hidden />
+                      <span className={s.sw} aria-hidden>
+                        {(o.swatch.match(/#[0-9a-f]{3,8}/gi) ?? []).map((c, i) => (
+                          <i key={i} style={{ background: c }} />
+                        ))}
+                      </span>
                       <b>{optionText(o, lang).label}</b>
                       <small className={n ? s.tplMiss : s.tplOk}>{n ? t.lacks(n) : t.ready}</small>
                     </button>

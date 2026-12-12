@@ -10,15 +10,16 @@ export default function LoginForm({ problem, lang }: { problem: string | null; l
   const t = adminText[lang].login;
   const [error, action, pending] = useActionState(login, null);
   return (
-    <>
-      <header className={s.header}>
-        <div>
-          <h1>{t.title}</h1>
-          <p>{t.intro}</p>
-        </div>
-      </header>
-      <main className={s.main}>
-        <section className={s.section} style={{ maxWidth: 420 }}>
+    <main className={s.auth}>
+      <div className={s.authBox}>
+        <span className={s.logo} aria-hidden>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M2 9l10-5 10 5-10 5zM6 11v5c3 2.5 9 2.5 12 0v-5M22 9v6" />
+          </svg>
+        </span>
+        <h1>{t.title}</h1>
+        <p>{t.intro}</p>
+        <section className={s.section}>
           {!problem ? (
             <form action={action} style={{ display: "grid", gap: 14 }}>
               <label>
@@ -45,7 +46,7 @@ export default function LoginForm({ problem, lang }: { problem: string | null; l
             </p>
           )}
         </section>
-      </main>
-    </>
+      </div>
+    </main>
   );
 }
