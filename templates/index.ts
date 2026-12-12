@@ -10,11 +10,12 @@ import type { InviteView } from "@/lib/view";
 const components: Record<string, ComponentType<{ view: InviteView }>> = {
   film: dynamic(() => import("./film/FilmCard")),
   nhatky: dynamic(() => import("./nhatky/DiaryCard")),
-  bao: dynamic(() => import("./bao/NewspaperCard")),
   mixtape: dynamic(() => import("./mixtape/MixtapeCard")),
   terminal: dynamic(() => import("./terminal/TerminalCard")),
   chuyenbay: dynamic(() => import("./chuyenbay/BoardingCard")),
-  apphich: dynamic(() => import("./apphich/PosterCard")),
+  santruong: dynamic(() => import("./santruong/SanTruongCard")),
+  tkb: dynamic(() => import("./tkb/TkbCard")),
+  dethuong: dynamic(() => import("./dethuong/CuteCard")),
 };
 
 export function getTemplate(id: string | undefined, fallback: string) {

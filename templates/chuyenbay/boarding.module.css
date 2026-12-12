@@ -17,12 +17,12 @@
 .passenger{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
 .passenger small,.grid dt,.stub small{display:block;font:700 11px var(--f-mono),monospace;text-transform:uppercase;letter-spacing:.12em;color:var(--soft)}
 .passenger strong{display:block;font:800 clamp(28px,8.5vw,40px)/1.15 var(--f-body),sans-serif;overflow-wrap:anywhere;margin-top:2px}
-.grid{margin:14px 0 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 8px}
-.grid dd{margin:2px 0 0;font:700 17px/1.25 var(--f-mono),monospace}
+.grid{margin:14px 0 0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr) minmax(0,1fr) minmax(0,.7fr);gap:12px 10px}
+.grid dd{margin:2px 0 0;font:700 15px/1.25 var(--f-mono),monospace;white-space:nowrap}
 .grid .wide{grid-column:1/-1}
 .grid .wide dd{font:600 16px/1.35 var(--f-body),sans-serif}
 .grid .wide small{display:block;font-weight:400;font-size:14px;color:var(--soft)}
-@media(max-width:380px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:380px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.grid dd{white-space:normal}}
 .tear{position:relative;margin:18px -18px 14px;border-top:2px dashed var(--line)}
 .tear::before,.tear::after{content:"";position:absolute;top:-13px;width:24px;height:24px;border-radius:50%;background:var(--sky)}
 .tear::before{left:-12px}
