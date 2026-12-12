@@ -27,7 +27,6 @@ const Svg = ({ d, className }: { d: React.ReactNode; className?: string }) => (
     {d}
   </svg>
 );
-const CAP = <path d="M2 9l10-5 10 5-10 5zM6 11v5c3 2.5 9 2.5 12 0v-5M22 9v6" />;
 const MAIL = <path d="M3 6h18v12H3zM3 7l9 6 9-6" />;
 
 export default async function Landing({ lang }: { lang: Lang }) {
@@ -43,7 +42,8 @@ export default async function Landing({ lang }: { lang: Lang }) {
         <div className={s.wrap}>
           <span className={s.brand}>
             <span className={s.logo}>
-              <Svg d={CAP} />
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/icon.png" alt="" width={64} height={64} />
             </span>
             {t.brand}
           </span>

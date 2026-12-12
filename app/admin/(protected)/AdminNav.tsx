@@ -188,8 +188,9 @@ export default function AdminNav({ lang, name, main, invite, unread, owner, them
 
   const brand = (
     <span className={s.brand}>
-      <span className={s.logo} aria-hidden>
-        <Svg d={ICON.cap} />
+      <span className={`${s.logo} ${s.brandSeal}`} aria-hidden>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/icon.png" alt="" width={64} height={64} />
       </span>
       <span>
         {t.brand}
