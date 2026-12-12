@@ -63,7 +63,7 @@ export const adminText = {
       errors: {
         noLinkSecret: "Chưa đặt khoá ký link khách GUEST_LINK_SECRET trên Vercel (chuỗi ngẫu nhiên, ít nhất 32 ký tự). Thiếu khoá này thì chưa tạo được link, và mọi link trên trang thật chỉ hiện lời chào chung.",
         noSupabase: "Chưa nối Supabase (biến SUPABASE_URL và SUPABASE_SECRET_KEY trên Vercel), nên chưa lưu được danh sách khách.",
-        badSupabaseUrl: "SUPABASE_URL chưa đúng dạng https://<mã dự án>.supabase.co.",
+        badSupabaseUrl: "SUPABASE_URL chưa đúng dạng https://<mã dự án>.supabase.co. Kiểm tra biến đã bật cho môi trường Production và đã Redeploy sau khi lưu biến.",
         badSupabaseKey: "SUPABASE_SECRET_KEY chưa đúng (lấy ở Supabase > Project Settings > API Keys > Secret keys).",
         storeFailed: "Không kết nối được nơi lưu danh sách khách, thử lại nhé.",
       },
@@ -285,7 +285,7 @@ export const adminText = {
       errors: {
         noLinkSecret: "The guest link key GUEST_LINK_SECRET isn't set on Vercel (a random string, at least 32 characters). Without it no links can be made, and every link on the live site shows only the generic greeting.",
         noSupabase: "Supabase isn't connected (SUPABASE_URL and SUPABASE_SECRET_KEY on Vercel), so the guest list can't be saved.",
-        badSupabaseUrl: "SUPABASE_URL should look like https://<project id>.supabase.co.",
+        badSupabaseUrl: "SUPABASE_URL should look like https://<project id>.supabase.co. Check it is enabled for Production and that you redeployed after saving it.",
         badSupabaseKey: "SUPABASE_SECRET_KEY looks wrong (find it in Supabase > Project Settings > API Keys > Secret keys).",
         storeFailed: "Couldn't reach the guest list storage, please try again.",
       },

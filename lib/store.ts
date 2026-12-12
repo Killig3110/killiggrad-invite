@@ -10,8 +10,19 @@ import { isLang } from "./i18n";
 
 export type StoredGuest = { id: string; prefix: string; name: string; template: string; lang: string; created_at: string };
 
-const url = () => (process.env.SUPABASE_URL ?? "").replace(/\/+$/, "");
-const secretKey = () => process.env.SUPABASE_SECRET_KEY ?? "";
+/** Strip what people often paste along with the value: spaces, quotes, a trailing slash or /rest/v1, upper case. */
+const tidy = (v: string | undefined) => (v ?? "").trim().replace(/^["'`]+|["'`]+$/g, "").trim();
+const url = () => {
+  const v = tidy(process.env.SUPABASE_URL);
+  // Also accept the dashboard address or the bare project id
+  const ref = /supabase\.com\/dashboard\/project\/([a-z0-9]+)/i.exec(v)?.[1] ?? (/^[a-z0-9]{15,30}$/i.test(v) ? v : "");
+  if (ref) return `https://${ref.toLowerCase()}.supabase.co`;
+  return v
+    .replace(/\/(rest|auth|storage)\/v1\/?.*$/i, "")
+    .replace(/\/+$/, "")
+    .toLowerCase();
+};
+const secretKey = () => tidy(process.env.SUPABASE_SECRET_KEY);
 export const hasSupabase = () => /^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(url()) && secretKey().length > 20;
 const isProd = () => process.env.NODE_ENV === "production";
 /** Whether we can store data: Supabase is configured, or we are in local dev */
