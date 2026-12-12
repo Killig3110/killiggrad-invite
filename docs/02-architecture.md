@@ -16,6 +16,7 @@ app/
   LanguageSwitcher.tsx  "EN / VI" button: saves the choice in the "lang" cookie and renders the page again
   og/route.tsx          1200x630 preview image (kraft envelope with the guest's name)
   calendar.ics/route.ts .ics calendar file (iPhone Calendar, Outlook...) built from the saved admin content
+  favicon.ico, icon.png, apple-icon.png  Site icon (gold-leaf wax seal with "Killig"), picked up by Next.js automatically
   admin/
     layout.tsx          Fonts + shared shell, force-dynamic, noindex
     login/              Login page
@@ -44,6 +45,8 @@ templates/
   shared/         Pic (next/image or an empty frame), icons, AddToCalendar (Add to calendar button)
 public/photos/test/   Thanh Duy's test photos (9 photos from Drive Img_test)
 assets/               TTF fonts for the /og image (DancingScript, Fraunces, Inter)
+scripts/build-icons.py  Regenerates the site icons with Pillow (python3 scripts/build-icons.py <fonts_dir> app/);
+                      needs Great Vibes and Cinzel from Google Fonts in <fonts_dir> (not committed)
 ```
 
 ## Rendering flow
