@@ -33,7 +33,7 @@ lib/
   site.ts         URL gốc cho Open Graph
 templates/
   index.ts        Registry mẫu (dynamic import) + getTemplate(id, fallback)
-  film/ nhatky/ bao/ mixtape/   Mỗi mẫu một component nhận { view: InviteView }
+  film/ nhatky/ bao/ mixtape/ terminal/ chuyenbay/ apphich/   Mỗi mẫu một component nhận { view: InviteView }
   shared/         Pic (next/image hoặc khung trống), icons
 public/photos/test/   Ảnh test của Thanh Duy (9 ảnh từ Drive Img_test)
 assets/               TTF cho ảnh /og (DancingScript, Fraunces, Inter)
@@ -63,3 +63,6 @@ Tạo `templates/<id>/` với component nhận `{ view: InviteView }`, khai báo
 - **nhatky**: giấy ô li, ảnh cắt dán, sticker, giấy note.
 - **bao**: trang nhất báo cũ, ảnh đen trắng chấm halftone.
 - **mixtape**: băng cassette (div role=button, không dùng `<button>` vì làm lệch nhãn), tracklist, khung VHS.
+- **terminal**: cửa sổ dòng lệnh tối; mỗi lệnh (`whoami`, `sudo invite --guest`, `git log`...) in ra một phần thiệp, hiện dần từng khối. Ảnh kỷ niệm là `ls ~/ky-niem/` (6 ảnh đầu, tên file tạo từ chú thích).
+- **chuyenbay**: thẻ lên tàu bay SV → CN, khách là hành khách, ghế và mã vạch suy ra từ tên khách. Bảng giờ bay đếm ngược kiểu bảng lật, ảnh kỷ niệm là bưu thiếp vuốt ngang (6 ảnh đầu).
+- **apphich**: poster show diễn in lụa: tên chủ thiệp thật to, ảnh chân dung hai tông cam, khách là "khách mời đặc biệt", cuống vé có số vé. 4 ảnh đầu ở mục Hậu trường.

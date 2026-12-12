@@ -12,6 +12,9 @@ const components: Record<string, ComponentType<{ view: InviteView }>> = {
   nhatky: dynamic(() => import("./nhatky/DiaryCard")),
   bao: dynamic(() => import("./bao/NewspaperCard")),
   mixtape: dynamic(() => import("./mixtape/MixtapeCard")),
+  terminal: dynamic(() => import("./terminal/TerminalCard")),
+  chuyenbay: dynamic(() => import("./chuyenbay/BoardingCard")),
+  apphich: dynamic(() => import("./apphich/PosterCard")),
 };
 
 export function getTemplate(id: string | undefined, fallback: string) {
