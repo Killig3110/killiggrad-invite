@@ -1,48 +1,119 @@
-# KilligGrad: graduation invitation
+<p align="center"><img src="app/icon.png" width="84" alt="KilligGrad wax seal logo"></p>
 
-A personal graduation invitation site. Each guest gets their own link, and the invitation greets them by name, in Vietnamese or English, in one of 11 visual styles. The owner manages everything from a password-protected admin area: making links, printing QR codes, and editing the text and photos.
+<h1 align="center">KilligGrad</h1>
 
-- **Live site:** https://killiggrad-invite.vercel.app
-- **Stack:** Next.js 16 (App Router), React 19, TypeScript, CSS Modules, Vercel Blob (content and photos), Supabase free tier (guest list).
-- **Hosting:** Vercel Hobby (free plan).
-- **Full docs:** [docs/](docs/README.md) covers background, architecture, admin, deploy and open work.
+<p align="center"><b>Online graduation invitations where every guest gets their own link, and the card greets them by name.</b></p>
 
-## Contents
-- [Features](#features)
-- [Styles](#styles)
-- [Languages](#languages)
-- [Guest links](#guest-links)
-- [Admin area](#admin-area)
-- [Project structure](#project-structure)
-- [Running locally](#running-locally)
-- [Deploying to Vercel](#deploying-to-vercel)
-- [Environment variables](#environment-variables)
-- [Contributing](#contributing)
+<p align="center">
+  <a href="https://killiggrad-invite.vercel.app"><b>Live site</b></a> ·
+  <a href="https://killiggrad-invite.vercel.app/demo/film?name=Lan%20Anh"><b>Open a sample card</b></a> ·
+  <a href="docs/README.md">Docs</a>
+</p>
+
+<p align="center">
+  <img alt="Next.js 16" src="https://img.shields.io/badge/Next.js-16-000?logo=nextdotjs">
+  <img alt="React 19" src="https://img.shields.io/badge/React-19-149eca?logo=react">
+  <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-strict-3178c6?logo=typescript&logoColor=white">
+  <img alt="Supabase" src="https://img.shields.io/badge/Supabase-Postgres%20%2B%20Realtime-3ecf8e?logo=supabase&logoColor=white">
+  <img alt="Vercel" src="https://img.shields.io/badge/Vercel-Hobby%20(free)-000?logo=vercel">
+</p>
+
+![KilligGrad home page](docs/media/home.jpg)
+
+## Try it
+Open the [live site](https://killiggrad-invite.vercel.app), type your name under **"Thử với tên của bạn" / "Try it with your name"**, and the sample card opens addressed to you. The samples use a made-up graduate and drawn pictures, and the public demo writes nothing to the database (no RSVP, wishes or chat), so anyone can play with it.
+
+Real invitations are only reachable through a signed personal link; strangers who open the site without one see the home page and the samples, never anyone's real card.
+
+| Guest on a phone | Owner in the admin |
+|---|---|
+| <img src="docs/media/demo-guest.gif" width="300" alt="A guest types their name, opens the envelope and scrolls through the card"> | <img src="docs/media/demo-admin.gif" width="520" alt="The owner edits the name by clicking on the card, makes a personal link and opens the QR export"> |
+| Type a name, open the envelope, scroll the card. | Click the card to edit it live, make a link for "chị Lan", export her QR card and link preview. |
+
+## Why I built it
+Vietnamese graduation invitations are personal: you address each guest with the right honorific ("anh", "chị", "bạn"...) and your own way of speaking. Printed cards and generic e-cards can't do that at scale. KilligGrad lets a graduate write the card once and send everyone a link that opens *their* card, with their name on the envelope, in the message, in the page title and even in the chat preview image when the link is pasted into Zalo or Messenger.
+
+It runs entirely on free tiers (Vercel Hobby, Supabase free, Vercel Blob), so it costs nothing to host.
 
 ## Features
 **For guests**
-- A personal invitation that names the guest (for example "anh Tuấn") on the envelope, in the message and in the page title.
-- 11 styles. The owner picks the style for each guest (or rotates them); guests can't change it.
-- Vietnamese or English, switched with the **EN / VI** button and remembered in the browser. English is optional: the owner turns it on in `/admin/content`; without it the invite is Vietnamese only and the button is hidden.
-- Countdown to the ceremony, photo album, a letter from the graduate.
-- **Save the date** picker: Google Calendar, iPhone/iPad Calendar or Outlook (an `.ics` file with a reminder the day before).
-- **Directions** to the venue on Google Maps and an optional Zalo/Messenger contact button.
-- A 1200×630 preview image with the guest's name when the link is pasted into Zalo, Messenger or Facebook.
-- A button row over the invite, in the template's colours: **RSVP / Reply** (attendance, wishes, private chat), **Today** on the ceremony day, and the owner's Zalo / Messenger / phone right there. A hint bubble with a bouncing arrow points at the button the guest hasn't used yet.
-- Wishes show at once (no approval) and rise over the card like live-stream comments, for guests and for the owner viewing their own invite. The owner can hide or delete them. A note and an unread dot tell the guest when the owner wrote to them. The invite notes when a guest opens their link, and says so on the page.
-- On the ceremony day **Today** opens check-in (photos only the owner sees, or shared on the photo wall), meeting spots and chat.
+- A personal card that names them on the envelope, in the message and in the link preview (1200×630 image per guest and style).
+- 11 visual styles, each with its own opening animation; Vietnamese or English.
+- Countdown, photo album, a letter from the graduate, add-to-calendar (Google, iPhone, Outlook `.ics`), directions.
+- **Reply** sheet: RSVP with party size, wishes that float over the card like live-stream comments, private chat with the graduate.
+- **Ceremony day** mode: photo check-in, meeting spots on a map with "I'm here / on my way", a shared photo wall.
 
-**For visitors without a link**
-- `/` (and `/<username>`) without a guest link shows a home page instead of anyone's invite: what the site does, all 11 styles as live samples with made-up content (`/demo/<style>`), and a **Request an account** button that opens an email to the site owner (`ACCOUNT_REQUEST_EMAIL`). The owner, logged in, still sees their own invite there.
+**For the graduate (admin)**
+- **Edit on the card**: click any text or photo on a live preview to edit it; a checklist shows what each style still needs.
+- Make links one by one or in bulk, with a ready-to-paste message; track who was sent, who opened, who is coming.
+- **Export** per guest: printable QR card with logo and names, link preview image, or the whole card as PNG / JPG / PDF; bulk PDF / ZIP.
+- Revoke a single guest's link without touching the others.
+- Live updates (Supabase Realtime) and Web Push notifications for new replies, including on iPhone from the Home Screen.
+- Friend accounts: other graduates get their own invite at `/<username>` with fully separated data.
 
-**For the owner (`/admin`)**
-- A clean, flat admin (no gradients) with a sidebar: Invite, Guest replies, Ceremony day, Account; a top bar with a menu on phones. Counts of new replies show next to each page.
-- Make a link for one guest, or for a whole list at once (one name per line; styles can rotate among the ones that have every photo and text they need).
-- Choose the style and language of each guest's link.
-- Copy the link, copy it with a ready-made message, share it, or download a printable QR code.
-- Edit every text and photo at `/admin/content` by clicking on the card itself, in Vietnamese and English. Missing details are listed and must be filled before saving. Changes apply to links already sent.
+![Four of the 11 styles](docs/media/styles.jpg)
 
-## Styles
+| Edit on the card | Per-guest export |
+|---|---|
+| ![Content editor](docs/media/admin-editor.jpg) | ![QR and preview export](docs/media/admin-export.jpg) |
+
+## Tech stack
+| Layer | Choice | Why |
+|---|---|---|
+| Framework | Next.js 16 App Router, React 19, TypeScript | Server components render each guest's card on the server; server actions replace a hand-written API |
+| Styling | CSS Modules, `next/font` | 11 very different looks with no shared CSS bleeding between them |
+| Content and photos | Vercel Blob | The invite is one JSON document; photos are resized and stripped of GPS in the browser before upload |
+| Guests, replies, chat | Supabase Postgres (RLS on, no public policies) | Only the server's secret key can read or write |
+| Live updates | Supabase Realtime broadcast | Tiny "something changed" pings on hashed channel names; data still goes through server actions |
+| Notifications | Web Push (VAPID) + service worker scoped to `/admin` | Free, no third-party push service |
+| Images | `next/og` (satori) | Per-guest, per-style link preview images |
+| Export | `qrcode`, `modern-screenshot`, `pdf-lib`, `fflate` | QR cards, full-card screenshots, PDF and ZIP built in the browser |
+| Hosting | Vercel Hobby | Free; every PR gets a preview deployment that must pass before merge |
+
+## Architecture
+```mermaid
+flowchart LR
+  G["Guest's phone<br/>/?to=signed-token"] -->|"HTTPS"| N
+  O["Graduate<br/>/admin"] -->|"session cookie"| N
+  V["Visitor without a link"] -->|"/ and /demo/*"| N
+
+  subgraph Vercel["Vercel (Hobby)"]
+    N["Next.js 16<br/>server components + server actions"]
+    P["proxy.ts<br/>nonce CSP for /admin"]
+    OG["/og<br/>per-guest preview image"]
+    CR["Cron<br/>purge deleted accounts"]
+  end
+
+  N --> B[("Vercel Blob<br/>invite JSON + photos")]
+  N --> S[("Supabase Postgres<br/>guests, RSVPs, wishes, chat, check-ins")]
+  N --> ST[("Supabase Storage<br/>private check-in photos")]
+  N -- "broadcast ping" --> RT["Supabase Realtime"]
+  RT -. "something changed" .-> G
+  RT -. "something changed" .-> O
+  N -- "Web Push" --> O
+```
+
+How a guest's card is rendered:
+1. The guest opens `/?to=<payload>.<signature>`. The server verifies the HMAC signature; a missing or tampered token never shows anyone's card.
+2. The invite content is read from Blob and turned into one display model (`buildView`) in the guest's language, with their name, the date in Vietnam time and calendar links filled in.
+3. The style chosen for that guest renders the model. Every style is a separate component taking the same `InviteView`, so adding a style never touches the data layer.
+4. Anything the guest sends (RSVP, wish, chat, photo) goes through a server action that re-checks the signed link and rate limits, writes to Supabase, then pings Realtime and Web Push after the response.
+
+More detail: [docs/02-architecture.md](docs/02-architecture.md).
+
+## Security
+Built as a real product for real guests, so the boring parts are done properly:
+- **Signed guest links**: HMAC-SHA256 with a server secret, compared in constant time. Names can't be edited in the URL, and a single guest's link can be revoked (versioned per guest).
+- **No public data access**: Supabase RLS is on with no policies; the browser never holds a database key that can read data. Realtime pings carry no names or text, on channel names derived from a secret salt.
+- **Admin login**: password of at least 16 characters; a signed 7-day cookie backed by a server-side session row checked on every request, so logout and password changes end sessions at once; brute-force limit shared across server instances (5 misses per IP and 20 per username per 15 minutes, IPs stored only as keyed hashes).
+- **Headers**: nonce-based script CSP on the admin pages, CSP on the rest, HSTS, COOP, `noindex` on admin and demo pages.
+- **Abuse limits**: burst limits per guest link and per IP on every write and on polling; per-guest caps on wishes, photos and chat; uploads checked by type, magic bytes and size; preview image sizes above 1× limited to the admin.
+- **Privacy**: photos are downscaled and EXIF/GPS-stripped in the browser; check-in photos are private by default and served to the admin through 60-second signed links; guests are told that opens are tracked.
+- **Public demo**: made-up content only; the visitor's typed name is limited to letters, 24 characters, never stored.
+- No secrets in the repository: everything comes from environment variables (see below).
+
+## The product in detail
+### The 11 styles
 | id | Name | Look |
 |---|---|---|
 | `film` | Film roll (default) | Kraft envelope, rolling film strip, polaroids, ticket |
@@ -59,33 +130,7 @@ A personal graduation invitation site. Each guest gets their own link, and the i
 
 The default style is set in the admin (`/admin/content`). A link can carry its own style, used only if the invite has everything that style shows. The logged-in owner can try any style with `?m=<id>`.
 
-## Languages
-- Everything guests see exists in Vietnamese and English. Vietnamese is the default.
-- The language is picked in this order: `?lang=` in the URL, then the `lang` cookie set by the EN / VI button, then the language stored in the guest's link, then Vietnamese.
-- Fixed strings live in `lib/i18n.ts` (shared) and `templates/<id>/text.ts` (per style), always as `{ vi, en }`.
-- Texts the owner edits have an English copy (`invite.en`, plus `captionEn` per photo). An empty English field falls back to Vietnamese.
-- In English the guest is named without the Vietnamese title ("anh Tuấn" becomes "Tuấn").
-- The admin pages are bilingual too, with their own EN / VI button.
-
-## Guest links
-```
-https://killiggrad-invite.vercel.app/?to=<token>
-```
-The token is `<payload>.<signature>`. The payload is base64url of the UTF-8 string `title|name|style|lang|id`, so Vietnamese names keep their accents; style and language are optional, and `id` is the guest's id in the guest list. The signature is an HMAC with `GUEST_LINK_SECRET`, so nobody can change the name in a link: a missing or wrong signature shows a generic greeting.
-
-| Payload text | Opens |
-|---|---|
-| `anh\|Tuấn\|\|\|7ab8fwTK` | Default style, Vietnamese |
-| `chị\|Lan\|cute\|\|fC7Gu3Z5` | Cute style, Vietnamese |
-| `\|Minh Thư\|\|en\|Q2wErT6y` | Default style, English |
-
-Links are only made in `/admin`, which saves each guest to the guest list first. Hand-typed links (`/?title=anh&name=Tuấn&m=schoolyard`) only work when running locally.
-
-Old paths and ids keep working: the former Vietnamese paths (`/tao-link`, `/admin/dang-nhap`, `/admin/thong-tin`, `/lich.ics`), query names (`?xh=`, `?ten=`, `?mau=`) and style ids (`nhatky`, `chuyenbay`, `santruong`, `tkb`, `dethuong`) redirect or map to the current ones.
-
-Links made before signing was added now show the generic greeting; the generator offers to remake the ones it remembers. Deleting a guest does not invalidate a link already sent; changing `GUEST_LINK_SECRET` invalidates all of them.
-
-## Admin area
+### Admin pages
 | Path | What it does |
 |---|---|
 | `/admin/login` | Login: the main admin leaves the username empty (or types `admin`) and uses `ADMIN_PASSWORD`; friends use the username and password made for them. 5 wrong tries in 15 minutes blocks the IP |
@@ -104,6 +149,24 @@ Links made before signing was added now show the generic greeting; the generator
 **Ceremony day.** From 00:00 on the event date (Vietnam time) for two days, a guest's invite shows a banner and a "Today" sheet: check-in photo with a caption and an opt-in to the shared photo wall, meeting spots on the map with "I'm here" / "On my way" / "Left", where the host is, the approved photo wall, and private chat with the host. Chat is available from the moment the link is sent, in the Reply sheet. Updates are fetched every few seconds (no realtime service needed).
 
 Content is saved to `config/invite.json` on Vercel Blob (a friend's to `config/u/<username>/invite.json`). Until something is saved, the defaults in `lib/invite.ts` are used. Photos are resized to 2000px and stripped of location data in the browser before upload. Sessions last 7 days and are signed with `SESSION_SECRET`.
+
+### Guest link format
+```
+https://killiggrad-invite.vercel.app/?to=<token>
+```
+The token is `<payload>.<signature>`. The payload is base64url of the UTF-8 string `title|name|style|lang|id`, so Vietnamese names keep their accents; style and language are optional, and `id` is the guest's id in the guest list. The signature is an HMAC with `GUEST_LINK_SECRET`, so nobody can change the name in a link: a missing or wrong signature shows a generic greeting.
+
+| Payload text | Opens |
+|---|---|
+| `anh\|Tuấn\|\|\|7ab8fwTK` | Default style, Vietnamese |
+| `chị\|Lan\|cute\|\|fC7Gu3Z5` | Cute style, Vietnamese |
+| `\|Minh Thư\|\|en\|Q2wErT6y` | Default style, English |
+
+Links are only made in `/admin`, which saves each guest to the guest list first. Hand-typed links (`/?title=anh&name=Tuấn&m=schoolyard`) only work when running locally.
+
+Old paths and ids keep working: the former Vietnamese paths (`/tao-link`, `/admin/dang-nhap`, `/admin/thong-tin`, `/lich.ics`), query names (`?xh=`, `?ten=`, `?mau=`) and style ids (`nhatky`, `chuyenbay`, `santruong`, `tkb`, `dethuong`) redirect or map to the current ones.
+
+Links made before signing was added now show the generic greeting; the generator offers to remake the ones it remembers. Deleting a guest does not invalidate a link already sent; changing `GUEST_LINK_SECRET` invalidates all of them.
 
 ## Project structure
 ```

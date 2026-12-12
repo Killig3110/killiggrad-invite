@@ -85,3 +85,16 @@ export function demoInvite(template: string): Invite {
     },
   };
 }
+
+/** A visitor's name typed on the home page ("Try it with your name"), for the sample invitation only.
+    Letters, spaces and a few name marks, at most 24 characters, so the public demo can't be used to put
+    arbitrary text (links, messages) on this domain. Returns "" when nothing usable is left. */
+export function demoGuestName(raw: unknown) {
+  return String(Array.isArray(raw) ? raw[0] : raw ?? "")
+    .normalize("NFC")
+    .replace(/[^\p{L}\p{M} '.-]/gu, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 24)
+    .trim();
+}

@@ -43,6 +43,16 @@
 .note{margin:18px 0 0;font-size:13px;color:var(--soft)}
 .heroPhone{justify-self:center;text-decoration:none}
 
+/* "Try it with your name": a plain GET form to the sample invitation */
+.try{margin-top:28px;max-width:440px;display:grid;gap:8px}
+.try label{font-size:14px;font-weight:600}
+.try div{display:flex;gap:8px}
+.try input{flex:1;min-width:0;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);font:inherit;font-size:15px}
+.try input:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:transparent}
+.try button{min-height:44px;padding:0 16px;border:0;border-radius:10px;background:var(--navy);color:var(--on-navy);font:600 15px/1 var(--font-sans),system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+.try button:hover{background:color-mix(in srgb,var(--navy) 85%,#fff)}
+.try small{font-size:13px;color:var(--soft)}
+
 /* Live sample in a phone frame: the page is 390 x 844 px, scaled down */
 .phone{--w:216px;display:block;position:relative;width:var(--w);height:calc(var(--w) * 844 / 390);border-radius:calc(var(--w) * .085);overflow:hidden;background:#111;
   box-shadow:0 0 0 6px #111827,0 20px 40px rgba(17,24,39,.18);margin:6px auto}

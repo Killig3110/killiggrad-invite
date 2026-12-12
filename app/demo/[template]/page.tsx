@@ -1,9 +1,11 @@
 /* A sample invitation in one template, with made-up content (lib/demo.ts), for the public gallery on the home page.
-   ?embed=1 = thumbnail in the gallery: no opening screen, no bar. ?lang=en = in English. */
+   ?embed=1 = thumbnail in the gallery: no opening screen, no bar. ?lang=en = in English.
+   ?name= = greet the visitor by the name typed on the home page (lib/demo.ts demoGuestName). Nothing is stored, and
+   the guest layer (RSVP, wishes, chat) is not shown, so the public sample writes nothing to the database. */
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { buildView } from "@/lib/view";
-import { demoInvite } from "@/lib/demo";
+import { demoGuestName, demoInvite } from "@/lib/demo";
 import { landingText, requestMailto } from "@/lib/landing";
 import { isLang, type Lang } from "@/lib/i18n";
 import { normalizeTemplateId, optionText, templateOptions } from "@/lib/templates-meta";
@@ -19,7 +21,7 @@ async function read({ params, searchParams }: Props) {
   if (!id || !option) notFound();
   const q = await searchParams;
   const lang: Lang = isLang(q.lang) ? q.lang : "vi";
-  return { id, option, lang, embed: q.embed === "1" };
+  return { id, option, lang, embed: q.embed === "1", name: demoGuestName(q.name) };
 }
 
 export async function generateMetadata(p: Props): Promise<Metadata> {
@@ -28,9 +30,9 @@ export async function generateMetadata(p: Props): Promise<Metadata> {
 }
 
 export default async function Page(p: Props) {
-  const { id, option, lang, embed } = await read(p);
+  const { id, option, lang, embed, name } = await read(p);
   const tpl = getTemplate(id, "film");
-  const view = buildView(null, demoInvite(id), lang);
+  const view = buildView(name ? { prefix: lang === "en" ? "" : "bạn", name } : null, demoInvite(id), lang);
   const t = landingText[lang];
   const home = lang === "en" ? "/?lang=en#templates" : "/#templates";
   return (
