@@ -86,6 +86,43 @@ export const invite = {
 
 export type Invite = typeof invite;
 
+/* Starting content for a friend's account (lib/owner.ts) before they save their own at /admin/content:
+   placeholders to replace, no photos, nothing personal from the main invite. */
+export const blankInvite: Invite = {
+  template: "film",
+  graduate: { name: "Tên của bạn", shortName: "Tên gọi", selfPronoun: "mình", degree: "Ngành học", school: "Tên trường", classOf: "2026" },
+  event: {
+    title: "Lễ tốt nghiệp",
+    start: invite.event.start,
+    durationMinutes: 180,
+    city: "Sài Gòn",
+    venue: "Nơi tổ chức",
+    address: "Địa chỉ",
+    mapUrl: "",
+  },
+  message: "Bốn năm đại học sắp khép lại. Ngày mình khoác áo tốt nghiệp sẽ trọn vẹn hơn nhiều nếu có {guest} ở đó.",
+  letter: "Cảm ơn {guest} vì đã ở bên mình suốt những năm tháng sinh viên. Hẹn gặp ở buổi lễ nha, nhớ cười thật tươi để mình chụp lại.",
+  photos: { portrait: { src: "", position: "50% 50%" }, stamp: "", gallery: [] },
+  contactUrl: "",
+  contactLabel: "Báo mình biết",
+  contacts: { zalo: "", messenger: "", phone: "" },
+  fallbackGuest: "bạn",
+  shareTemplate: "Gửi {guest}, mời {call} đến chung vui ngày tốt nghiệp của mình nha 🎓 {link}",
+  en: {
+    // Empty = the Vietnamese text is shown in English too, so the friend's own school and venue show up
+    degree: "",
+    school: "",
+    title: "Graduation Ceremony",
+    city: "",
+    venue: "",
+    address: "",
+    message: "My university years are coming to an end. My graduation day would mean so much more with {guest} there.",
+    letter: "Thank you for being with me through all my student years. See you at the ceremony, and remember to smile big so I can take your picture.",
+    contactLabel: "Let me know",
+    shareTemplate: "Hi {guest}, I'd love for you to come celebrate my graduation 🎓 {link}",
+  },
+};
+
 export function initials(name: string) {
   const w = name.trim().split(/\s+/).filter(Boolean);
   if (!w.length) return "";

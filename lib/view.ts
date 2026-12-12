@@ -78,7 +78,8 @@ export function localizeInvite(invite: Invite, lang: Lang): Invite {
   };
 }
 
-export function buildView(guest: Guest | null, source: Invite, lang: Lang = "vi"): InviteView {
+/** owner = whose invite (lib/owner.ts); only changes the calendar file's address */
+export function buildView(guest: Guest | null, source: Invite, lang: Lang = "vi", owner = "main"): InviteView {
   const invite = localizeInvite(source, lang);
   const { graduate: g, event: e } = invite;
   const start = new Date(e.start);
@@ -127,7 +128,7 @@ export function buildView(guest: Guest | null, source: Invite, lang: Lang = "vi"
     photos: invite.photos,
     links: {
       calendar: googleCalendarUrl(cal),
-      ics: icsPath(cal, lang),
+      ics: icsPath(cal, lang, owner),
       map: e.mapUrl || "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(`${source.event.venue}, ${source.event.address}`),
       contact: invite.contactUrl,
       contactLabel: invite.contactLabel,

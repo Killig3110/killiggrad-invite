@@ -9,20 +9,25 @@ import { common, pickLang } from "@/lib/i18n";
 import { buildView } from "@/lib/view";
 import { normalizeTemplateId } from "@/lib/templates-meta";
 import { ogStyles, type OgCtx } from "./styles";
+import { ownerActive } from "@/lib/accounts";
+import { MAIN_OWNER, ownerFromSegment } from "@/lib/owner";
 
 // 1200×630 preview image shown when the link is pasted into Zalo/Messenger/Facebook, with the guest's name.
 // Each template has its own design (?t=<template>, see styles.tsx); the portrait is drawn when it can be loaded.
-// ?lang=en (or a guest token that carries en) switches the words to English.
+// ?lang=en (or a guest token that carries en) switches the words to English. ?u=<username> = a friend's invite.
 const font = (f: string) => readFile(join(process.cwd(), "assets", f));
 
 export async function GET(req: Request) {
   const sp = new URL(req.url).searchParams;
+  const u = sp.get("u");
+  const owner = u ? ownerFromSegment(u) : MAIN_OWNER;
+  if (!owner || !(await ownerActive(owner))) return new Response("Not found", { status: 404 });
   const to = sp.get("to") ?? "";
-  const guest = to ? verifyGuestToken(to) : null;
+  const guest = to ? verifyGuestToken(to, owner) : null;
   const lang = pickLang(sp.get("lang"), guest?.lang);
   const t = common[lang].og;
-  const invite = await getInvite();
-  const view = buildView(guest, invite, lang);
+  const invite = await getInvite(owner);
+  const view = buildView(guest, invite, lang, owner);
   const name = lang === "en" ? view.guest.label : capitalize(guestLabel(guest) || invite.fallbackGuest);
   const g = invite.graduate;
   const id = normalizeTemplateId(sp.get("t") ?? undefined);

@@ -1,0 +1,174 @@
+/* Friend accounts, created by the main admin at /admin/users. Each one owns its own invite at /<username>.
+   Stored in the Supabase table "accounts" (local dev: .data/accounts.json). Passwords are hashed with scrypt and a
+   random salt; the plain password is never stored. Server only. */
+import "server-only";
+import { cache } from "react";
+import { randomBytes, scrypt as scryptCb, timingSafeEqual, type ScryptOptions } from "node:crypto";
+import { canStore, hasSupabase, readLocal, rest, writeLocal } from "./store";
+import { cleanUsername, MAIN_OWNER, usernameProblem } from "./owner";
+
+export type Account = { username: string; display_name: string; password_hash: string; disabled: boolean; created_at: string };
+/** What the admin pages may see: never the hash */
+export type AccountInfo = Omit<Account, "password_hash">;
+
+export const MIN_ACCOUNT_PASSWORD = 8;
+const MAX_PASSWORD = 200;
+const MAX_ACCOUNTS = 100;
+const FILE = "accounts.json";
+const COLS = "username,display_name,password_hash,disabled,created_at";
+
+const isProd = () => process.env.NODE_ENV === "production";
+const info = ({ password_hash: _, ...rest }: Account): AccountInfo => rest;
+const cleanName = (s: unknown) =>
+  String(s ?? "")
+    .normalize("NFC")
+    .replace(/[\u0000-\u001f\u007f]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 60);
+
+/* ---------- Password hashing (scrypt) ---------- */
+
+const N = 16384;
+function scrypt(pw: string, salt: Buffer, n: number) {
+  const opts: ScryptOptions = { N: n, r: 8, p: 1, maxmem: 64 * 1024 * 1024 };
+  return new Promise<Buffer>((ok, fail) => scryptCb(pw.normalize("NFC"), salt, 32, opts, (e, k) => (e ? fail(e) : ok(k))));
+}
+
+export async function hashPassword(pw: string) {
+  const salt = randomBytes(16);
+  return `scrypt$${N}$${salt.toString("base64url")}$${(await scrypt(pw, salt, N)).toString("base64url")}`;
+}
+
+async function passwordMatches(pw: string, stored: string) {
+  const m = /^scrypt\$(\d{4,7})\$([A-Za-z0-9_-]{16,})\$([A-Za-z0-9_-]{40,})$/.exec(stored);
+  if (!m) return false;
+  const want = Buffer.from(m[3], "base64url");
+  const got = await scrypt(pw, Buffer.from(m[2], "base64url"), Number(m[1]));
+  return got.length === want.length && timingSafeEqual(got, want);
+}
+
+/** A hash to compare against when the username doesn't exist, so a wrong name takes as long as a wrong password */
+let dummy: Promise<string> | null = null;
+
+/* ---------- Reading ---------- */
+
+async function all(): Promise<Account[]> {
+  if (hasSupabase()) return rest<Account[]>("GET", `accounts?select=${COLS}&order=created_at.asc&limit=${MAX_ACCOUNTS}`);
+  if (isProd()) return [];
+  return readLocal<Account>(FILE);
+}
+
+export async function getAccount(username: string): Promise<Account | null> {
+  const u = cleanUsername(username);
+  if (!u || usernameProblem(u)) return null;
+  if (hasSupabase()) {
+    const rows = await rest<Account[]>("GET", `accounts?select=${COLS}&username=eq.${u}&limit=1`);
+    return rows[0] ?? null;
+  }
+  if (isProd()) return null;
+  return (await readLocal<Account>(FILE)).find((a) => a.username === u) ?? null;
+}
+
+export async function listAccounts(): Promise<AccountInfo[]> {
+  return (await all()).map(info);
+}
+
+/** The account if the name and password are right and it isn't locked; otherwise null */
+export async function checkAccount(username: string, password: string): Promise<Account | null> {
+  const pw = password.slice(0, MAX_PASSWORD);
+  const a = canStore() ? await getAccount(username).catch(() => null) : null;
+  if (!a) {
+    dummy ??= hashPassword("not-a-real-password");
+    await passwordMatches(pw, await dummy);
+    return null;
+  }
+  return (await passwordMatches(pw, a.password_hash)) && !a.disabled ? a : null;
+}
+
+/* ---------- Changing ---------- */
+
+export type AccountError = "noStore" | "short" | "chars" | "reserved" | "taken" | "weakPassword" | "tooMany" | "notFound";
+
+function assertPassword(pw: string) {
+  if (pw.length < MIN_ACCOUNT_PASSWORD || pw.length > MAX_PASSWORD) throw new Error("weakPassword");
+}
+
+export async function createAccount(username: string, displayName: string, password: string): Promise<AccountInfo> {
+  if (!canStore()) throw new Error("noStore");
+  const u = cleanUsername(username);
+  const problem = usernameProblem(u);
+  if (problem) throw new Error(problem);
+  assertPassword(password);
+  const list = await all();
+  if (list.some((a) => a.username === u)) throw new Error("taken");
+  if (list.length >= MAX_ACCOUNTS) throw new Error("tooMany");
+  const row: Account = { username: u, display_name: cleanName(displayName), password_hash: await hashPassword(password), disabled: false, created_at: new Date().toISOString() };
+  if (hasSupabase()) {
+    try {
+      const rows = await rest<Account[]>("POST", `accounts?select=${COLS}`, row, "return=representation");
+      return info(rows[0] ?? row);
+    } catch (e) {
+      if (e instanceof Error && e.message.startsWith("SUPABASE_409")) throw new Error("taken");
+      throw e;
+    }
+  }
+  await writeLocal(FILE, [...list, row]);
+  return info(row);
+}
+
+async function update(username: string, patch: Partial<Pick<Account, "display_name" | "password_hash" | "disabled">>) {
+  if (!canStore()) throw new Error("noStore");
+  const u = cleanUsername(username);
+  if (!u || usernameProblem(u)) throw new Error("notFound");
+  if (hasSupabase()) {
+    const rows = await rest<Account[]>("PATCH", `accounts?username=eq.${u}&select=username`, patch, "return=representation");
+    if (!rows.length) throw new Error("notFound");
+    return;
+  }
+  const list = await readLocal<Account>(FILE);
+  if (!list.some((a) => a.username === u)) throw new Error("notFound");
+  await writeLocal(FILE, list.map((a) => (a.username === u ? { ...a, ...patch } : a)));
+}
+
+/** New password: also signs the account out everywhere (the session is tied to the hash) */
+export async function setAccountPassword(username: string, password: string) {
+  assertPassword(password);
+  await update(username, { password_hash: await hashPassword(password) });
+}
+
+export async function setAccountDisabled(username: string, disabled: boolean) {
+  await update(username, { disabled: !!disabled });
+}
+
+export async function renameAccount(username: string, displayName: string) {
+  await update(username, { display_name: cleanName(displayName) });
+}
+
+/** Remove the account row only; the caller deletes its data first (lib/store.ts deleteOwnerData, lib/content.ts deleteInvite) */
+export async function deleteAccountRow(username: string) {
+  if (!canStore()) throw new Error("noStore");
+  const u = cleanUsername(username);
+  if (!u || usernameProblem(u)) return;
+  if (hasSupabase()) {
+    await rest("DELETE", `accounts?username=eq.${u}`);
+    return;
+  }
+  await writeLocal(FILE, (await readLocal<Account>(FILE)).filter((a) => a.username !== u));
+}
+
+/** A random password that is easy to read out and type: 4 groups of 4 letters and digits */
+export function randomPassword() {
+  const chars = "abcdefghjkmnpqrstuvwxyz23456789";
+  const b = randomBytes(16);
+  let s = "";
+  for (let i = 0; i < 16; i++) s += chars[b[i] % chars.length] + (i % 4 === 3 && i < 15 ? "-" : "");
+  return s;
+}
+
+/** Whether an owner's invite is public: the main admin's always is; a friend's while their account exists and isn't locked */
+export const ownerActive = cache(async (owner: string): Promise<boolean> => {
+  if (owner === MAIN_OWNER) return true;
+  const a = await getAccount(owner).catch(() => null);
+  return !!a && !a.disabled;
+});

@@ -5,9 +5,9 @@ import { requireAdmin } from "@/lib/auth";
 import { deleteCheckin } from "@/lib/store";
 
 export async function removeCheckin(id: number): Promise<boolean> {
-  await requireAdmin();
+  const { owner } = await requireAdmin();
   try {
-    await deleteCheckin(id);
+    await deleteCheckin(owner, id);
     return true;
   } catch {
     return false;

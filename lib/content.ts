@@ -1,43 +1,63 @@
 /* Invite content: reads the version saved from /admin (Vercel Blob), falling back to lib/invite.ts.
+   Each owner (lib/owner.ts) has their own file: the main admin's at config/invite.json, a friend's at
+   config/u/<username>/invite.json. A friend who saved nothing yet gets a blank invite (blankInvite), not the main one.
    Server only. */
 import "server-only";
 import { cache } from "react";
-import { get, put } from "@vercel/blob";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { del, get, put } from "@vercel/blob";
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { invite as defaults, type Invite } from "./invite";
+import { blankInvite, invite as mainDefaults, type Invite } from "./invite";
 import { normalizeTemplateId, templateOptions } from "./templates-meta";
 import { normalizeContacts } from "./contact";
+import { MAIN_OWNER } from "./owner";
 
-const BLOB_PATH = "config/invite.json";
-// When running locally (no Vercel Blob), save to this file instead so the admin pages can be tried out.
-const LOCAL_FILE = path.join(process.cwd(), ".data", "invite.json");
+const safeOwner = (owner: string) => {
+  const o = String(owner ?? "").replace(/[^a-z0-9-]/g, "");
+  if (!o) throw new Error("NO_OWNER");
+  return o;
+};
+const blobPath = (owner: string) => (owner === MAIN_OWNER ? "config/invite.json" : `config/u/${safeOwner(owner)}/invite.json`);
+// When running locally (no Vercel Blob), save to these files instead so the admin pages can be tried out.
+const localFile = (owner: string) =>
+  owner === MAIN_OWNER ? path.join(process.cwd(), ".data", "invite.json") : path.join(process.cwd(), ".data", "u", safeOwner(owner), "invite.json");
+const defaultsFor = (owner: string): Invite => (owner === MAIN_OWNER ? mainDefaults : blankInvite);
 
 export const hasBlob = () => !!process.env.BLOB_READ_WRITE_TOKEN;
 export const canSave = () => hasBlob() || process.env.NODE_ENV !== "production";
 
-async function readStored(): Promise<unknown> {
+async function readStored(owner: string): Promise<unknown> {
   try {
     if (hasBlob()) {
-      const r = await get(BLOB_PATH, { access: "public", useCache: false });
+      const r = await get(blobPath(owner), { access: "public", useCache: false });
       if (!r || r.statusCode !== 200) return null;
       return JSON.parse(await new Response(r.stream).text());
     }
-    if (process.env.NODE_ENV !== "production") return JSON.parse(await readFile(LOCAL_FILE, "utf8"));
+    if (process.env.NODE_ENV !== "production") return JSON.parse(await readFile(localFile(owner), "utf8"));
   } catch {
     // Never saved yet, or Blob failed: use the default content
   }
   return null;
 }
 
-/** Current invite content. Multiple calls in one request read it only once. */
-export const getInvite = cache(async (): Promise<Invite> => normalize(await readStored()));
+/** An owner's current invite content. Multiple calls in one request read it only once. */
+export const getInvite = cache(async (owner: string = MAIN_OWNER): Promise<Invite> => normalize(await readStored(owner), defaultsFor(owner)));
 
-export async function saveInvite(data: unknown): Promise<Invite> {
-  const clean = normalize(data);
+/** Remove a friend's saved content (when their account is deleted) */
+export async function deleteInvite(owner: string) {
+  if (owner === MAIN_OWNER) return;
+  if (hasBlob()) {
+    await del(blobPath(owner)).catch(() => {});
+  } else if (process.env.NODE_ENV !== "production") {
+    await rm(path.dirname(localFile(owner)), { recursive: true, force: true });
+  }
+}
+
+export async function saveInvite(owner: string, data: unknown): Promise<Invite> {
+  const clean = normalize(data, defaultsFor(owner));
   const json = JSON.stringify(clean, null, 2);
   if (hasBlob()) {
-    await put(BLOB_PATH, json, {
+    await put(blobPath(owner), json, {
       access: "public",
       addRandomSuffix: false,
       allowOverwrite: true,
@@ -45,8 +65,8 @@ export async function saveInvite(data: unknown): Promise<Invite> {
       cacheControlMaxAge: 60,
     });
   } else if (process.env.NODE_ENV !== "production") {
-    await mkdir(path.dirname(LOCAL_FILE), { recursive: true });
-    await writeFile(LOCAL_FILE, json);
+    await mkdir(path.dirname(localFile(owner)), { recursive: true });
+    await writeFile(localFile(owner), json);
   } else {
     throw new Error("NO_STORE");
   }
@@ -90,8 +110,7 @@ const position = (v: unknown, fallback?: string) => {
   return /^\d{1,3}% \d{1,3}%$/.test(s) ? s : fallback;
 };
 
-export function normalize(input: unknown): Invite {
-  const d = defaults;
+export function normalize(input: unknown, d: Invite = mainDefaults): Invite {
   const i = obj(input);
   const g = obj(i.graduate);
   const e = obj(i.event);

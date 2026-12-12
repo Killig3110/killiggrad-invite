@@ -53,7 +53,10 @@ function loadSent(): Set<string> {
   }
 }
 
-type Props = { shareTemplate: string; shareTemplateEn: string; lang: Lang; problems: GuestError[]; monogram: string };
+type Props = {
+  /** Address of the invite: "/" for the main admin, "/<username>" for a friend */
+  path: string;
+  shareTemplate: string; shareTemplateEn: string; lang: Lang; problems: GuestError[]; monogram: string };
 
 /** A stored guest as the Guest shape used by the rest of the page */
 const asGuest = (g: GuestLink): Guest => ({
@@ -65,7 +68,7 @@ const asGuest = (g: GuestLink): Guest => ({
 const sameGuest = (a: Guest, b: Guest) =>
   a.prefix === b.prefix && a.name === b.name && (a.template ?? "") === (b.template ?? "") && (a.lang ?? "vi") === (b.lang ?? "vi");
 
-export default function Generator({ shareTemplate, shareTemplateEn, lang, problems, monogram }: Props) {
+export default function Generator({ path, shareTemplate, shareTemplateEn, lang, problems, monogram }: Props) {
   const t = adminText[lang].gen;
   const tplName = (id?: string) => {
     const o = templateOptions.find((x) => x.id === id);
@@ -96,7 +99,7 @@ export default function Generator({ shareTemplate, shareTemplateEn, lang, proble
 
   useEffect(() => {
     setOrigin(location.origin);
-    setOld(loadOld());
+    if (path === "/") setOld(loadOld()); // links from the old browser history were all for the main invite
     setSent(loadSent());
     setCanShare(typeof navigator.share === "function");
     loadGuests().then((r) => {
@@ -138,7 +141,7 @@ export default function Generator({ shareTemplate, shareTemplateEn, lang, proble
   const curTone = tone ?? autoTone;
   const sample = (l: Lang, tn: "close" | "polite") => (tn === "polite" ? adminText[l].gen.politeTemplate : l === "en" ? shareTemplateEn : shareTemplate);
   const template = custom ?? sample(cardLang, curTone);
-  const linkFor = (g: GuestLink) => `${origin}/?to=${g.token}`;
+  const linkFor = (g: GuestLink) => `${origin}${path}?to=${g.token}`;
   // English invites name the guest without the Vietnamese title
   const fill = (tmpl: string, g: Guest, url: string) => {
     const en = g.lang === "en";
@@ -164,7 +167,7 @@ export default function Generator({ shareTemplate, shareTemplateEn, lang, proble
   const previewMsg = fill(
     template,
     current.name || current.prefix ? current : { prefix: "", name: lang === "en" ? "friend" : "bạn" },
-    existing ? linkFor(existing) : `${origin || "https://…"}/?to=…`,
+    existing ? linkFor(existing) : `${origin || "https://…"}${path}?to=…`,
   );
 
   /* ---------- Server ---------- */
@@ -288,9 +291,10 @@ export default function Generator({ shareTemplate, shareTemplateEn, lang, proble
     return !needle || label(g).toLowerCase().includes(needle);
   });
 
+  const site: Record<string, string> = path === "/" ? {} : { u: path.slice(1) };
   const ogSrc = existing
-    ? `/og?${new URLSearchParams({ t: tpl || existing.template || "", to: existing.token, ...(cardLang === "en" ? { lang: "en" } : {}) })}`
-    : `/og?${new URLSearchParams({ t: tpl, ...(cardLang === "en" ? { lang: "en" } : {}) })}`;
+    ? `/og?${new URLSearchParams({ t: tpl || existing.template || "", to: existing.token, ...(cardLang === "en" ? { lang: "en" } : {}), ...site })}`
+    : `/og?${new URLSearchParams({ t: tpl, ...(cardLang === "en" ? { lang: "en" } : {}), ...site })}`;
 
   return (
     <>

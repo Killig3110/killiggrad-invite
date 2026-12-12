@@ -16,6 +16,8 @@ export type ContactLink = { kind: "zalo" | "messenger" | "phone"; href: string }
 
 type Props = {
   token: string;
+  /** Whose invite this is (lib/owner.ts) */
+  site: string;
   lang: Lang;
   owner: string;
   replies: Replies | null;
@@ -38,7 +40,7 @@ async function shrink(file: File): Promise<Blob> {
   return new Promise((ok, fail) => c.toBlob((b) => (b ? ok(b) : fail(new Error("toBlob"))), "image/jpeg", 0.85));
 }
 
-export default function ReplySheet({ token, lang, owner, replies, contacts, checkin }: Props) {
+export default function ReplySheet({ token, site, lang, owner, replies, contacts, checkin }: Props) {
   const t = common[lang].reply;
   const [open, setOpen] = useState(false);
 
@@ -51,8 +53,8 @@ export default function ReplySheet({ token, lang, owner, replies, contacts, chec
     } catch {
       // private mode: still count
     }
-    markOpened(token).catch(() => {});
-  }, [token]);
+    markOpened(token, site).catch(() => {});
+  }, [token, site]);
 
   useEffect(() => {
     if (!open) return;
@@ -81,9 +83,9 @@ export default function ReplySheet({ token, lang, owner, replies, contacts, chec
                 ×
               </button>
             </div>
-            {checkin && <CheckinPart token={token} lang={lang} owner={owner} count={checkin.count} />}
-            {replies && <RsvpPart token={token} lang={lang} saved={replies.rsvp} />}
-            {replies && <BookPart token={token} lang={lang} owner={owner} messages={replies.messages} pending={replies.pending} />}
+            {checkin && <CheckinPart token={token} site={site} lang={lang} owner={owner} count={checkin.count} />}
+            {replies && <RsvpPart token={token} site={site} lang={lang} saved={replies.rsvp} />}
+            {replies && <BookPart token={token} site={site} lang={lang} owner={owner} messages={replies.messages} pending={replies.pending} />}
             {contacts.length > 0 && (
               <section aria-labelledby="contact-h">
                 <h3 id="contact-h">{t.contact(owner)}</h3>
@@ -104,7 +106,7 @@ export default function ReplySheet({ token, lang, owner, replies, contacts, chec
   );
 }
 
-function RsvpPart({ token, lang, saved: initial }: { token: string; lang: Lang; saved: Replies["rsvp"] }) {
+function RsvpPart({ token, site, lang, saved: initial }: { token: string; site: string; lang: Lang; saved: Replies["rsvp"] }) {
   const t = common[lang].reply;
   const [saved, setSaved] = useState(initial);
   const [attending, setAttending] = useState<boolean | null>(initial?.attending ?? null);
@@ -117,7 +119,7 @@ function RsvpPart({ token, lang, saved: initial }: { token: string; lang: Lang; 
     if (attending === null) return;
     setNote("");
     start(async () => {
-      const r = await sendRsvp(token, attending, attending ? companions : 0).catch(() => ({ ok: false as const, error: "failed" as ReplyError }));
+      const r = await sendRsvp(token, site, attending, attending ? companions : 0).catch(() => ({ ok: false as const, error: "failed" as ReplyError }));
       if (r.ok) {
         setSaved({ attending: r.attending, companions: r.companions });
         setCompanions(r.companions);
@@ -165,7 +167,7 @@ function RsvpPart({ token, lang, saved: initial }: { token: string; lang: Lang; 
   );
 }
 
-function BookPart({ token, lang, owner, messages, pending }: { token: string; lang: Lang; owner: string; messages: ShownMessage[]; pending: number }) {
+function BookPart({ token, site, lang, owner, messages, pending }: { token: string; site: string; lang: Lang; owner: string; messages: ShownMessage[]; pending: number }) {
   const t = common[lang].reply;
   const [body, setBody] = useState("");
   const [waiting, setWaiting] = useState(pending);
@@ -178,7 +180,7 @@ function BookPart({ token, lang, owner, messages, pending }: { token: string; la
     if (!body.trim()) return setNote(t.errors.empty);
     setNote("");
     start(async () => {
-      const r = await sendMessage(token, body).catch(() => ({ ok: false as const, error: "failed" as ReplyError }));
+      const r = await sendMessage(token, site, body).catch(() => ({ ok: false as const, error: "failed" as ReplyError }));
       if (r.ok) {
         setBody("");
         setWaiting((n) => n + 1);
@@ -221,7 +223,7 @@ function BookPart({ token, lang, owner, messages, pending }: { token: string; la
   );
 }
 
-function CheckinPart({ token, lang, owner, count }: { token: string; lang: Lang; owner: string; count: number }) {
+function CheckinPart({ token, site, lang, owner, count }: { token: string; site: string; lang: Lang; owner: string; count: number }) {
   const t = common[lang].reply;
   const input = useRef<HTMLInputElement>(null);
   const [sent, setSent] = useState(count);
@@ -242,6 +244,7 @@ function CheckinPart({ token, lang, owner, count }: { token: string; lang: Lang;
       }
       const form = new FormData();
       form.set("to", token);
+      form.set("u", site);
       form.set("photo", photo, "checkin.jpg");
       const res = await fetch("/api/checkin", { method: "POST", body: form });
       const r = (await res.json().catch(() => ({ ok: false, error: "failed" }))) as { ok: boolean; error?: CheckinError };

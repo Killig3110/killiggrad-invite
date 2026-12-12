@@ -1,7 +1,9 @@
 /* Check-in photo upload from the invite (signed guest links only, on the day of the ceremony).
    The browser shrinks the photo first; the file goes to a private storage bucket only the admin can see. */
 import { NextResponse } from "next/server";
-import { isAdmin } from "@/lib/auth";
+import { isOwner } from "@/lib/auth";
+import { ownerActive } from "@/lib/accounts";
+import { MAIN_OWNER, ownerFromSegment } from "@/lib/owner";
 import { checkinOpen } from "@/lib/checkin";
 import { getInvite } from "@/lib/content";
 import { verifyGuestToken } from "@/lib/guest-link";
@@ -20,9 +22,12 @@ export async function POST(req: Request) {
   } catch {
     return fail("badPhoto");
   }
-  const token = verifyGuestToken(String(form.get("to") ?? ""));
-  if (!token) return fail("badLink", 403);
-  const [invite, admin] = await Promise.all([getInvite(), isAdmin()]);
+  const site = String(form.get("u") ?? "");
+  const owner = site === MAIN_OWNER ? MAIN_OWNER : ownerFromSegment(site);
+  const token = owner ? verifyGuestToken(String(form.get("to") ?? ""), owner) : null;
+  if (!owner || !token) return fail("badLink", 403);
+  const [invite, admin, active] = await Promise.all([getInvite(owner), isOwner(owner), ownerActive(owner)]);
+  if (!active) return fail("badLink", 403);
   if (!admin && !checkinOpen(invite.event.start)) return fail("closed", 403);
 
   const photo = form.get("photo");
@@ -33,8 +38,8 @@ export async function POST(req: Request) {
 
   try {
     const guest = await getGuest(token.id);
-    if (!guest) return fail("badLink", 403);
-    await addCheckin(guest.id, bytes, photo.type);
+    if (!guest || guest.owner !== owner) return fail("badLink", 403);
+    await addCheckin(guest, bytes, photo.type);
     return NextResponse.json({ ok: true });
   } catch (e) {
     const m = e instanceof Error ? e.message : "";

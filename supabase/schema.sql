@@ -50,14 +50,6 @@ create table if not exists public.opens (
 );
 alter table public.opens enable row level security;
 
--- Called by the server through /rest/v1/rpc/record_open: insert or bump in one statement.
-create or replace function public.record_open(gid text) returns void
-language sql as $$
-  insert into public.opens (guest_id) values (gid)
-  on conflict (guest_id) do update set last_at = now(), count = public.opens.count + 1;
-$$;
-revoke execute on function public.record_open(text) from public, anon, authenticated;
-grant execute on function public.record_open(text) to service_role;
 
 -- Check-in photos guests take on the day. The files live in a PRIVATE storage bucket: only the server can read them,
 -- and the admin sees them through links that expire after a minute.
@@ -70,6 +62,40 @@ create table if not exists public.checkins (
 alter table public.checkins enable row level security;
 create index if not exists checkins_created_at_idx on public.checkins (created_at desc);
 
+-- Friend accounts, made by the main admin at /admin/users. Each one owns the invite at /<username>.
+-- password_hash is scrypt with a random salt; the plain password is never stored. The main admin isn't in this
+-- table: they log in with ADMIN_PASSWORD.
+create table if not exists public.accounts (
+  username       text primary key check (username ~ '^[a-z0-9][a-z0-9-]{1,22}[a-z0-9]$'),
+  display_name   text not null default '',
+  password_hash  text not null,
+  disabled       boolean not null default false,
+  created_at     timestamptz not null default now()
+);
+alter table public.accounts enable row level security;
+
+-- Whose invite each row belongs to: 'main' (the main admin, the invite at /) or a friend's username.
+-- Rows from before accounts existed become 'main'.
+alter table public.guests   add column if not exists owner text not null default 'main';
+alter table public.rsvps    add column if not exists owner text not null default 'main';
+alter table public.messages add column if not exists owner text not null default 'main';
+alter table public.opens    add column if not exists owner text not null default 'main';
+alter table public.checkins add column if not exists owner text not null default 'main';
+create index if not exists guests_owner_idx   on public.guests (owner, created_at desc);
+create index if not exists rsvps_owner_idx    on public.rsvps (owner);
+create index if not exists messages_owner_idx on public.messages (owner, created_at desc);
+create index if not exists opens_owner_idx    on public.opens (owner);
+create index if not exists checkins_owner_idx on public.checkins (owner, created_at desc);
+
+-- Called by the server through /rest/v1/rpc/record_open: insert or bump in one statement (copies the guest's owner).
+create or replace function public.record_open(gid text) returns void
+language sql as $$
+  insert into public.opens (guest_id, owner) select id, owner from public.guests where id = gid
+  on conflict (guest_id) do update set last_at = now(), count = public.opens.count + 1;
+$$;
+revoke execute on function public.record_open(text) from public, anon, authenticated;
+grant execute on function public.record_open(text) to service_role;
+
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values ('checkins', 'checkins', false, 4194304, array['image/jpeg', 'image/png', 'image/webp'])
 on conflict (id) do nothing;
@@ -78,5 +104,5 @@ on conflict (id) do nothing;
 -- New Supabase projects can be set to not expose new tables automatically; these grants make it work either way.
 -- anon / authenticated get nothing, and RLS (no policies) still blocks them.
 grant usage on schema public to service_role;
-grant select, insert, update, delete on public.guests, public.rsvps, public.messages, public.opens, public.checkins to service_role;
+grant select, insert, update, delete on public.guests, public.rsvps, public.messages, public.opens, public.checkins, public.accounts to service_role;
 grant usage, select on all sequences in schema public to service_role;
