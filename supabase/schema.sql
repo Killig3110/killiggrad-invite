@@ -94,7 +94,7 @@ create index if not exists checkins_owner_idx on public.checkins (owner, created
 
 -- Called by the server through /rest/v1/rpc/record_open: insert or bump in one statement (copies the guest's owner).
 create or replace function public.record_open(gid text) returns void
-language sql as $$
+language sql set search_path = public, pg_temp as $$
   insert into public.opens (guest_id, owner) select id, owner from public.guests where id = gid
   on conflict (guest_id) do update set last_at = now(), count = public.opens.count + 1;
 $$;
@@ -160,3 +160,13 @@ create table if not exists public.rt_salt (
 alter table public.rt_salt enable row level security;
 insert into public.rt_salt (id) values (1) on conflict (id) do nothing;
 grant select on public.rt_salt to service_role;
+
+-- Security hardening (Supabase advisors):
+-- record_open above pins its search_path. rls_auto_enable() is the event-trigger helper Supabase's dashboard may add
+-- to turn RLS on for new tables; it only runs as a trigger, so nobody needs to call it through /rest/v1/rpc.
+do $$
+begin
+  if exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'rls_auto_enable') then
+    execute 'revoke execute on function public.rls_auto_enable() from public, anon, authenticated';
+  end if;
+end $$;
