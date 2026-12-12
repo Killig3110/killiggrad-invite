@@ -11,9 +11,7 @@
 
 ## Possible next work
 - Delete old photo files on Blob when they are removed from the album.
-- Preview the card inside the admin form (currently opens a new tab).
-- Per-template `/og` preview images (the `?t=` parameter exists; all templates currently share the envelope style).
-- Feature package in progress (small PRs): RSVP and guestbook with admin approval, open tracking with a visible note, Zalo/Messenger/phone buttons, private check-in photos, admin stats page, per-template preview images and a live preview in admin, redesigned Send invites page with a sent tracker. Signed links, the guest list, RSVP, guestbook, open tracking, contact buttons, check-in photos and the admin stats page are done.
+- Done so far: signed links and guest list, RSVP and moderated guestbook, open tracking, Zalo/Messenger/phone buttons, private check-in photos, admin stats page, per-template preview images, live preview in admin, redesigned Send invites page with a sent tracker.
 
 ## Known limitations
 - Deleting a guest does not invalidate a link already sent; only changing `GUEST_LINK_SECRET` does (and that invalidates all of them).

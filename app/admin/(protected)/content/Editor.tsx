@@ -9,6 +9,7 @@ import type { Lang } from "@/lib/i18n";
 import { save } from "../../actions";
 import g from "../../generator.module.css";
 import s from "./editor.module.css";
+import LivePreview from "./LivePreview";
 
 type Shot = Invite["photos"]["gallery"][number];
 type Store = "blob" | "local" | "none";
@@ -33,7 +34,12 @@ async function shrink(file: File, t: EditorText): Promise<Blob> {
 
 async function sendPhoto(file: File, store: Store, t: EditorText): Promise<string> {
   const blob = await shrink(file, t);
-  const base = file.name.replace(/\.[^.]+$/, "").normalize("NFD").replace(/[^\w-]+/g, "-").slice(0, 40) || "photo";
+  const base =
+    file.name
+      .replace(/\.[^.]+$/, "")
+      .normalize("NFD")
+      .replace(/[^\w-]+/g, "-")
+      .slice(0, 40) || "photo";
   if (store === "blob") {
     const r = await upload(`photos/${base}.jpg`, blob, { access: "public", handleUploadUrl: "/admin/api/upload", contentType: "image/jpeg" });
     return r.url;
@@ -64,6 +70,7 @@ export default function Editor({ initial, store, lang }: { initial: Invite; stor
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(0);
   const [status, setStatus] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
+  const [preview, setPreview] = useState(false);
   const dirty = JSON.stringify(d) !== saved;
 
   useEffect(() => {
@@ -131,7 +138,7 @@ export default function Editor({ initial, store, lang }: { initial: Invite; stor
         </div>
       </header>
 
-      <main className={`${g.main} ${s.main}`}>
+      <main className={`${g.main} ${s.main} ${preview ? s.shift : ""}`}>
         {store !== "blob" && (
           <section className={`${g.section} ${s.notice}`}>
             {store === "local" ? (
@@ -155,14 +162,7 @@ export default function Editor({ initial, store, lang }: { initial: Invite; stor
           <p className={g.hint}>{t.tplHint}</p>
           <div className={s.tpls} role="radiogroup" aria-labelledby="h-tpl">
             {templateOptions.map((o) => (
-              <button
-                key={o.id}
-                type="button"
-                role="radio"
-                aria-checked={d.template === o.id}
-                className={s.tpl}
-                onClick={() => setTop("template", o.id)}
-              >
+              <button key={o.id} type="button" role="radio" aria-checked={d.template === o.id} className={s.tpl} onClick={() => setTop("template", o.id)}>
                 <span className={s.sw} style={{ background: o.swatch }} aria-hidden />
                 <b>{optionText(o, lang).label}</b>
                 <small>{optionText(o, lang).desc}</small>
@@ -259,13 +259,7 @@ export default function Editor({ initial, store, lang }: { initial: Invite; stor
               onPosition={(position) => setPhotos({ portrait: { ...d.photos.portrait, position } })}
               onFile={(f) => withUpload([f], ([src]) => setPhotos({ portrait: { ...d.photos.portrait, src, position: "50% 40%" } }))}
             />
-            <PhotoSlot
-              t={t}
-              title={t.stamp}
-              hint={t.stampHint}
-              src={d.photos.stamp}
-              onFile={(f) => withUpload([f], ([src]) => setPhotos({ stamp: src }))}
-            />
+            <PhotoSlot t={t} title={t.stamp} hint={t.stampHint} src={d.photos.stamp} onFile={(f) => withUpload([f], ([src]) => setPhotos({ stamp: src }))} />
           </div>
 
           <h3 className={s.h3}>{t.album(d.photos.gallery.length)}</h3>
@@ -278,7 +272,13 @@ export default function Editor({ initial, store, lang }: { initial: Invite; stor
                   <img src={p.src} alt="" style={{ objectPosition: p.position }} />
                   <span className={s.num}>{i + 1}</span>
                 </div>
-                <input aria-label={t.captionOf(i + 1)} value={p.caption} placeholder={t.caption} maxLength={60} onChange={(e) => setShot(i, { caption: e.target.value })} />
+                <input
+                  aria-label={t.captionOf(i + 1)}
+                  value={p.caption}
+                  placeholder={t.caption}
+                  maxLength={60}
+                  onChange={(e) => setShot(i, { caption: e.target.value })}
+                />
                 <input
                   aria-label={t.captionEnOf(i + 1)}
                   value={p.captionEn ?? ""}
@@ -308,7 +308,15 @@ export default function Editor({ initial, store, lang }: { initial: Invite; stor
             ))}
             {d.photos.gallery.length < 16 && (
               <li className={s.add}>
-                <FileButton multiple label={t.add} onFiles={(fs) => withUpload(fs.slice(0, 16 - d.photos.gallery.length), (urls) => setPhotos({ gallery: [...d.photos.gallery, ...urls.map((src) => ({ src, caption: "" }))] }))} />
+                <FileButton
+                  multiple
+                  label={t.add}
+                  onFiles={(fs) =>
+                    withUpload(fs.slice(0, 16 - d.photos.gallery.length), (urls) =>
+                      setPhotos({ gallery: [...d.photos.gallery, ...urls.map((src) => ({ src, caption: "" }))] }),
+                    )
+                  }
+                />
               </li>
             )}
           </ol>
@@ -373,22 +381,34 @@ export default function Editor({ initial, store, lang }: { initial: Invite; stor
               <textarea value={d.en.letter} placeholder={d.letter} onChange={(e) => setEn("letter", e.target.value)} maxLength={1500} rows={6} />
             </Field>
             <Field label={t.share} hint={t.enShareHint} wide>
-              <textarea value={d.en.shareTemplate} placeholder={d.shareTemplate} onChange={(e) => setEn("shareTemplate", e.target.value)} maxLength={500} rows={3} />
+              <textarea
+                value={d.en.shareTemplate}
+                placeholder={d.shareTemplate}
+                onChange={(e) => setEn("shareTemplate", e.target.value)}
+                maxLength={500}
+                rows={3}
+              />
             </Field>
           </div>
         </section>
       </main>
 
-      <div className={s.bar}>
+      <div className={`${s.bar} ${preview ? s.shift : ""}`}>
         <div>
           <span role="status" aria-live="polite" className={status?.kind === "err" ? s.err : undefined}>
             {uploading ? t.uploading(uploading) : status ? status.text : dirty ? t.dirty : t.clean}
           </span>
-          <button type="button" className={g.go} onClick={onSave} disabled={busy || !!uploading || !dirty || store === "none"}>
-            {busy ? t.saving : t.save}
-          </button>
+          <span className={s.barBtns}>
+            <button type="button" onClick={() => setPreview((v) => !v)} aria-expanded={preview}>
+              {t.preview}
+            </button>
+            <button type="button" className={g.go} onClick={onSave} disabled={busy || !!uploading || !dirty || store === "none"}>
+              {busy ? t.saving : t.save}
+            </button>
+          </span>
         </div>
       </div>
+      {preview && <LivePreview draft={d} t={t} lang={lang} onClose={() => setPreview(false)} />}
     </>
   );
 }
@@ -416,7 +436,15 @@ function FileButton({ label, multiple, onFiles }: { label: string; multiple?: bo
   );
 }
 
-function PhotoSlot(props: { t: EditorText; title: string; hint: string; src: string; position?: string; onPosition?: (p: string) => void; onFile: (f: File) => void }) {
+function PhotoSlot(props: {
+  t: EditorText;
+  title: string;
+  hint: string;
+  src: string;
+  position?: string;
+  onPosition?: (p: string) => void;
+  onFile: (f: File) => void;
+}) {
   const { t, title, hint, src, position, onPosition, onFile } = props;
   const pick = (e: React.MouseEvent<HTMLDivElement>) => {
     if (!onPosition) return;

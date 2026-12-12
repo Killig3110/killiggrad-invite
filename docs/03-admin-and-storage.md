@@ -53,6 +53,9 @@ Totals (guests, opened, coming, not coming, total people = guests coming plus th
 ## Check-in photos (`/admin/checkins`)
 Photos guests sent, newest first, with the guest's name and time. Images load through `/admin/api/checkin/<id>`, which requires login and redirects to a Supabase link that expires after 60 seconds, so the bucket stays private. Delete removes the file and the row. The page shows the window in which guests can send photos; the admin can test any time by opening a guest's link while logged in.
 
+## Live preview on the content page
+The **Preview** button next to Save opens a panel (full screen on phones, a side panel on wide screens) with a phone-sized iframe of `/admin-preview`. The editor posts the unsaved draft to it with `postMessage` (same origin only, debounced 250 ms); the iframe runs `buildView()` in the browser and renders the chosen template, sample guest and language. Nothing is saved until Save.
+
 ## Send invites page (`/admin`)
 Layout follows the mockup in `ux/link-generator`: three tabs on the left, a live preview on the right (below on phones, with a fixed Copy bar).
 - **One guest**: title chips (or type another), big name field, template and language, message tone (Casual / Polite, picked from the title; polite for thầy, cô, chú, bác, ông, bà...), editable message with `{guest}`, `{call}`, `{link}`. **Copy invitation** makes the signed link the first time (reusing the stored guest if the same name, template and language already exist) and copies message + link. The toast offers **Mark as sent**.
