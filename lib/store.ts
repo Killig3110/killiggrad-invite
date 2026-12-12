@@ -393,11 +393,13 @@ export async function deleteCheckin(id: number) {
 }
 
 /** Turn a failed Supabase call into a cause the admin can act on */
-export function storeErrorCause(e: unknown): "noTables" | "supabaseAuth" | "supabaseDown" | "storeFailed" {
+export function storeErrorCause(e: unknown): "noTables" | "noGrants" | "supabaseAuth" | "supabaseDown" | "storeFailed" {
   const m = e instanceof Error ? e.message : String(e);
   if (!m.startsWith("SUPABASE_")) return e instanceof Error && /fetch failed|abort|timeout|ENOTFOUND|ECONN/i.test(m + String(e.cause ?? "")) ? "supabaseDown" : "storeFailed";
   const [, status, code, msg = ""] = m.split("_");
   if (code === "PGRST205" || code === "42P01" || /relation .* does not exist|could not find the table/i.test(msg)) return "noTables";
+  // 42501 = permission denied on the table; PGRST106 = schema not exposed in the Data API
+  if (code === "42501" || code === "PGRST106" || /permission denied|schema must be one of/i.test(msg)) return "noGrants";
   if (status === "401" || status === "403" || /api key|jwt/i.test(msg)) return "supabaseAuth";
   if (status === "404") return "noTables";
   if (status.startsWith("5")) return "supabaseDown";
