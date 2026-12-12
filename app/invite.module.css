@@ -72,7 +72,7 @@
 .countDone{margin:0;font-family:var(--serif);font-style:italic;font-size:18px}
 
 /* Bộ ảnh */
-.gallery{background:var(--navy);color:var(--cream);padding:40px 0 44px}
+.gallery{background:var(--navy);color:var(--cream);padding:40px 0 64px}
 .gHead{display:flex;align-items:center;justify-content:space-between;padding:0 24px 18px}
 .gHead h2{margin:0;font-family:var(--serif);font-weight:600;font-size:clamp(22px,6.4vw,28px);line-height:1.1}
 .gNav{display:flex;gap:8px}
