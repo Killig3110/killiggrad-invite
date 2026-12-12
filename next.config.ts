@@ -3,6 +3,7 @@ import type { NextConfig } from "next";
 // Security headers for every page. The CSP has no script-src (Next.js inline scripts would need a nonce on every
 // page, which turns off static rendering); it stops other sites from embedding the pages in an iframe (clickjacking),
 // blocks plugins, <base> tricks and forms posting to other sites, and upgrades any http:// request to https.
+// There is no connect-src: if one is ever added, allow https://*.supabase.co and wss://*.supabase.co (live updates).
 const csp = ["frame-ancestors 'self'", "object-src 'none'", "base-uri 'self'", "form-action 'self'", "upgrade-insecure-requests"].join("; ");
 const securityHeaders = [
   { key: "Content-Security-Policy", value: process.env.NODE_ENV === "production" ? csp : csp.replace("; upgrade-insecure-requests", "") },
