@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { PREFIXES, clean, encodeGuest, parseGuestLine, type Guest } from "@/lib/guest";
 import { templateOptions } from "@/lib/templates-meta";
 import s from "./generator.module.css";
+import GuestQr from "./GuestQr";
 
 
 type Saved = Guest & { t: number };
@@ -34,12 +35,20 @@ export default function Generator({ shareTemplate }: { shareTemplate: string }) 
   const [hist, setHist] = useState<Saved[]>([]);
   const [toast, setToast] = useState("");
   const [canShare, setCanShare] = useState(false);
+  const [qrFor, setQrFor] = useState<Guest | null>(null);
 
   useEffect(() => {
     setOrigin(location.origin);
     setHist(loadHist());
     setCanShare(typeof navigator.share === "function");
   }, []);
+
+  useEffect(() => {
+    if (!qrFor) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setQrFor(null);
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [qrFor]);
 
   useEffect(() => {
     if (!toast) return;
@@ -111,6 +120,9 @@ export default function Generator({ shareTemplate }: { shareTemplate: string }) 
             <td className={s.a}>
               <button className={s.sm} type="button" onClick={() => copy(msgFor(g), "Đã sao chép kèm lời nhắn")}>
                 Sao chép
+              </button>
+              <button className={s.sm} type="button" onClick={() => setQrFor(g)} aria-label={`Mã QR của ${label(g)}`}>
+                QR
               </button>
               {onDelete && (
                 <button className={s.sm} type="button" onClick={() => onDelete(i)} aria-label={`Xoá ${label(g)}`}>
@@ -191,6 +203,7 @@ export default function Generator({ shareTemplate }: { shareTemplate: string }) 
                   Xem thử
                 </a>
               </div>
+              <GuestQr link={linkFor(current)} label={label(current)} />
             </div>
           )}
         </section>
@@ -241,6 +254,18 @@ export default function Generator({ shareTemplate }: { shareTemplate: string }) 
           )}
         </section>
       </main>
+      {qrFor && (
+        <>
+          <div className={s.qrscrim} onClick={() => setQrFor(null)} />
+          <div className={s.qrdlg} role="dialog" aria-modal="true" aria-labelledby="qr-h">
+            <h2 id="qr-h">Mã QR của {label(qrFor)}</h2>
+            <GuestQr link={linkFor(qrFor)} label={label(qrFor)} size={220} />
+            <button type="button" onClick={() => setQrFor(null)}>
+              Đóng
+            </button>
+          </div>
+        </>
+      )}
       <div className={`${s.toast} ${toast ? s.on : ""}`} role="status" aria-live="polite">
         {toast}
       </div>

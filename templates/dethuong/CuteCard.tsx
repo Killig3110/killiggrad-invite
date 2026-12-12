@@ -7,6 +7,7 @@ import type { InviteView } from "@/lib/view";
 import { useCountdown, useEnvelope } from "@/lib/hooks";
 import Pic, { type Shot } from "../shared/Pic";
 import s from "./cute.module.css";
+import AddToCalendar from "../shared/AddToCalendar";
 
 const head = Baloo_2({ subsets: ["latin", "vietnamese"], weight: ["700", "800"], variable: "--f-head" });
 const body = Quicksand({ subsets: ["latin", "vietnamese"], weight: ["500", "700"], variable: "--f-body" });
@@ -178,9 +179,9 @@ export default function CuteCard({ view }: { view: InviteView }) {
 
       <nav className={s.bar} aria-label="Hành động">
         <div>
-          <a href={links.calendar} target="_blank" rel="noopener noreferrer">
+          <AddToCalendar links={links}>
             Lưu lịch
-          </a>
+          </AddToCalendar>
           <a href={links.map} target="_blank" rel="noopener noreferrer">
             Chỉ đường
           </a>

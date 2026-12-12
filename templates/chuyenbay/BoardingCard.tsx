@@ -8,6 +8,7 @@ import { useCountdown } from "@/lib/hooks";
 import Pic, { type Shot } from "../shared/Pic";
 import { CalendarIcon, ChatIcon, PinIcon } from "../shared/icons";
 import s from "./boarding.module.css";
+import AddToCalendar from "../shared/AddToCalendar";
 
 const body = Be_Vietnam_Pro({ subsets: ["latin", "vietnamese"], weight: ["400", "600", "800"], variable: "--f-body" });
 const mono = Space_Mono({ subsets: ["latin", "vietnamese"], weight: ["400", "700"], variable: "--f-mono" });
@@ -182,10 +183,10 @@ export default function BoardingCard({ view }: { view: InviteView }) {
 
       <nav className={s.bar} aria-label="Hành động">
         <div>
-          <a href={links.calendar} target="_blank" rel="noopener noreferrer">
+          <AddToCalendar links={links}>
             <CalendarIcon />
             Lưu lịch
-          </a>
+          </AddToCalendar>
           <a href={links.map} target="_blank" rel="noopener noreferrer">
             <PinIcon />
             Chỉ đường

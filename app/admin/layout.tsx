@@ -11,5 +11,5 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Admin · Thiệp tốt nghiệp", robots: { index: false, follow: false } };
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
-  return <div className={`${s.root} ${sans.variable} ${serif.variable}`}>{children}</div>;
+  return <div data-admin-root className={`${s.root} ${sans.variable} ${serif.variable}`}>{children}</div>;
 }

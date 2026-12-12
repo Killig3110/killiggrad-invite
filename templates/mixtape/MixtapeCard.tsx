@@ -7,6 +7,7 @@ import type { InviteView } from "@/lib/view";
 import { useCountdown } from "@/lib/hooks";
 import Pic from "../shared/Pic";
 import s from "./mixtape.module.css";
+import AddToCalendar from "../shared/AddToCalendar";
 
 const body = Be_Vietnam_Pro({ subsets: ["latin", "vietnamese"], weight: ["400", "700"], variable: "--f-body" });
 const fat = Bungee({ subsets: ["latin", "vietnamese"], weight: "400", variable: "--f-fat" });
@@ -127,9 +128,9 @@ export default function MixtapeCard({ view }: { view: InviteView }) {
 
       <nav className={s.bar} aria-label="Hành động">
         <div>
-          <a href={links.calendar} target="_blank" rel="noopener noreferrer">
+          <AddToCalendar links={links}>
             Lưu lịch
-          </a>
+          </AddToCalendar>
           <a href={links.map} target="_blank" rel="noopener noreferrer">
             Chỉ đường
           </a>

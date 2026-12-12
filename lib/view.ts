@@ -2,6 +2,7 @@
    Một mẫu thiệp mới chỉ cần nhận InviteView và tự lo phần giao diện. */
 import { capitalize, initials, type Invite } from "./invite";
 import { guestCall, guestLabel, type Guest } from "./guest";
+import { calendarEvent, googleCalendarUrl, icsPath } from "./calendar";
 
 const TZ = "Asia/Ho_Chi_Minh";
 
@@ -31,7 +32,13 @@ export type InviteView = {
   message: string;
   letter: string;
   photos: Invite["photos"];
-  links: { calendar: string; map: string; contact: string; contactLabel: string };
+  links: {
+    calendar: string; // Google Calendar (Android, máy tính)
+    ics: string; // File .ics (Lịch iPhone, Outlook, lịch khác). Dùng qua templates/shared/AddToCalendar
+    map: string;
+    contact: string;
+    contactLabel: string;
+  };
 };
 
 function ticketNumber(s: string) {
@@ -49,7 +56,7 @@ export function buildView(guest: Guest | null, invite: Invite): InviteView {
   const day = part(start, { day: "2-digit" });
   const month = part(start, { month: "2-digit" });
   const year = part(start, { year: "numeric" });
-  const gcal = (d: Date) => d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+  const cal = calendarEvent(invite);
   const label = guestLabel(guest);
   const call = guestCall(guest, invite.fallbackGuest);
 
@@ -83,15 +90,8 @@ export function buildView(guest: Guest | null, invite: Invite): InviteView {
     letter: invite.letter.replaceAll("{guest}", call),
     photos: invite.photos,
     links: {
-      calendar:
-        "https://calendar.google.com/calendar/render?" +
-        new URLSearchParams({
-          action: "TEMPLATE",
-          text: `${e.title} của ${g.shortName} 🎓`,
-          dates: `${gcal(start)}/${gcal(end)}`,
-          location: `${e.venue}, ${e.address}`,
-          details: `${g.degree} · ${g.school}`,
-        }),
+      calendar: googleCalendarUrl(cal),
+      ics: icsPath(cal),
       map: e.mapUrl || "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(`${e.venue}, ${e.address}`),
       contact: invite.contactUrl,
       contactLabel: invite.contactLabel,

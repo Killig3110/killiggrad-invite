@@ -9,6 +9,7 @@ import { useCountdown } from "@/lib/hooks";
 import Pic, { type Shot } from "../shared/Pic";
 import { CalendarIcon, ChatIcon, PinIcon } from "../shared/icons";
 import s from "./santruong.module.css";
+import AddToCalendar from "../shared/AddToCalendar";
 
 const head = Baloo_2({ subsets: ["latin", "vietnamese"], weight: ["600", "800"], variable: "--f-head" });
 const body = Nunito({ subsets: ["latin", "vietnamese"], weight: ["400", "700"], variable: "--f-body" });
@@ -154,10 +155,10 @@ export default function SanTruongCard({ view }: { view: InviteView }) {
 
       <nav className={s.bar} aria-label="Hành động">
         <div>
-          <a href={links.calendar} target="_blank" rel="noopener noreferrer">
+          <AddToCalendar links={links}>
             <CalendarIcon />
             Lưu lịch
-          </a>
+          </AddToCalendar>
           <a href={links.map} target="_blank" rel="noopener noreferrer">
             <PinIcon />
             Chỉ đường

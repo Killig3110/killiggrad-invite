@@ -45,3 +45,15 @@
 .nav a[aria-current="page"]{color:#fff;border-color:var(--gold)}
 .nav form{display:contents}
 .root .nav button{min-height:32px;font-size:13px;padding:0 10px;border-color:#7d6a58;color:#e8dccb}
+
+/* Mã QR từng khách */
+.qr{display:flex;flex-wrap:wrap;align-items:center;gap:14px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--field)}
+.qrimg{flex:none;background:#fff;border-radius:8px;padding:6px;box-sizing:content-box}
+.qrimg img{display:block}
+.qrside{flex:1;min-width:180px;display:grid;gap:10px;justify-items:start}
+.qrside p{margin:0;font-size:14px;color:var(--soft)}
+.qrscrim{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.45)}
+.qrdlg{position:fixed;left:50%;top:50%;translate:-50% -50%;z-index:41;width:min(92vw,420px);background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;display:grid;gap:12px}
+.qrdlg h2{margin:0;font-size:18px}
+.qrdlg .qr{flex-direction:column;align-items:stretch}
+.qrdlg .qrimg{margin:0 auto}
