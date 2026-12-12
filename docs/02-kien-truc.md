@@ -33,7 +33,7 @@ lib/
   site.ts         URL gốc cho Open Graph
 templates/
   index.ts        Registry mẫu (dynamic import) + getTemplate(id, fallback)
-  film/ nhatky/ bao/ mixtape/ terminal/ chuyenbay/ apphich/   Mỗi mẫu một component nhận { view: InviteView }
+  film/ nhatky/ mixtape/ terminal/ chuyenbay/ santruong/ tkb/ dethuong/   Mỗi mẫu một component nhận { view: InviteView }
   shared/         Pic (next/image hoặc khung trống), icons
 public/photos/test/   Ảnh test của Thanh Duy (9 ảnh từ Drive Img_test)
 assets/               TTF cho ảnh /og (DancingScript, Fraunces, Inter)
@@ -51,7 +51,7 @@ Trang `/` và `/og` là dynamic (đọc nội dung mới nhất mỗi lần). `/
 
 ## Định dạng link khách
 - `?to=` + base64url(UTF-8 `"danh xưng|tên|mẫu"`), ví dụ `anh|Tuấn|film`. Mẫu có thể bỏ trống.
-- Link gõ tay: `?xh=anh&ten=Tuấn&m=bao`.
+- Link gõ tay: `?xh=anh&ten=Tuấn&m=santruong`.
 - Tên được `clean()`: NFC, bỏ ký tự điều khiển và `|`, tối đa 60 ký tự. React tự escape khi hiển thị.
 - Ai sửa link cũng đổi được tên hiển thị. Chấp nhận được với thiệp gửi bạn bè.
 
@@ -61,8 +61,10 @@ Tạo `templates/<id>/` với component nhận `{ view: InviteView }`, khai báo
 ## Ghi chú từng mẫu
 - **film**: phong bì kraft mở ra (giữ trạng thái trong sessionStorage), dải phim chạy, polaroid chính, vé mời có tên khách, đồng hồ đếm ngược, bảng polaroid (5 ảnh đầu, `wide` chiếm cả hàng, có lightbox), lá thư. Trên máy tính có 4 polaroid trang trí hai bên (ảnh 6 đến 9).
 - **nhatky**: giấy ô li, ảnh cắt dán, sticker, giấy note.
-- **bao**: trang nhất báo cũ, ảnh đen trắng chấm halftone.
 - **mixtape**: băng cassette (div role=button, không dùng `<button>` vì làm lệch nhãn), tracklist, khung VHS.
 - **terminal**: cửa sổ dòng lệnh tối; mỗi lệnh (`whoami`, `sudo invite --guest`, `git log`...) in ra một phần thiệp, hiện dần từng khối. Ảnh kỷ niệm là `ls ~/ky-niem/` (6 ảnh đầu, tên file tạo từ chú thích).
 - **chuyenbay**: thẻ lên tàu bay SV → CN, khách là hành khách, ghế và mã vạch suy ra từ tên khách. Bảng giờ bay đếm ngược kiểu bảng lật, ảnh kỷ niệm là bưu thiếp vuốt ngang (6 ảnh đầu).
-- **apphich**: poster show diễn in lụa: tên chủ thiệp thật to, ảnh chân dung hai tông cam, khách là "khách mời đặc biệt", cuống vé có số vé. 4 ảnh đầu ở mục Hậu trường.
+- **santruong**: mùa hoa phượng: trời xanh, mặt trời, cánh phượng rơi (tắt khi giảm chuyển động), "Bảng tin sân trường" cho thông tin, 6 ảnh đầu, lưu bút.
+- **tkb**: thời khoá biểu pastel: tên khách trên nhãn vở, dải T2 đến CN tô đỏ ngày lễ, học bạ vui có ảnh chân dung làm ảnh thẻ, 4 ảnh đầu, lời nhắn mực đỏ kiểu lời phê.
+- **dethuong**: màu kẹo pastel, gà con đội mũ vẫy tay (SVG). Mở đầu là hộp quà ghi tên khách, bấm mới mở thiệp (nhớ trong phiên, có nút "Gói quà lại"). 6 ảnh đầu khung bo tròn nhiều kiểu.
+- Đã xoá: **bao** (Báo xưa) và **apphich** (Áp phích) theo ý Thanh Duy (12/12/2026). Link cũ có `m=bao`/`m=apphich` tự về mẫu mặc định.

@@ -57,8 +57,8 @@
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .nav{position:fixed;left:0;right:0;bottom:0;z-index:10;padding:10px 12px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(11,15,20,.85) 40%)}
 .nav>div{max-width:596px;margin:0 auto;display:flex;gap:8px}
-.nav a{flex:1;display:grid;place-items:center;min-height:52px;border:1px solid var(--green);border-radius:8px;background:#0d1117;color:var(--green);text-decoration:none;font:700 14px/1.2 var(--f-mono),monospace;text-align:center;padding:0 4px}
-.nav a::before{content:"[ "}
-.nav a::after{content:" ]"}
+.nav a{flex:1;display:flex;align-items:center;justify-content:center;gap:.35em;white-space:nowrap;min-height:52px;border:1px solid var(--green);border-radius:8px;background:#0d1117;color:var(--green);text-decoration:none;font:700 14px/1.2 var(--f-mono),monospace;text-align:center;padding:0 4px}
+.nav a::before{content:"["}
+.nav a::after{content:"]"}
 .nav a.go{background:var(--green);color:#0b0f14}
 @media(prefers-reduced-motion:reduce){.cmd,.out,.photo,.info,.count,.log,.files,.letter{animation:none}.blink,.cursor{animation:none}}
