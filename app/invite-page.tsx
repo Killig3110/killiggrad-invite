@@ -6,6 +6,7 @@ import { capitalize, type Invite } from "@/lib/invite";
 import { getInvite } from "@/lib/content";
 import { guestLabel, guestCall, guestNameEn, clean, type Guest } from "@/lib/guest";
 import { guestFromParams } from "@/lib/guest-link";
+import { liveGuest } from "@/lib/guest-access";
 import { canStore, getRsvp, listCheckins, listMessages } from "@/lib/store";
 import { contactLinks } from "@/lib/contact";
 import { checkinOpen } from "@/lib/checkin";
@@ -21,6 +22,7 @@ import { toShown, type ShownMessage } from "@/lib/wishes";
 import { liveConfig } from "@/lib/live";
 import type { Replies } from "./ReplySheet";
 import GuestLayer from "./GuestLayer";
+import ShotHelper from "./ShotHelper";
 import Landing from "./Landing";
 import { landingText } from "@/lib/landing";
 import r from "./reply.module.css";
@@ -59,7 +61,7 @@ async function landingLang(p: Params) {
 
 export async function inviteMetadata(owner: string, p: Params): Promise<Metadata> {
   const invite = await getInvite(owner);
-  const guest = guestFromParams(p, owner);
+  const guest = await liveGuest(guestFromParams(p, owner), owner);
   if (await showLanding(owner, guest)) {
     const l = landingText[await landingLang(p)];
     return { title: l.meta, description: l.metaDesc, robots: { index: true, follow: true }, openGraph: { type: "website", title: l.meta, description: l.metaDesc } };
@@ -122,13 +124,22 @@ async function ownerWishes(owner: string, lang: Lang): Promise<ShownMessage[] | 
 }
 
 export async function InvitePage({ owner, p }: { owner: string; p: Params }) {
-  const guest = guestFromParams(p, owner);
+  const guest = await liveGuest(guestFromParams(p, owner), owner);
   if (await showLanding(owner, guest)) return <Landing lang={await landingLang(p)} />;
   const invite = await getInvite(owner);
   const lang = await pickPageLang(p, guest, invite);
   const tpl = await pickTemplate(owner, invite, p, guest?.template);
   const view = buildView(guest, invite, lang, owner);
   const guestId = guest && "id" in guest ? guest.id : undefined;
+  // ?shot=1: the admin exporting the whole card (app/ShotHelper.tsx). Envelope open, no guest bar. Owner only.
+  if (p.shot === "1" && (await isOwner(owner)))
+    return (
+      <>
+        <script dangerouslySetInnerHTML={{ __html: 'document.documentElement.dataset.kgOpen="1"' }} />
+        <tpl.Component view={view} />
+        <ShotHelper />
+      </>
+    );
   const token = guestId ? ((Array.isArray(p.to) ? p.to[0] : p.to) ?? "") : "";
   const [replies, day, mineWishes] = await Promise.all([
     loadReplies(owner, guestId, lang),

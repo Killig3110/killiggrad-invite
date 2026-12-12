@@ -11,7 +11,7 @@ import { clean, cleanId, type Guest } from "./guest";
 import { isLang } from "./i18n";
 import { MAIN_OWNER } from "./owner";
 
-export type StoredGuest = { id: string; owner: string; prefix: string; name: string; template: string; lang: string; created_at: string };
+export type StoredGuest = { id: string; owner: string; prefix: string; name: string; template: string; lang: string; created_at: string; /** link version: raised when the link is revoked, so older links stop working */ link_v?: number };
 
 /** Rows saved locally before accounts existed have no owner: they belong to the main admin */
 const ownerOf = (r: { owner?: string }) => r.owner || MAIN_OWNER;
@@ -110,10 +110,26 @@ const GUESTS = "guests.json";
 const MAX_GUESTS = 2000;
 
 const GUEST_COLS = "id,owner,prefix,name,template,lang,created_at";
+/* guests.link_v came later (supabase/schema.sql). Until the schema is run again, read without it (every link = v1). */
+let linkV: boolean | null = null;
+const missingColumn = (e: unknown) => /^SUPABASE_\d+_(42703|PGRST204)_/.test(e instanceof Error ? e.message : "");
+async function selectGuests(query: string): Promise<StoredGuest[]> {
+  if (linkV !== false) {
+    try {
+      const rows = await rest<StoredGuest[]>("GET", `guests?select=${GUEST_COLS},link_v&${query}`);
+      linkV = true;
+      return rows;
+    } catch (e) {
+      if (!missingColumn(e)) throw e;
+      linkV = false;
+    }
+  }
+  return rest<StoredGuest[]>("GET", `guests?select=${GUEST_COLS}&${query}`);
+}
 
 export async function listGuests(owner: string): Promise<StoredGuest[]> {
   const o = ownerQ(owner);
-  if (hasSupabase()) return rest<StoredGuest[]>("GET", `guests?select=${GUEST_COLS}&owner=eq.${o}&order=created_at.desc&limit=${MAX_GUESTS}`);
+  if (hasSupabase()) return selectGuests(`owner=eq.${o}&order=created_at.desc&limit=${MAX_GUESTS}`);
   if (isProd()) return [];
   const rows = (await readLocal<StoredGuest>(GUESTS)).map((g) => ({ ...g, owner: ownerOf(g) })).filter((g) => g.owner === o);
   return rows.sort((a, b) => b.created_at.localeCompare(a.created_at));
@@ -123,7 +139,7 @@ export async function getGuest(id: string): Promise<StoredGuest | null> {
   const gid = cleanId(id);
   if (!gid) return null;
   if (hasSupabase()) {
-    const rows = await rest<StoredGuest[]>("GET", `guests?select=${GUEST_COLS}&id=eq.${gid}&limit=1`);
+    const rows = await selectGuests(`id=eq.${gid}&limit=1`);
     return rows[0] ?? null;
   }
   if (isProd()) return null;
@@ -163,6 +179,23 @@ export async function deleteGuest(owner: string, id: string) {
   const g = await getGuest(gid);
   if (!g || g.owner !== ownerQ(owner)) return;
   await removeGuests([gid], owner);
+}
+
+/** Revoke a guest's link: raise its version so links already sent stop working; returns the guest with the new
+    version (the admin then gets a fresh link). Their RSVP, wishes and photos stay. */
+export async function bumpGuestLink(owner: string, id: string): Promise<StoredGuest | null> {
+  assertStore();
+  const gid = cleanId(id);
+  const g = gid ? await getGuest(gid) : null;
+  if (!g || g.owner !== ownerQ(owner)) return null;
+  const v = Math.min(9999, (g.link_v ?? 1) + 1);
+  if (hasSupabase()) {
+    if (linkV === false) throw new Error("NEEDS_SCHEMA");
+    await rest("PATCH", `guests?id=eq.${gid}&owner=eq.${ownerQ(owner)}`, { link_v: v });
+  } else {
+    await writeLocal(GUESTS, (await readLocal<StoredGuest>(GUESTS)).map((x) => (x.id === gid ? { ...x, link_v: v } : x)));
+  }
+  return { ...g, link_v: v };
 }
 
 /** Delete everything an owner stored: guests and, through them, replies, messages, opens and check-in photos */
