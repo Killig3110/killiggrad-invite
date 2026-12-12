@@ -13,4 +13,4 @@ export function checkinOpen(eventStart: string, now = Date.now()) {
 }
 
 /** Error codes the upload route returns; the invite shows them in the guest's language */
-export type CheckinError = "badLink" | "noStore" | "closed" | "badPhoto" | "tooBig" | "tooMany" | "failed";
+export type CheckinError = "badLink" | "noStore" | "closed" | "badPhoto" | "tooBig" | "tooMany" | "slow" | "failed";

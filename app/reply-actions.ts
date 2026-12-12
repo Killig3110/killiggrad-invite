@@ -8,14 +8,16 @@ import { guestOf } from "@/lib/guest-access";
 import { addMessage, canStore, listMessages, recordOpen, saveRsvp, unreadForGuest } from "@/lib/store";
 import { toShown, type ShownMessage } from "@/lib/wishes";
 import { isLang, type Lang } from "@/lib/i18n";
+import { allow } from "@/lib/rate-limit";
 
-export type ReplyError = "badLink" | "noStore" | "empty" | "tooMany" | "failed";
+export type ReplyError = "badLink" | "noStore" | "empty" | "tooMany" | "slow" | "failed";
 export type RsvpResult = { ok: true; attending: boolean; companions: number } | { ok: false; error: ReplyError };
 export type MessageResult = { ok: true; wish: ShownMessage } | { ok: false; error: ReplyError };
 
 export async function sendRsvp(token: string, site: string, attending: boolean, companions: number): Promise<RsvpResult> {
   const g = await guestOf(token, site);
   if (typeof g === "string") return { ok: false, error: g };
+  if (!(await allow("rsvp", g.id))) return { ok: false, error: "slow" };
   try {
     const r = await saveRsvp(g, attending === true, companions);
     return { ok: true, attending: r.attending, companions: r.companions };
@@ -27,6 +29,7 @@ export async function sendRsvp(token: string, site: string, attending: boolean, 
 export async function sendMessage(token: string, site: string, body: string, lang: Lang = "vi"): Promise<MessageResult> {
   const g = await guestOf(token, site);
   if (typeof g === "string") return { ok: false, error: g };
+  if (!(await allow("wish", g.id))) return { ok: false, error: "slow" };
   try {
     const m = await addMessage(g, String(body ?? ""));
     return { ok: true, wish: toShown([m], isLang(lang) ? lang : "vi")[0] };
