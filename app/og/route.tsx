@@ -3,7 +3,8 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { capitalize, initials } from "@/lib/invite";
 import { getInvite } from "@/lib/content";
-import { decodeGuest, guestLabel } from "@/lib/guest";
+import { guestLabel } from "@/lib/guest";
+import { verifyGuestToken } from "@/lib/guest-link";
 import { buildView } from "@/lib/view";
 
 // Ảnh xem trước 1200×630 khi dán link vào Zalo/Messenger/Facebook, có tên khách.
@@ -13,7 +14,7 @@ const font = (f: string) => readFile(join(process.cwd(), "assets", f));
 export async function GET(req: Request) {
   const sp = new URL(req.url).searchParams;
   const to = sp.get("to") ?? "";
-  const guest = to ? decodeGuest(to) : null;
+  const guest = to ? verifyGuestToken(to) : null;
   const invite = await getInvite();
   const name = capitalize(guestLabel(guest) || invite.fallbackGuest);
   const view = buildView(guest, invite);

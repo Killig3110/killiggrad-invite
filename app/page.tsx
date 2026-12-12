@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { capitalize, type Invite } from "@/lib/invite";
 import { getInvite } from "@/lib/content";
-import { guestFromParams, guestLabel, guestCall, encodeGuest, clean } from "@/lib/guest";
+import { guestLabel, guestCall, clean } from "@/lib/guest";
+import { guestFromParams } from "@/lib/guest-link";
 import { buildView } from "@/lib/view";
 import { getTemplate } from "@/templates";
 import TemplateSwitcher from "./TemplateSwitcher";
@@ -28,7 +29,9 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
     ? `${capitalize(label)} ơi, ${g.shortName} mời ${guestCall(guest, invite.fallbackGuest)} đến chung vui ngày tốt nghiệp. Mở thư nhé!`
     : `${g.shortName} mời bạn đến chung vui ngày tốt nghiệp. Mở thư nhé!`;
   const q = new URLSearchParams({ t: tpl.id });
-  if (guest) q.set("to", encodeGuest(guest.prefix, guest.name));
+  // Ảnh xem trước dùng lại đúng mã có chữ ký của khách; mã sai thì ảnh hiện lời chào chung
+  const to = Array.isArray(p.to) ? p.to[0] : p.to;
+  if (guest && to) q.set("to", to);
   const image = `/og?${q}`;
   return {
     title,
