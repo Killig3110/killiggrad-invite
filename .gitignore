@@ -8,3 +8,4 @@ next-env.d.ts
 .data/
 public/uploads/
 __pycache__/
+AGENTS.md

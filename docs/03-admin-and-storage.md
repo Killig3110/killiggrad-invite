@@ -52,3 +52,6 @@ Totals (guests, opened, coming, not coming, total people = guests coming plus th
 
 ## Check-in photos (`/admin/checkins`)
 Photos guests sent, newest first, with the guest's name and time. Images load through `/admin/api/checkin/<id>`, which requires login and redirects to a Supabase link that expires after 60 seconds, so the bucket stays private. Delete removes the file and the row. The page shows the window in which guests can send photos; the admin can test any time by opening a guest's link while logged in.
+
+## Live preview on the content page
+The **Preview** button next to Save opens a panel (full screen on phones, a side panel on wide screens) with a phone-sized iframe of `/admin-preview`. The editor posts the unsaved draft to it with `postMessage` (same origin only, debounced 250 ms); the iframe runs `buildView()` in the browser and renders the chosen template, sample guest and language. Nothing is saved until Save.
