@@ -1,0 +1,241 @@
+.intro {
+  background: linear-gradient(#5fc3ff, #bfe8ff 60%, #9ed98a 60%, #7cc46a);
+  font-family: var(--f-body), system-ui, sans-serif;
+  color: #1d3557;
+  align-content: center;
+  gap: 18px;
+}
+.sun {
+  position: absolute;
+  right: -40px;
+  top: -40px;
+  width: 160px;
+  height: 160px;
+  border-radius: 50%;
+  background: #ffc531;
+  box-shadow:
+    0 0 0 18px rgba(255, 197, 49, 0.25),
+    0 0 0 40px rgba(255, 197, 49, 0.12);
+}
+.tree {
+  position: absolute;
+  left: -30px;
+  top: -20px;
+  width: 62%;
+  height: 150px;
+}
+.tree i {
+  position: absolute;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: #ef4a2b;
+  opacity: 0.92;
+}
+.tree i:nth-child(odd) {
+  background: #ff6a3d;
+}
+.tree i:nth-child(3n) {
+  background: #3bb273;
+  width: 38px;
+  height: 38px;
+}
+.tree i:nth-child(1) {
+  left: 0;
+  top: 10px;
+}
+.tree i:nth-child(2) {
+  left: 34px;
+  top: 0;
+}
+.tree i:nth-child(3) {
+  left: 70px;
+  top: 16px;
+}
+.tree i:nth-child(4) {
+  left: 100px;
+  top: -6px;
+}
+.tree i:nth-child(5) {
+  left: 134px;
+  top: 12px;
+}
+.tree i:nth-child(6) {
+  left: 168px;
+  top: 0;
+}
+.tree i:nth-child(7) {
+  left: 20px;
+  top: 44px;
+}
+.tree i:nth-child(8) {
+  left: 60px;
+  top: 46px;
+}
+.tree i:nth-child(9) {
+  left: 96px;
+  top: 34px;
+}
+.tree i:nth-child(10) {
+  left: 140px;
+  top: 44px;
+}
+.tree i:nth-child(11) {
+  left: 200px;
+  top: 20px;
+}
+.tree i:nth-child(12) {
+  left: 46px;
+  top: 78px;
+}
+.tree i:nth-child(13) {
+  left: 116px;
+  top: 70px;
+}
+.tree i:nth-child(14) {
+  left: 180px;
+  top: 52px;
+}
+.scene {
+  position: relative;
+  width: min(320px, 86vw);
+  display: grid;
+  justify-items: center;
+}
+.sign {
+  position: relative;
+  z-index: 2;
+  background: #1d3557;
+  color: #fff;
+  font-family: var(--f-head), sans-serif;
+  font-weight: 800;
+  font-size: 18px;
+  letter-spacing: 0.04em;
+  padding: 8px 18px;
+  border-radius: 12px;
+  border: 3px solid #ffc531;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: -6px;
+}
+.bell {
+  display: inline-block;
+  transform-origin: 50% 10%;
+}
+.gate {
+  position: relative;
+  width: 100%;
+  height: 240px;
+  border: 8px solid #6b7a8f;
+  border-bottom: 0;
+  border-radius: 10px 10px 0 0;
+  background: linear-gradient(#ffeaa0, #fff7d6);
+  perspective: 900px;
+  overflow: hidden;
+}
+.yard {
+  margin: 14px 0 0;
+  text-align: center;
+  font-family: var(--f-hand), cursive;
+  font-size: 24px;
+  line-height: 1.2;
+  color: #fff;
+  text-shadow: 0 2px 0 rgba(29, 53, 87, 0.35);
+  padding: 0 8px;
+}
+.wing {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 50%;
+  z-index: 1;
+  background:
+    repeating-linear-gradient(90deg, #3d4b5f 0 6px, transparent 6px 26px),
+    linear-gradient(
+      transparent 18%,
+      #3d4b5f 18% 22%,
+      transparent 22% 78%,
+      #3d4b5f 78% 82%,
+      transparent 82%
+    );
+  background-color: rgba(255, 255, 255, 0.18);
+  transition: transform 1s cubic-bezier(0.5, 0, 0.3, 1) 0.35s;
+}
+.left {
+  left: 0;
+  transform-origin: left center;
+  border-right: 3px solid #3d4b5f;
+}
+.right {
+  right: 0;
+  transform-origin: right center;
+  border-left: 3px solid #3d4b5f;
+}
+.hint {
+  position: relative;
+  margin-top: 14px !important;
+  margin: 0;
+  font-family: var(--f-head), sans-serif;
+  font-weight: 800;
+  font-size: 18px;
+  color: #fff;
+  background: #ef4a2b;
+  padding: 8px 18px;
+  border-radius: 999px;
+  box-shadow: 0 4px 0 #b8331b;
+  animation: nudge 1.6s ease-in-out infinite;
+}
+.petals {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.petals i {
+  position: absolute;
+  top: -20px;
+  width: 12px;
+  height: 9px;
+  border-radius: 60% 0;
+  background: #ef4a2b;
+  opacity: 0;
+}
+.intro[data-phase="opening"] .bell {
+  animation: ring 0.12s 4 alternate;
+}
+.intro[data-phase="opening"] .left {
+  transform: rotateY(80deg);
+}
+.intro[data-phase="opening"] .right {
+  transform: rotateY(-80deg);
+}
+.intro[data-phase="opening"] .hint {
+  opacity: 0;
+  animation: none;
+}
+.intro[data-phase="opening"] .petals i {
+  animation: fall 1.4s ease-in forwards;
+}
+@keyframes ring {
+  from {
+    transform: rotate(-22deg);
+  }
+  to {
+    transform: rotate(22deg);
+  }
+}
+@keyframes fall {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0) rotate(0);
+  }
+  100% {
+    opacity: 0.8;
+    transform: translate(60px, 105vh) rotate(540deg);
+  }
+}
+@keyframes nudge {
+  50% {
+    transform: translateY(-3px);
+  }
+}

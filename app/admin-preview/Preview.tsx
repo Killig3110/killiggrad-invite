@@ -14,7 +14,10 @@ export type PreviewMessage = {
   prefix: string;
   name: string;
   selected?: string | null; // edit mode: the field being edited, outlined on the card
+  intro?: number; // Send invites page: show the opening screen again; bump the number to replay it
 };
+/** The Send invites page has no draft content, so it may leave the invite out and keep the saved one */
+export type IntroMessage = Omit<PreviewMessage, "invite"> & { invite?: Invite; intro: number };
 /** Sent to the parent page in edit mode when a text or photo on the card is clicked */
 export type PickMessage = { type: "kg-pick"; key: string };
 
@@ -142,7 +145,12 @@ export default function Preview({
     } catch {}
     const onMsg = (e: MessageEvent) => {
       if (e.origin !== location.origin || e.data?.type !== "kg-preview") return;
-      setMsg(e.data as PreviewMessage);
+      const data = e.data as PreviewMessage | IntroMessage;
+      if (data.intro)
+        try {
+          sessionStorage.clear(); // forget "already opened" so the intro shows again
+        } catch {}
+      setMsg((prev) => ({ ...prev, ...data, invite: data.invite ?? prev.invite }));
     };
     addEventListener("message", onMsg);
     parent.postMessage({ type: "kg-preview-ready" }, location.origin);
@@ -215,5 +223,7 @@ export default function Preview({
     if (edit) tag(msg.invite, view, msg.selected ?? null);
   });
 
-  return <tpl.Component key={tpl.id} view={view} />;
+  // Intro previews remount on every change so the opening screen starts over
+  const key = msg.intro ? `${tpl.id}|${msg.lang}|${msg.prefix}|${msg.name}|${msg.intro}` : tpl.id;
+  return <tpl.Component key={key} view={view} />;
 }

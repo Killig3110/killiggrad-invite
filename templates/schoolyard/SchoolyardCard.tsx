@@ -12,6 +12,7 @@ import s from "./schoolyard.module.css";
 import AddToCalendar from "../shared/AddToCalendar";
 import { tr } from "@/lib/i18n";
 import { text } from "./text";
+import Intro from "./Intro";
 
 const head = Baloo_2({ subsets: ["latin", "vietnamese"], weight: ["600", "800"], variable: "--f-head" });
 const body = Nunito({ subsets: ["latin", "vietnamese"], weight: ["400", "700"], variable: "--f-body" });
@@ -43,6 +44,7 @@ export default function SchoolyardCard({ view }: { view: InviteView }) {
 
   return (
     <div className={`${s.root} ${head.variable} ${body.variable} ${hand.variable}`}>
+      <Intro view={view} />
       <main className={s.card}>
         <section className={s.sky}>
           <div className={s.sun} aria-hidden />

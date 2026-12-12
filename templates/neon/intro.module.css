@@ -1,0 +1,153 @@
+.intro {
+  background: #0a0612;
+  background-image:
+    linear-gradient(rgba(10, 6, 18, 0.86), rgba(10, 6, 18, 0.94)),
+    repeating-linear-gradient(0deg, #2a1f33 0 2px, transparent 2px 34px),
+    repeating-linear-gradient(90deg, #2a1f33 0 2px, transparent 2px 68px);
+  font-family: var(--f-body), system-ui, sans-serif;
+  color: #f5f1ff;
+  align-content: center;
+  gap: 48px;
+}
+.sign {
+  width: min(340px, 88vw);
+  padding: 26px 18px;
+  border-radius: 22px;
+  border: 3px solid #3a2f4a;
+  display: grid;
+  gap: 12px;
+  justify-items: center;
+  text-align: center;
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
+}
+.top,
+.bottom {
+  font-family: var(--f-sign), sans-serif;
+  font-size: 18px;
+  color: #5a4a6e;
+  letter-spacing: 0.04em;
+}
+.name {
+  font-family: var(--f-sign), sans-serif;
+  font-weight: 400;
+  font-size: clamp(38px, 12vw, 58px);
+  line-height: 1.05;
+  color: #4a3d5c;
+  overflow-wrap: anywhere;
+}
+.switchRow {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.switchRow p {
+  margin: 0;
+  font-family: var(--f-head), sans-serif;
+  font-weight: 600;
+  font-size: 15px;
+  color: #b3a8d1;
+  letter-spacing: 0.04em;
+}
+.plate {
+  width: 44px;
+  height: 70px;
+  border-radius: 8px;
+  background: linear-gradient(#e6e1ee, #bdb5cc);
+  display: grid;
+  place-items: center;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.6);
+}
+.toggle {
+  width: 16px;
+  height: 30px;
+  border-radius: 5px;
+  background: linear-gradient(#fff, #cfc8db);
+  box-shadow: 0 6px 0 #8f86a3;
+  transform: translateY(6px);
+  transition:
+    transform 0.15s,
+    box-shadow 0.15s;
+}
+.intro[data-phase="closed"] .plate {
+  animation: wiggle 2.4s ease-in-out infinite;
+}
+.intro[data-phase="opening"] .toggle {
+  transform: translateY(-6px);
+  box-shadow: 0 -6px 0 #8f86a3;
+}
+.intro[data-phase="opening"] .name {
+  animation: onPink 1s 0.2s steps(1) forwards;
+}
+.intro[data-phase="opening"] .top,
+.intro[data-phase="opening"] .bottom {
+  animation: onCyan 0.9s 0.45s steps(1) forwards;
+}
+.intro[data-phase="opening"] .sign {
+  animation: frame 0.8s 0.55s steps(1) forwards;
+}
+.intro[data-phase="opening"] .switchRow p {
+  opacity: 0;
+}
+@keyframes onPink {
+  0%,
+  20%,
+  40% {
+    color: #4a3d5c;
+    text-shadow: none;
+  }
+  10%,
+  30%,
+  50%,
+  100% {
+    color: #fff;
+    text-shadow:
+      0 0 4px #fff,
+      0 0 12px #ff4fb8,
+      0 0 28px #ff4fb8,
+      0 0 50px #ff4fb8;
+  }
+}
+@keyframes onCyan {
+  0%,
+  30% {
+    color: #5a4a6e;
+    text-shadow: none;
+  }
+  15%,
+  45%,
+  100% {
+    color: #c9fbff;
+    text-shadow:
+      0 0 6px #38f2ff,
+      0 0 18px #38f2ff;
+  }
+}
+@keyframes frame {
+  0%,
+  40% {
+    border-color: #3a2f4a;
+  }
+  20%,
+  60%,
+  100% {
+    border-color: #ffe066;
+    box-shadow:
+      0 0 12px #ffe066,
+      inset 0 0 12px rgba(255, 224, 102, 0.4);
+  }
+}
+@keyframes wiggle {
+  0%,
+  80%,
+  100% {
+    transform: rotate(0);
+  }
+  85% {
+    transform: rotate(-4deg);
+  }
+  90% {
+    transform: rotate(4deg);
+  }
+}

@@ -165,3 +165,8 @@
 .toast button{border:0;background:none;color:#e8c48a;font-weight:700;padding:0 0 0 10px;min-height:0;font-size:14px}
 .toast.on{pointer-events:auto}
 @media(max-width:899px){.toast{bottom:90px}}
+/* Opening screen preview: the real intro of the chosen template in a phone frame */
+.introBox{width:100%;display:grid;justify-items:center;gap:10px}
+.introFit{position:relative;border-radius:22px;overflow:hidden;box-shadow:0 0 0 6px #1b1714,0 18px 36px rgba(0,0,0,.4);background:#000}
+.introFit iframe{position:absolute;left:0;top:0;border:0;transform-origin:0 0}
+.root button.replay{min-height:34px;font-size:13px;padding:0 12px;border-color:#d8c9b4;color:#f3e9da}

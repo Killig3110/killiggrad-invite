@@ -10,6 +10,7 @@ import s from "./mixtape.module.css";
 import AddToCalendar from "../shared/AddToCalendar";
 import { tr } from "@/lib/i18n";
 import { text } from "./text";
+import Intro from "./Intro";
 
 const body = Be_Vietnam_Pro({ subsets: ["latin", "vietnamese"], weight: ["400", "700"], variable: "--f-body" });
 const fat = Bungee({ subsets: ["latin", "vietnamese"], weight: "400", variable: "--f-fat" });
@@ -31,6 +32,7 @@ export default function MixtapeCard({ view }: { view: InviteView }) {
 
   return (
     <div className={`${s.root} ${body.variable} ${fat.variable} ${hand.variable} ${vhs.variable}`}>
+      <Intro view={view} />
       <main className={s.card}>
         <div className={s.stripes} />
         <section className={s.top}>

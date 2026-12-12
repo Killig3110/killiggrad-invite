@@ -1,0 +1,118 @@
+.intro {
+  background: #07090c;
+  font-family: var(--f-mono), ui-monospace, monospace;
+  color: #c9d6c3;
+}
+.intro::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    0deg,
+    rgba(0, 0, 0, 0.25) 0 1px,
+    transparent 1px 3px
+  );
+}
+.screen {
+  width: min(460px, 100%);
+  display: grid;
+  gap: 10px;
+  font-size: 14px;
+  line-height: 1.5;
+  text-shadow: 0 0 6px rgba(80, 250, 123, 0.25);
+  transform-origin: center;
+}
+.screen p {
+  margin: 0;
+  overflow-wrap: anywhere;
+  opacity: 0;
+  animation: show 0.01s forwards;
+}
+.g {
+  color: #50fa7b;
+}
+.screen b {
+  color: #f1fa8c;
+  font-weight: 700;
+}
+.l1 {
+  animation-delay: 0.2s !important;
+}
+.l2 {
+  animation-delay: 0.9s !important;
+  color: #8b9aa8;
+}
+.l3 {
+  animation-delay: 1.7s !important;
+}
+.l4 {
+  animation-delay: 2.3s !important;
+}
+.cmd {
+  display: inline-block;
+  width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  vertical-align: bottom;
+}
+.cur {
+  display: inline-block;
+  width: 9px;
+  height: 1.1em;
+  background: #50fa7b;
+  vertical-align: text-bottom;
+  margin-left: 2px;
+  animation: blink 1s steps(1) infinite;
+}
+.hint {
+  margin-top: 18px !important;
+  color: #50fa7b;
+  animation:
+    show 0.01s 2.6s forwards,
+    blink 1.6s steps(1) 2.6s infinite !important;
+}
+.intro[data-phase="opening"] .cmd {
+  animation: type 0.5s steps(16) forwards;
+}
+.intro[data-phase="opening"] .screen p {
+  opacity: 1;
+  animation: none;
+}
+.intro[data-phase="opening"] .hint {
+  visibility: hidden;
+}
+.intro[data-phase="opening"] .screen {
+  animation: crt 0.55s 0.75s cubic-bezier(0.7, 0, 0.8, 0.4) forwards;
+}
+@keyframes show {
+  to {
+    opacity: 1;
+  }
+}
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+@keyframes type {
+  to {
+    width: 16ch;
+  }
+}
+@keyframes crt {
+  60% {
+    transform: scale(1, 0.01);
+    filter: brightness(3);
+  }
+  100% {
+    transform: scale(0, 0.01);
+    filter: brightness(4);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .screen p {
+    animation: none;
+    opacity: 1;
+  }
+}

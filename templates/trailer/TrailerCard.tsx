@@ -12,6 +12,7 @@ import AddToCalendar from "../shared/AddToCalendar";
 import { tr } from "@/lib/i18n";
 import { text } from "./text";
 import s from "./trailer.module.css";
+import Intro from "./Intro";
 
 const head = Anton({ subsets: ["latin", "vietnamese"], weight: "400", variable: "--f-head" });
 const body = Inter({ subsets: ["latin", "vietnamese"], weight: ["400", "500", "700"], variable: "--f-body" });
@@ -30,6 +31,7 @@ export default function TrailerCard({ view }: { view: InviteView }) {
 
   return (
     <div className={`${s.root} ${head.variable} ${body.variable} ${serif.variable}`}>
+      <Intro view={view} />
       <main className={s.card}>
         <section className={s.hero}>
           <div className={s.bg} aria-hidden>

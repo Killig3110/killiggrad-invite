@@ -9,6 +9,7 @@ import s from "./diary.module.css";
 import AddToCalendar from "../shared/AddToCalendar";
 import { tr } from "@/lib/i18n";
 import { text } from "./text";
+import Intro from "./Intro";
 
 const body = Be_Vietnam_Pro({ subsets: ["latin", "vietnamese"], weight: ["400", "600"], variable: "--f-body" });
 const fat = Baloo_2({ subsets: ["latin", "vietnamese"], weight: ["600", "800"], variable: "--f-fat" });
@@ -25,6 +26,7 @@ export default function DiaryCard({ view }: { view: InviteView }) {
 
   return (
     <div className={`${s.root} ${body.variable} ${fat.variable} ${hand.variable}`}>
+      <Intro view={view} />
       <main className={s.card}>
         <section className={s.top}>
           <span className={s.torn}>{t.kicker}</span>

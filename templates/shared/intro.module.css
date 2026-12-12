@@ -1,0 +1,30 @@
+/* Opening screen shell: full screen, above the card, fades out during the last 450 ms of the opening */
+.shell {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  padding: 24px 18px;
+  overflow: hidden;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  outline: none;
+}
+.shell[data-phase="opening"] {
+  pointer-events: none;
+  animation: fadeOut 0.45s ease forwards;
+  animation-delay: max(0ms, calc(var(--open-ms) - 450ms));
+}
+@keyframes fadeOut {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shell[data-phase="opening"] {
+    animation-delay: 0ms;
+    animation-duration: 0.2s;
+  }
+}

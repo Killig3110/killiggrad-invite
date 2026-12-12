@@ -10,6 +10,7 @@ import s from "./timetable.module.css";
 import AddToCalendar from "../shared/AddToCalendar";
 import { tr } from "@/lib/i18n";
 import { text, allWeekdays } from "./text";
+import Intro from "./Intro";
 
 const body = Lexend({ subsets: ["latin", "vietnamese"], weight: ["400", "600", "800"], variable: "--f-body" });
 const hand = Itim({ subsets: ["latin", "vietnamese"], weight: "400", variable: "--f-hand" });
@@ -29,6 +30,7 @@ export default function TimetableCard({ view }: { view: InviteView }) {
 
   return (
     <div className={`${s.root} ${body.variable} ${hand.variable}`}>
+      <Intro view={view} />
       <main className={s.card}>
         <header className={s.top}>
           <small>{t.term(g.classOf)}</small>

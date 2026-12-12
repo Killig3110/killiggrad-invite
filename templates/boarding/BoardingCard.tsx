@@ -11,6 +11,7 @@ import s from "./boarding.module.css";
 import AddToCalendar from "../shared/AddToCalendar";
 import { tr } from "@/lib/i18n";
 import { text } from "./text";
+import Intro from "./Intro";
 
 const body = Be_Vietnam_Pro({ subsets: ["latin", "vietnamese"], weight: ["400", "600", "800"], variable: "--f-body" });
 const mono = Space_Mono({ subsets: ["latin", "vietnamese"], weight: ["400", "700"], variable: "--f-mono" });
@@ -46,6 +47,7 @@ export default function BoardingCard({ view }: { view: InviteView }) {
 
   return (
     <div className={`${s.root} ${body.variable} ${mono.variable}`}>
+      <Intro view={view} />
       <main className={s.card}>
         <header className={s.top}>
           <span className={s.logo} aria-hidden>
