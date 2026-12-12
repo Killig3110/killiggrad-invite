@@ -1,8 +1,8 @@
 import { redirect } from "next/navigation";
-import { adminConfigured, isAdmin } from "@/lib/auth";
+import { adminSetupProblem, isAdmin } from "@/lib/auth";
 import LoginForm from "./LoginForm";
 
 export default async function Page() {
   if (await isAdmin()) redirect("/admin");
-  return <LoginForm configured={adminConfigured()} />;
+  return <LoginForm problem={adminSetupProblem()} />;
 }

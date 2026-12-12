@@ -32,12 +32,12 @@ Ai sửa link cũng đổi được tên hiển thị. Với thiệp gửi bạn
 ## Chạy trên máy
 ```bash
 npm install
-ADMIN_PASSWORD=matkhau123 npm run dev   # http://localhost:3000/admin
+ADMIN_PASSWORD=matkhau-thu-tren-may-123 SESSION_SECRET=$(openssl rand -base64 32) npm run dev   # http://localhost:3000/admin
 ```
 
 ## Deploy lên Vercel (miễn phí)
 1. Vào https://vercel.com/new, đăng nhập bằng GitHub, chọn repo này, bấm Deploy (không cần cấu hình gì).
-2. Settings > Environment Variables: thêm `ADMIN_PASSWORD` (mật khẩu khu admin).
+2. Settings > Environment Variables: thêm `ADMIN_PASSWORD` (mật khẩu khu admin, ít nhất 16 ký tự) và `SESSION_SECRET` (chuỗi ngẫu nhiên ít nhất 32 ký tự, tạo bằng `openssl rand -base64 32`).
 3. Storage > Create Database > Blob (Public) > Connect vào project, rồi Redeploy.
 4. Mở `https://<ten-du-an>.vercel.app/admin` để đăng nhập, tạo link và sửa thông tin.
 5. Nếu gắn tên miền riêng, đặt biến môi trường `NEXT_PUBLIC_SITE_URL=https://ten-mien-cua-ban` để ảnh xem trước dùng đúng tên miền.

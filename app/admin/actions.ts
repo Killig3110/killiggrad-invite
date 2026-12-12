@@ -1,17 +1,33 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { checkPassword, endSession, requireAdmin, startSession } from "@/lib/auth";
+import { checkPassword, clearFailures, endSession, loginBlocked, recordFailure, requireAdmin, startSession } from "@/lib/auth";
 import { saveInvite } from "@/lib/content";
 import type { Invite } from "@/lib/invite";
 
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+async function clientIp() {
+  const h = await headers();
+  // Trên Vercel, x-forwarded-for do Vercel đặt lại nên khách không giả được
+  return h.get("x-forwarded-for")?.split(",")[0]?.trim() || h.get("x-real-ip") || "unknown";
+}
+
 export async function login(_: string | null, form: FormData): Promise<string | null> {
-  const pw = String(form.get("password") ?? "");
+  const ip = await clientIp();
+  if (loginBlocked(ip)) {
+    await sleep(800);
+    return "Sai quá nhiều lần. Đợi 15 phút rồi thử lại nhé.";
+  }
+  const pw = String(form.get("password") ?? "").slice(0, 200);
   if (!checkPassword(pw)) {
-    await new Promise((r) => setTimeout(r, 800)); // làm chậm việc dò mật khẩu
+    recordFailure(ip);
+    await sleep(800); // làm chậm việc dò mật khẩu
     return "Sai mật khẩu.";
   }
+  clearFailures(ip);
   await startSession();
   redirect("/admin");
 }
