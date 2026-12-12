@@ -20,7 +20,7 @@
 .grid{margin:14px 0 0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr) minmax(0,1fr) minmax(0,.7fr);gap:12px 10px}
 .grid dd{margin:2px 0 0;font:700 15px/1.25 var(--f-mono),monospace;white-space:nowrap}
 .grid .wide{grid-column:1/-1}
-.grid .wide dd{font:600 16px/1.35 var(--f-body),sans-serif}
+.grid .wide dd{font:600 16px/1.35 var(--f-body),sans-serif;white-space:normal;overflow-wrap:anywhere}
 .grid .wide small{display:block;font-weight:400;font-size:14px;color:var(--soft)}
 @media(max-width:380px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.grid dd{white-space:normal}}
 .tear{position:relative;margin:18px -18px 14px;border-top:2px dashed var(--line)}

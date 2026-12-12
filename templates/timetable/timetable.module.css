@@ -3,7 +3,7 @@
   background:radial-gradient(circle,#d9d2ff 1.4px,transparent 1.6px) 0 0/22px 22px,#f6f3ff}
 .root img{display:block;max-width:100%}
 .root :focus-visible{outline:3px solid var(--blue);outline-offset:3px}
-.card{max-width:560px;margin:0 auto;padding:26px 16px 116px;display:grid;gap:22px}
+.card{max-width:560px;margin:0 auto;padding:64px 16px 116px;display:grid;gap:22px}
 .top{text-align:center}
 .top small{display:inline-block;padding:3px 12px;border-radius:99px;background:var(--butter);font-weight:600;font-size:13px}
 .top h1{margin:8px 0 0;font:800 clamp(36px,11vw,52px)/1.05 var(--f-body),sans-serif;letter-spacing:-.02em;color:var(--blue)}
