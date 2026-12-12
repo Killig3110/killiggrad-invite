@@ -1,0 +1,216 @@
+/* Export from the Send invites page, made in the browser:
+   - a printable QR card: site logo, a QR code with the logo in its middle, the guest's name and the sender's name;
+   - the guest's card image (the /og preview in their template, drawn at 2x = 2400 × 1260);
+   as PNG, JPG or PDF, one guest at a time or many at once (PNG/JPG in a ZIP, PDF with one page per file).
+   pdf-lib and fflate are loaded only when an export starts. */
+import QRCode from "qrcode";
+
+export type Format = "png" | "jpg" | "pdf";
+export type Kind = "card" | "qr";
+export type Item = { name: string; blob: Blob; w: number; h: number };
+
+export const BRAND = "KilligGrad";
+const PRINT_DPI = 300; // PDF page size: the image printed at 300 dpi
+
+/** "chị Ngọc Ánh" -> "chi-ngoc-anh" for file names */
+export function slug(text: string) {
+  return (
+    text
+      .normalize("NFD")
+      .replace(/[̀-ͯ]/g, "")
+      .replace(/đ/g, "d")
+      .replace(/Đ/g, "D")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "") || "guest"
+  );
+}
+
+const toBlob = (c: HTMLCanvasElement, type: string, q?: number) =>
+  new Promise<Blob>((ok, fail) => c.toBlob((b) => (b ? ok(b) : fail(new Error("toBlob"))), type, q));
+
+function loadImage(src: string) {
+  return new Promise<HTMLImageElement>((ok, fail) => {
+    const img = new Image();
+    img.onload = () => ok(img);
+    img.onerror = () => fail(new Error("image"));
+    img.src = src;
+  });
+}
+
+let logo: Promise<HTMLImageElement> | null = null;
+const siteLogo = () => (logo ??= loadImage("/icon.png"));
+
+function fontFamily() {
+  const root = document.querySelector<HTMLElement>("[data-admin-root]") ?? document.body;
+  return `${getComputedStyle(root).getPropertyValue("--font-sans").trim() || "system-ui"}, system-ui, sans-serif`;
+}
+
+function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+/** Biggest font size (down to min) at which text fits in maxW */
+function fit(ctx: CanvasRenderingContext2D, text: string, weight: number, start: number, min: number, maxW: number, fam: string) {
+  let size = start;
+  do {
+    ctx.font = `${weight} ${size}px ${fam}`;
+    if (ctx.measureText(text).width <= maxW) break;
+    size -= 2;
+  } while (size > min);
+  return size;
+}
+
+export type QrText = { to: string; from: string; toLabel: string; fromLabel: string; scan: string };
+
+/** Printable QR card, 1200 × 1500 */
+export async function qrCard(link: string, text: QrText): Promise<HTMLCanvasElement> {
+  const W = 1200;
+  const H = 1500;
+  const c = document.createElement("canvas");
+  c.width = W;
+  c.height = H;
+  const ctx = c.getContext("2d")!;
+  await document.fonts?.ready;
+  const fam = fontFamily();
+  const ink = "#1a1512";
+  const soft = "#6b5b4d";
+
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = "#e6ddd0";
+  ctx.lineWidth = 4;
+  roundRect(ctx, 24, 24, W - 48, H - 48, 36);
+  ctx.stroke();
+
+  // Brand row: logo + site name
+  const img = await siteLogo().catch(() => null);
+  ctx.font = `700 46px ${fam}`;
+  const brandW = ctx.measureText(BRAND).width;
+  const rowW = (img ? 72 + 20 : 0) + brandW;
+  let x = (W - rowW) / 2;
+  if (img) {
+    ctx.save();
+    roundRect(ctx, x, 78, 72, 72, 16);
+    ctx.clip();
+    ctx.drawImage(img, x, 78, 72, 72);
+    ctx.restore();
+    x += 92;
+  }
+  ctx.fillStyle = ink;
+  ctx.textBaseline = "middle";
+  ctx.textAlign = "left";
+  ctx.fillText(BRAND, x, 116);
+
+  // QR code with the logo in the middle (level H survives the covered centre)
+  const Q = 860;
+  const qx = (W - Q) / 2;
+  const qy = 190;
+  const qr = document.createElement("canvas");
+  await QRCode.toCanvas(qr, link, { errorCorrectionLevel: "H", margin: 2, width: Q, color: { dark: "#000000", light: "#ffffff" } });
+  ctx.drawImage(qr, qx, qy, Q, Q);
+  if (img) {
+    const L = Math.round(Q * 0.2);
+    const lx = W / 2 - L / 2;
+    const ly = qy + Q / 2 - L / 2;
+    ctx.fillStyle = "#ffffff";
+    roundRect(ctx, lx - 14, ly - 14, L + 28, L + 28, 28);
+    ctx.fill();
+    ctx.save();
+    roundRect(ctx, lx, ly, L, L, 22);
+    ctx.clip();
+    ctx.drawImage(img, lx, ly, L, L);
+    ctx.restore();
+  }
+
+  // Who it is for, and from whom
+  ctx.textAlign = "center";
+  ctx.textBaseline = "alphabetic";
+  const maxW = W - 160;
+  ctx.fillStyle = soft;
+  ctx.font = `500 38px ${fam}`;
+  ctx.fillText(text.toLabel, W / 2, qy + Q + 80);
+  ctx.fillStyle = ink;
+  fit(ctx, text.to, 700, 92, 40, maxW, fam);
+  ctx.fillText(text.to, W / 2, qy + Q + 180);
+  ctx.fillStyle = soft;
+  fit(ctx, `${text.fromLabel} ${text.from}`, 500, 44, 28, maxW, fam);
+  ctx.fillText(`${text.fromLabel} ${text.from}`, W / 2, qy + Q + 260);
+  ctx.font = `400 34px ${fam}`;
+  ctx.fillStyle = "#8a7b6c";
+  ctx.fillText(text.scan, W / 2, H - 80);
+  return c;
+}
+
+/** The guest's card image from /og at 2x */
+export async function cardImage(ogUrl: string): Promise<HTMLImageElement> {
+  const r = await fetch(ogUrl, { cache: "no-store" });
+  if (!r.ok) throw new Error(`og ${r.status}`);
+  const url = URL.createObjectURL(await r.blob());
+  try {
+    return await loadImage(url);
+  } finally {
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+  }
+}
+
+/** Draw a source on a canvas and encode it (JPG gets a white background) */
+export async function encode(src: HTMLCanvasElement | HTMLImageElement, format: Exclude<Format, "pdf"> | "pdf-page") {
+  const w = src instanceof HTMLImageElement ? src.naturalWidth : src.width;
+  const h = src instanceof HTMLImageElement ? src.naturalHeight : src.height;
+  const c = document.createElement("canvas");
+  c.width = w;
+  c.height = h;
+  const ctx = c.getContext("2d")!;
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, w, h);
+  ctx.drawImage(src, 0, 0);
+  const blob = format === "png" ? await toBlob(c, "image/png") : await toBlob(c, "image/jpeg", format === "jpg" ? 0.95 : 0.92);
+  return { blob, w, h };
+}
+
+/** One PDF, one page per image, each page the image's size at 300 dpi */
+export async function toPdf(items: Item[]): Promise<Blob> {
+  const { PDFDocument } = await import("pdf-lib");
+  const doc = await PDFDocument.create();
+  doc.setTitle(BRAND);
+  for (const it of items) {
+    const bytes = new Uint8Array(await it.blob.arrayBuffer());
+    const img = it.blob.type === "image/png" ? await doc.embedPng(bytes) : await doc.embedJpg(bytes);
+    const pw = (it.w * 72) / PRINT_DPI;
+    const ph = (it.h * 72) / PRINT_DPI;
+    doc.addPage([pw, ph]).drawImage(img, { x: 0, y: 0, width: pw, height: ph });
+  }
+  const out = await doc.save();
+  return new Blob([out as BlobPart], { type: "application/pdf" });
+}
+
+export async function toZip(items: Item[]): Promise<Blob> {
+  const { zipSync } = await import("fflate");
+  const files: Record<string, [Uint8Array, { level: 0 }]> = {};
+  const used = new Set<string>();
+  for (const it of items) {
+    let n = it.name;
+    for (let i = 2; used.has(n); i++) n = it.name.replace(/(\.\w+)$/, `-${i}$1`);
+    used.add(n);
+    files[n] = [new Uint8Array(await it.blob.arrayBuffer()), { level: 0 }]; // images are already compressed
+  }
+  return new Blob([zipSync(files) as BlobPart], { type: "application/zip" });
+}
+
+export function download(blob: Blob, name: string) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 30_000);
+}

@@ -8,9 +8,9 @@ import { PREFIXES, clean, guestNameEn, parseGuestLine, type Guest } from "@/lib/
 import { templateOptions, optionText } from "@/lib/templates-meta";
 import { adminText } from "@/lib/admin-dict";
 import { common, isLang, type Lang } from "@/lib/i18n";
-import { createGuests, loadGuests, removeGuest, type GuestError, type GuestLink } from "./guest-actions";
+import { createGuests, loadGuests, reissueGuest, removeGuest, type GuestError, type GuestLink } from "./guest-actions";
 import s from "./generator.module.css";
-import GuestQr from "./GuestQr";
+import { BulkExport, GuestExport, type Exp } from "./ExportDialogs";
 import IntroPreview from "./IntroPreview";
 
 /* Old history (from before signed links) lives in localStorage. Only read to offer remaking signed links. */
@@ -61,6 +61,8 @@ type Props = {
   ready: string[];
   /** The invite has an English version: offer English links */
   english: boolean;
+  /** The graduate's short name: the sender on printed QR cards */
+  host: string;
 };
 
 /** A stored guest as the Guest shape used by the rest of the page */
@@ -73,7 +75,7 @@ const asGuest = (g: GuestLink): Guest => ({
 const sameGuest = (a: Guest, b: Guest) =>
   a.prefix === b.prefix && a.name === b.name && (a.template ?? "") === (b.template ?? "") && (a.lang ?? "vi") === (b.lang ?? "vi");
 
-export default function Generator({ path, shareTemplate, shareTemplateEn, lang, problems, monogram, ready, english }: Props) {
+export default function Generator({ path, shareTemplate, shareTemplateEn, lang, problems, monogram, ready, english, host }: Props) {
   const t = adminText[lang].gen;
   const tplName = (id?: string) => {
     const o = templateOptions.find((x) => x.id === id);
@@ -100,6 +102,7 @@ export default function Generator({ path, shareTemplate, shareTemplateEn, lang, 
   const [toast, setToast] = useState<{ text: string; markId?: string } | null>(null);
   const [canShare, setCanShare] = useState(false);
   const [qrFor, setQrFor] = useState<GuestLink | null>(null);
+  const [bulkOpen, setBulkOpen] = useState(false);
   const [busy, startBusy] = useTransition();
 
   useEffect(() => {
@@ -115,13 +118,6 @@ export default function Generator({ path, shareTemplate, shareTemplateEn, lang, 
       }
     });
   }, []);
-
-  useEffect(() => {
-    if (!qrFor) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setQrFor(null);
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [qrFor]);
 
   useEffect(() => {
     if (!toast) return;
@@ -249,6 +245,23 @@ export default function Generator({ path, shareTemplate, shareTemplateEn, lang, 
     });
   }
 
+  /** New link for a guest: the old one stops opening their card */
+  function revoke(g: GuestLink) {
+    if (!confirm(t.revokeConfirm(label(g)))) return;
+    startBusy(async () => {
+      const r = await reissueGuest(g.id);
+      if (!r.ok) {
+        setError(r.error);
+        return;
+      }
+      const fresh = r.guests[0];
+      setList((l) => (l ?? []).map((x) => (x.id === g.id ? fresh : x)));
+      setQrFor(fresh);
+      setSentFor(g.id, false);
+      setToast({ text: t.revoked(label(g)) });
+    });
+  }
+
   /* ---------- Paste a list ---------- */
   const parsed = useMemo(() => {
     const seen = new Set<string>();
@@ -297,6 +310,16 @@ export default function Generator({ path, shareTemplate, shareTemplateEn, lang, 
   });
 
   const site: Record<string, string> = path === "/" ? {} : { u: path.slice(1) };
+  const exp: Exp = {
+    lang,
+    host,
+    label,
+    who: (g) => (asGuest(g).lang === "en" ? guestNameEn(asGuest(g)) || label(g) : label(g)),
+    cardLang: (g) => asGuest(g).lang ?? "vi",
+    link: linkFor,
+    og: (g, scale) =>
+      `/og?${new URLSearchParams({ ...(g.template ? { t: g.template } : {}), to: g.token, ...(asGuest(g).lang === "en" ? { lang: "en" } : {}), ...site, ...(scale > 1 ? { scale: String(scale) } : {}) })}`,
+  };
   const ogSrc = existing
     ? `/og?${new URLSearchParams({ t: tpl || existing.template || "", to: existing.token, ...(cardLang === "en" ? { lang: "en" } : {}), ...site })}`
     : `/og?${new URLSearchParams({ t: tpl, ...(cardLang === "en" ? { lang: "en" } : {}), ...site })}`;
@@ -548,6 +571,9 @@ export default function Generator({ path, shareTemplate, shareTemplateEn, lang, 
                 >
                   {t.copyAll}
                 </button>
+                <button type="button" className={s.sm} disabled={!shown.length} onClick={() => setBulkOpen(true)}>
+                  {t.bulk}
+                </button>
               </div>
               <div className={s.filt} role="group" aria-label={t.fAll}>
                 {(
@@ -592,8 +618,8 @@ export default function Generator({ path, shareTemplate, shareTemplateEn, lang, 
                           <button type="button" className={s.sm} onClick={() => copy(msgFor(g), t.copiedWithMsg, g.id)}>
                             {t.copy}
                           </button>
-                          <button type="button" className={s.sm} onClick={() => setQrFor(g)} aria-label={t.qrOf(label(g))}>
-                            QR
+                          <button type="button" className={s.sm} onClick={() => setQrFor(g)} aria-label={t.expOf(label(g))}>
+                            {t.exp}
                           </button>
                           <button type="button" className={s.sm} disabled={busy} onClick={() => drop(g)} aria-label={t.delOf(label(g))}>
                             {t.del}
@@ -659,18 +685,8 @@ export default function Generator({ path, shareTemplate, shareTemplateEn, lang, 
         </div>
       )}
 
-      {qrFor && (
-        <>
-          <div className={s.qrscrim} onClick={() => setQrFor(null)} />
-          <div className={s.qrdlg} role="dialog" aria-modal="true" aria-labelledby="qr-h">
-            <h2 id="qr-h">{t.qrOf(label(qrFor))}</h2>
-            <GuestQr link={linkFor(qrFor)} label={label(qrFor)} size={220} lang={lang} cardLang={asGuest(qrFor).lang ?? "vi"} />
-            <button type="button" onClick={() => setQrFor(null)}>
-              {t.close}
-            </button>
-          </div>
-        </>
-      )}
+      {qrFor && <GuestExport e={exp} g={qrFor} onClose={() => setQrFor(null)} onRevoke={() => revoke(qrFor)} revoking={busy} />}
+      {bulkOpen && <BulkExport e={exp} guests={shown} onClose={() => setBulkOpen(false)} />}
       <div className={`${s.toast} ${toast ? s.on : ""}`} role="status" aria-live="polite">
         {toast?.text}
         {toast?.markId && (

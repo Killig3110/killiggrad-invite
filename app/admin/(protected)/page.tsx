@@ -14,6 +14,6 @@ export default async function Page() {
   // Missing Vercel settings (admin only). Local dev has a throwaway key and .data files, so no hints there.
   const problems = process.env.NODE_ENV === "production" ? [linkSetupProblem(), storeSetupProblem()].filter((p) => p !== null) : [];
   return (
-    <Generator path={invitePath(owner)} shareTemplate={invite.shareTemplate} shareTemplateEn={invite.en.shareTemplate || invite.shareTemplate} lang={lang} problems={problems} monogram={initials(invite.graduate.name)} ready={readyTemplates(invite)} english={invite.en.on} />
+    <Generator path={invitePath(owner)} shareTemplate={invite.shareTemplate} shareTemplateEn={invite.en.shareTemplate || invite.shareTemplate} lang={lang} problems={problems} monogram={initials(invite.graduate.name)} ready={readyTemplates(invite)} english={invite.en.on} host={invite.graduate.shortName} />
   );
 }

@@ -6,6 +6,7 @@ import { capitalize, type Invite } from "@/lib/invite";
 import { getInvite } from "@/lib/content";
 import { guestLabel, guestCall, guestNameEn, clean, type Guest } from "@/lib/guest";
 import { guestFromParams } from "@/lib/guest-link";
+import { liveGuest } from "@/lib/guest-access";
 import { canStore, getRsvp, listCheckins, listMessages } from "@/lib/store";
 import { contactLinks } from "@/lib/contact";
 import { checkinOpen } from "@/lib/checkin";
@@ -58,7 +59,7 @@ async function landingLang(p: Params) {
 
 export async function inviteMetadata(owner: string, p: Params): Promise<Metadata> {
   const invite = await getInvite(owner);
-  const guest = guestFromParams(p, owner);
+  const guest = await liveGuest(guestFromParams(p, owner), owner);
   if (await showLanding(owner, guest)) {
     const l = landingText[await landingLang(p)];
     return { title: l.meta, description: l.metaDesc, robots: { index: true, follow: true }, openGraph: { type: "website", title: l.meta, description: l.metaDesc } };
@@ -121,7 +122,7 @@ async function ownerWishes(owner: string, lang: Lang): Promise<ShownMessage[] | 
 }
 
 export async function InvitePage({ owner, p }: { owner: string; p: Params }) {
-  const guest = guestFromParams(p, owner);
+  const guest = await liveGuest(guestFromParams(p, owner), owner);
   if (await showLanding(owner, guest)) return <Landing lang={await landingLang(p)} />;
   const invite = await getInvite(owner);
   const lang = await pickPageLang(p, guest, invite);

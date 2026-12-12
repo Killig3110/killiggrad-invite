@@ -5,6 +5,7 @@ import { capitalize, initials } from "@/lib/invite";
 import { getInvite } from "@/lib/content";
 import { guestLabel, guestNameEn } from "@/lib/guest";
 import { verifyGuestToken } from "@/lib/guest-link";
+import { liveGuest } from "@/lib/guest-access";
 import { common, pickLang } from "@/lib/i18n";
 import { buildView } from "@/lib/view";
 import { normalizeTemplateId } from "@/lib/templates-meta";
@@ -23,7 +24,7 @@ export async function GET(req: Request) {
   const owner = u ? ownerFromSegment(u) : MAIN_OWNER;
   if (!owner || !(await ownerActive(owner))) return new Response("Not found", { status: 404 });
   const to = sp.get("to") ?? "";
-  const guest = to ? verifyGuestToken(to, owner) : null;
+  const guest = await liveGuest(to ? verifyGuestToken(to, owner) : null, owner);
   const lang = pickLang(sp.get("lang"), guest?.lang);
   const t = common[lang].og;
   const invite = await getInvite(owner);
@@ -45,9 +46,19 @@ export async function GET(req: Request) {
     venue: invite.event.venue,
     photo,
   };
-  return new ImageResponse(style(ctx), {
-    width: 1200,
-    height: 630,
+  // ?scale=2|3: the same design drawn bigger, for downloading/printing the card (admin "Export")
+  const scale = Math.min(3, Math.max(1, Math.round(Number(sp.get("scale")) || 1)));
+  const body =
+    scale === 1 ? (
+      style(ctx)
+    ) : (
+      <div style={{ display: "flex", width: 1200 * scale, height: 630 * scale }}>
+        <div style={{ display: "flex", width: 1200, height: 630, transform: `scale(${scale})`, transformOrigin: "top left" }}>{style(ctx)}</div>
+      </div>
+    );
+  return new ImageResponse(body, {
+    width: 1200 * scale,
+    height: 630 * scale,
     fonts,
     headers: { "Cache-Control": "public, max-age=3600, s-maxage=3600, stale-while-revalidate=86400" },
   });

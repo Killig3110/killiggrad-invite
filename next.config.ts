@@ -1,9 +1,13 @@
 import type { NextConfig } from "next";
 
-// Security headers for every page. No full CSP so Next.js inline scripts aren't blocked;
-// frame-ancestors stops other sites from embedding the card or admin pages in an iframe (clickjacking).
+// Security headers for every page. The CSP has no script-src (Next.js inline scripts would need a nonce on every
+// page, which turns off static rendering); it stops other sites from embedding the pages in an iframe (clickjacking),
+// blocks plugins, <base> tricks and forms posting to other sites, and upgrades any http:// request to https.
+const csp = ["frame-ancestors 'self'", "object-src 'none'", "base-uri 'self'", "form-action 'self'", "upgrade-insecure-requests"].join("; ");
 const securityHeaders = [
-  { key: "Content-Security-Policy", value: "frame-ancestors 'self'" },
+  { key: "Content-Security-Policy", value: process.env.NODE_ENV === "production" ? csp : csp.replace("; upgrade-insecure-requests", "") },
+  { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
+  { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
   { key: "X-Frame-Options", value: "SAMEORIGIN" },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },

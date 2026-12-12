@@ -222,3 +222,19 @@
 
 /* Admin look picker in the sidebar footer */
 .themeSel{flex:1;min-width:0;border:0!important;background:transparent!important;color:inherit!important;font:inherit!important;font-size:14px!important;padding:0!important;min-height:36px!important;cursor:pointer}
+
+/* ---------- Export dialogs (ExportDialogs.tsx) ---------- */
+.root .expdlg{width:min(94vw,760px);max-height:92vh;overflow:auto}
+.expgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.expbox{display:grid;gap:8px;align-content:start;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--field)}
+.expbox h3{margin:0;font-size:15px}
+.expbox p{margin:0;font-size:13px;color:var(--soft)}
+.expimg{display:flex;align-items:center;justify-content:center;background:var(--tint);border-radius:8px;padding:8px;min-height:180px}
+.expimg img{display:block;max-width:100%;max-height:260px;width:auto;height:auto;border-radius:4px;box-shadow:0 2px 10px rgba(0,0,0,.12)}
+.fmts{display:flex;flex-wrap:wrap;gap:6px}
+.expnote{margin:0;min-height:1.2em;font-size:14px;color:var(--soft)}
+.exprevoke{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 12px;border:1px dashed var(--line);border-radius:12px}
+.exprevoke p{flex:1;min-width:200px;margin:0;font-size:13px;color:var(--soft)}
+.expset{border:1px solid var(--line);border-radius:12px;padding:8px 12px 10px;margin:0;display:flex;flex-wrap:wrap;gap:6px 16px}
+.expset legend{font-size:13px;color:var(--soft);padding:0 4px}
+.root .expset label{display:inline-flex;align-items:center;gap:6px;font-size:14px}

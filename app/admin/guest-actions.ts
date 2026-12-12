@@ -4,23 +4,24 @@
    logged-in owner's guests. */
 import { requireAdmin } from "@/lib/auth";
 import { linkSetupProblem, signGuest } from "@/lib/guest-link";
-import { addGuests, deleteGuest, listGuests, storeErrorCause, storeSetupProblem, type StoredGuest } from "@/lib/store";
+import { addGuests, bumpGuestLink, deleteGuest, listGuests, storeErrorCause, storeSetupProblem, type StoredGuest } from "@/lib/store";
 import type { Guest } from "@/lib/guest";
 import { isLang } from "@/lib/i18n";
 
 export type GuestLink = StoredGuest & { token: string };
 /** Error codes; the generator shows them in the admin's language (lib/admin-dict.ts, gen.errors) */
-export type GuestError = "noLinkSecret" | "noSupabase" | "badSupabaseUrl" | "badSupabaseKey" | "noTables" | "noGrants" | "supabaseAuth" | "supabaseDown" | "storeFailed";
+export type GuestError = "noLinkSecret" | "noSupabase" | "badSupabaseUrl" | "badSupabaseKey" | "noTables" | "noGrants" | "supabaseAuth" | "supabaseDown" | "storeFailed" | "needsSchema";
 export type GuestResult = { ok: true; guests: GuestLink[] } | { ok: false; error: GuestError };
 
 const withToken = (g: StoredGuest): GuestLink => ({
   ...g,
-  token: signGuest({ ...g, template: g.template || undefined, lang: isLang(g.lang) ? g.lang : undefined }, g.owner),
+  token: signGuest({ ...g, template: g.template || undefined, lang: isLang(g.lang) ? g.lang : undefined, v: g.link_v ?? 1 }, g.owner),
 });
 
 function errorText(e: unknown): GuestError {
   const m = e instanceof Error ? e.message : "";
   if (m === "NO_STORE") return storeSetupProblem() ?? "storeFailed";
+  if (m === "NEEDS_SCHEMA") return "needsSchema";
   if (m === "NO_LINK_SECRET") return linkSetupProblem() ?? "storeFailed";
   console.error("guest store:", m);
   return storeErrorCause(e);
@@ -50,6 +51,18 @@ export async function removeGuest(id: string): Promise<GuestResult> {
   try {
     await deleteGuest(owner, String(id));
     return { ok: true, guests: [] };
+  } catch (e) {
+    return { ok: false, error: errorText(e) };
+  }
+}
+
+/** Revoke a guest's link: the link already sent stops working (the invite shows the generic greeting) and the
+    guest gets a new one. Their RSVP, wishes and photos stay. */
+export async function reissueGuest(id: string): Promise<GuestResult> {
+  const { owner } = await requireAdmin();
+  try {
+    const g = await bumpGuestLink(owner, String(id));
+    return g ? { ok: true, guests: [withToken(g)] } : { ok: false, error: "storeFailed" };
   } catch (e) {
     return { ok: false, error: errorText(e) };
   }
