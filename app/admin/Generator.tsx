@@ -1,14 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { invite } from "@/lib/invite";
 import { PREFIXES, clean, encodeGuest, parseGuestLine, type Guest } from "@/lib/guest";
 import { templateOptions } from "@/lib/templates-meta";
-import { Inter, Playfair_Display } from "next/font/google";
 import s from "./generator.module.css";
 
-const sans = Inter({ subsets: ["latin", "vietnamese"], weight: ["400", "500", "600"], variable: "--font-sans" });
-const serif = Playfair_Display({ subsets: ["latin", "vietnamese"], weight: ["600"], variable: "--font-serif" });
 
 type Saved = Guest & { t: number };
 const KEY = "killiggrad.links";
@@ -27,7 +23,7 @@ function loadHist(): Saved[] {
   }
 }
 
-export default function Generator() {
+export default function Generator({ shareTemplate }: { shareTemplate: string }) {
   const [origin, setOrigin] = useState("");
   const [prefix, setPrefix] = useState("");
   const [name, setName] = useState("");
@@ -53,7 +49,7 @@ export default function Generator() {
 
   const linkFor = (g: Guest) => `${origin}/?to=${encodeGuest(g.prefix, g.name, g.template)}`;
   const msgFor = (g: Guest, link = linkFor(g)) =>
-    invite.shareTemplate.replaceAll("{guest}", label(g)).replaceAll("{call}", g.prefix || g.name).replaceAll("{link}", link);
+    shareTemplate.replaceAll("{guest}", label(g)).replaceAll("{call}", g.prefix || g.name).replaceAll("{link}", link);
 
   const current = useMemo<Guest>(() => ({ prefix: clean(prefix), name: clean(name), template: tpl || undefined }), [prefix, name, tpl]);
   const hasCurrent = !!current.name;
@@ -129,7 +125,7 @@ export default function Generator() {
   );
 
   return (
-    <div className={`${s.root} ${sans.variable} ${serif.variable}`}>
+    <>
       <header className={s.header}>
         <div>
           <h1>Tạo link thiệp mời</h1>
@@ -248,6 +244,6 @@ export default function Generator() {
       <div className={`${s.toast} ${toast ? s.on : ""}`} role="status" aria-live="polite">
         {toast}
       </div>
-    </div>
+    </>
   );
 }

@@ -1,0 +1,65 @@
+# 2. Kiến trúc
+
+## Stack
+- Next.js 16 (App Router, Turbopack), React 19, TypeScript, CSS Modules.
+- `next/font/google` (subset `vietnamese`), mỗi mẫu tự nạp font của mình.
+- `next/image` cho ảnh (ảnh local trong `public/` và ảnh trên `*.public.blob.vercel-storage.com`).
+- `next/og` (satori) cho ảnh xem trước. Lưu ý satori: không hỗ trợ `border-style: dotted`, div nhiều con phải `display:flex`.
+- `@vercel/blob` lưu nội dung và ảnh do admin sửa.
+
+## Cấu trúc thư mục
+```
+app/
+  page.tsx              Thiệp (/). Đọc khách từ link, chọn mẫu, render mẫu + nút Đổi mẫu
+  TemplateSwitcher.tsx  Nút "Đổi mẫu" + bảng chọn (đổi ?m= trên URL)
+  og/route.tsx          Ảnh xem trước 1200x630 (phong bì kraft có tên khách)
+  tao-link/page.tsx     Chuyển hướng sang /admin (đường cũ)
+  admin/
+    layout.tsx          Font + khung chung, force-dynamic, noindex
+    dang-nhap/          Trang đăng nhập
+    (khu)/layout.tsx    Bắt buộc đăng nhập cho mọi trang bên trong
+    (khu)/page.tsx      /admin = trang tạo link (Generator.tsx)
+    (khu)/thong-tin/    /admin/thong-tin = form sửa nội dung và ảnh (Editor.tsx)
+    actions.ts          Server actions: login, logout, save
+    api/upload/route.ts Cấp vé tải ảnh lên Blob (hoặc lưu local khi chạy trên máy)
+lib/
+  invite.ts       Nội dung MẶC ĐỊNH (dùng khi chưa lưu gì ở admin) + kiểu Invite
+  content.ts      getInvite() / saveInvite() / normalize(): đọc, ghi, làm sạch nội dung
+  auth.ts         Mật khẩu admin, cookie phiên
+  guest.ts        Mã hoá / giải mã tên khách trong link
+  view.ts         buildView(guest, invite) -> InviteView (dữ liệu hiển thị dùng chung)
+  hooks.ts        useCountdown, useEnvelope (client)
+  templates-meta.ts  Danh sách mẫu (id, tên, mô tả, màu) = thứ tự xoay vòng
+  site.ts         URL gốc cho Open Graph
+templates/
+  index.ts        Registry mẫu (dynamic import) + getTemplate(id, fallback)
+  film/ nhatky/ bao/ mixtape/   Mỗi mẫu một component nhận { view: InviteView }
+  shared/         Pic (next/image hoặc khung trống), icons
+public/photos/test/   Ảnh test của Phát (9 ảnh từ Drive Img_test)
+assets/               TTF cho ảnh /og (DancingScript, Fraunces, Inter)
+```
+
+## Luồng hiển thị thiệp
+1. `app/page.tsx` nhận `searchParams`, gọi `getInvite()` (đọc Blob, thiếu thì dùng `lib/invite.ts`).
+2. `guestFromParams()` lấy khách từ `?to=` hoặc `?xh=&ten=`.
+3. Chọn mẫu theo thứ tự ưu tiên: `?m=` / `?mau=` > mẫu gói trong token > `invite.template`.
+4. `buildView(guest, invite)` tính sẵn ngày giờ (múi giờ Asia/Ho_Chi_Minh), link Google Calendar, Maps, lời mời đã thay `{guest}`.
+5. Render component của mẫu + `TemplateSwitcher`.
+6. `generateMetadata` đặt tiêu đề "Thư mời {khách} · Tốt nghiệp {tên}" và ảnh `/og?t=<mẫu>&to=<token>`.
+
+Trang `/` và `/og` là dynamic (đọc nội dung mới nhất mỗi lần). `/og` cache CDN 1 giờ.
+
+## Định dạng link khách
+- `?to=` + base64url(UTF-8 `"danh xưng|tên|mẫu"`), ví dụ `anh|Tuấn|film`. Mẫu có thể bỏ trống.
+- Link gõ tay: `?xh=anh&ten=Tuấn&m=bao`.
+- Tên được `clean()`: NFC, bỏ ký tự điều khiển và `|`, tối đa 60 ký tự. React tự escape khi hiển thị.
+- Ai sửa link cũng đổi được tên hiển thị. Chấp nhận được với thiệp gửi bạn bè.
+
+## Thêm mẫu mới
+Tạo `templates/<id>/` với component nhận `{ view: InviteView }`, khai báo trong `templates/index.ts` và `lib/templates-meta.ts`. Mockup gốc của 4 mẫu nằm ở thư mục dự án `ux/templates/*.html` (bản xem: https://claude.ai/artifact/DFi1hyQk9qf24HHgVneX9Q).
+
+## Ghi chú từng mẫu
+- **film**: phong bì kraft mở ra (giữ trạng thái trong sessionStorage), dải phim chạy, polaroid chính, vé mời có tên khách, đồng hồ đếm ngược, bảng polaroid (5 ảnh đầu, `wide` chiếm cả hàng, có lightbox), lá thư. Trên máy tính có 4 polaroid trang trí hai bên (ảnh 6 đến 9).
+- **nhatky**: giấy ô li, ảnh cắt dán, sticker, giấy note.
+- **bao**: trang nhất báo cũ, ảnh đen trắng chấm halftone.
+- **mixtape**: băng cassette (div role=button, không dùng `<button>` vì làm lệch nhãn), tracklist, khung VHS.
