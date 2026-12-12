@@ -74,6 +74,15 @@ export default async function Landing({ lang }: { lang: Lang }) {
                 {t.browse}
               </a>
             </div>
+            <form className={s.try} action={`/demo/${hero.id}`} method="get">
+              <label htmlFor="try-name">{t.tryTitle}</label>
+              <div>
+                <input id="try-name" name="name" maxLength={24} autoComplete="given-name" placeholder={t.tryPlaceholder} required />
+                {lang === "en" && <input type="hidden" name="lang" value="en" />}
+                <button type="submit">{t.tryGo} →</button>
+              </div>
+              <small>{t.tryHint}</small>
+            </form>
             <p className={s.note}>{t.note}</p>
           </div>
           <a className={s.heroPhone} href={`/demo/${hero.id}${lang === "en" ? "?lang=en" : ""}`} aria-label={`${t.open}: ${optionText(hero, lang).label}`} data-hero-demo>

@@ -12,7 +12,8 @@
 ```
 app/
   Landing.tsx           Public home page for visitors without a guest link: features, live samples of every style, "Request an account" email (lib/landing.ts)
-  demo/[template]/      /demo/<style> = sample invitation with made-up content and flat illustrations (lib/demo.ts); ?embed=1 = gallery thumbnail
+  demo/[template]/      /demo/<style> = sample invitation with made-up content and flat illustrations (lib/demo.ts); ?embed=1 = gallery thumbnail;
+                        ?name= = greet the visitor by the name typed on the home page (letters only, 24 chars, never stored, no guest layer)
   page.tsx              The card (/). Reads the guest from the link, picks a template and a language, renders it + the two buttons
   GuestLayer.tsx        Everything over the invite: button row (Reply, Today, chat, Zalo/Messenger/phone) in the template's colours
                         (lib/guest-theme.ts), hint bubble with an arrow, wishes rising like live-stream comments, chat note,
