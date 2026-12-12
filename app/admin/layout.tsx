@@ -95,6 +95,9 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: adminText[await adminLang()].meta,
     robots: { index: false, follow: false },
+    // "Add to Home Screen" opens the admin as an app; on iPhone that is what lets push notifications through
+    manifest: "/admin.webmanifest",
+    appleWebApp: { capable: true, title: "KilligGrad", statusBarStyle: "default" },
   };
 }
 
