@@ -1,0 +1,20 @@
+{
+  "type": "object",
+  "properties": {
+    "quyet_dinh": { "type": "string", "enum": ["dong_y", "chan"] },
+    "tom_tat": { "type": "string", "description": "1-3 câu tiếng Việt: PR làm gì và kết luận" },
+    "van_de": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "muc_do": { "type": "string", "enum": ["nghiem_trong", "nen_sua", "nho"] },
+          "file": { "type": "string" },
+          "mo_ta": { "type": "string" }
+        },
+        "required": ["muc_do", "mo_ta"]
+      }
+    }
+  },
+  "required": ["quyet_dinh", "tom_tat", "van_de"]
+}

@@ -26,7 +26,7 @@ ADMIN_PASSWORD=matkhau-thu-tren-may-123 SESSION_SECRET=$(openssl rand -base64 32
 ```
 Không có Blob thì nội dung lưu vào `.data/invite.json`, ảnh vào `public/uploads/`. Muốn thử với Blob thật: `vercel env pull .env.local`.
 
-Kiểm tra trước khi mở PR: `npx tsc --noEmit` và `npx next build`.
+Kiểm tra trước khi mở PR: `npx tsc --noEmit` và `npx next build`. Trên GitHub, mỗi PR còn được build, review và có thể tự merge, xem [07-tu-review-merge.md](07-tu-review-merge.md).
 
 ## Kiểm thử giao diện bằng Playwright
 Thanh Duy muốn so giao diện với mockup bằng Playwright. Cách đã dùng:
