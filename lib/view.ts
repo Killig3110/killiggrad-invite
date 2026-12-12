@@ -24,6 +24,7 @@ export type InviteView = {
     short: string; // "16/01/2027"
     stamp: string; // "'27 01 16" (dấu ngày kiểu máy ảnh phim)
     time: string; // "08:30"
+    daypart: string; // "sáng" / "trưa" / "chiều" / "tối"
     endTime: string; // "11:30"
   };
   event: Invite["event"];
@@ -71,6 +72,10 @@ export function buildView(guest: Guest | null): InviteView {
       short: `${day}/${month}/${year}`,
       stamp: `'${year.slice(2)} ${month} ${day}`,
       time: hm(start),
+      daypart: (() => {
+        const h = (start.getUTCHours() + 7) % 24; // giờ Việt Nam (UTC+7)
+        return h < 11 ? "sáng" : h < 13 ? "trưa" : h < 18 ? "chiều" : "tối";
+      })(),
       endTime: hm(end),
     },
     event: e,
