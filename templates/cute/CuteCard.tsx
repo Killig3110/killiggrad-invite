@@ -63,7 +63,7 @@ export default function CuteCard({ view }: { view: InviteView }) {
   const { phase, open, reset } = useEnvelope("cute:" + view.guest.raw, 700);
   const portrait: Shot = { ...photos.portrait, caption: t.portrait(g.name) };
   const shots = photos.gallery.slice(0, 6);
-  const title = t.title.split("");
+  const title = t.title.split(" ");
 
   if (phase !== "open")
     return (
@@ -92,9 +92,11 @@ export default function CuteCard({ view }: { view: InviteView }) {
           </div>
           <Chick className={s.chick} />
           <h1 className={s.title} aria-label={t.title}>
-            {title.map((ch, i) => (
-              <span key={i} aria-hidden>
-                {ch}
+            {title.map((word, w) => (
+              <span key={w} className={s.word} aria-hidden>
+                {word.split("").map((ch, i) => (
+                  <span key={i}>{ch}</span>
+                ))}
               </span>
             ))}
           </h1>

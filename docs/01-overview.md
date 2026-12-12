@@ -17,12 +17,12 @@ The owner (Huỳnh Thanh Duy, display name "Phat" on Claude, called the **admin*
 5. The first design (navy, cream, gold) was rejected as ugly. Redone in a vintage/film style. Thanh Duy approved **4 templates**: Film roll, Diary, Newspaper, Mixtape (PR 2, PR 3). The "Classic" (navy) template was deleted.
 6. Thanh Duy wanted "both": each guest is assigned a template (the link generator rotates through them), and the card has a **Change template** button.
 7. Thanh Duy wanted **roles**: admin and guest. The home page is only the card; the link generator and the content editor need a password. Chosen approach: **password-protected `/admin` + a form to edit content and photos, stored on Vercel Blob** (PR 4).
-8. **2026-12-12**: Newspaper and Poster templates removed, Schoolyard, Timetable and Cute added (PR 9). Calendar button and per-guest QR codes added (PR 8).
+8. **2026-12-12**: Newspaper and Poster templates removed, Schoolyard, Timetable and Cute added (PR 9). Calendar button and per-guest QR codes added (PR 8). Movie trailer, Viewfinder and Neon night added (PR 11).
 9. **2026-12-12**: code, docs and PR text moved to English; guest-facing text to become bilingual Vietnamese/English with a language switch.
 
 ## Settled decisions (don't change without asking Thanh Duy)
 - Next.js App Router, deployed on Vercel Hobby, no relational database (a feature package with RSVP/guestbook may add one; see 06).
-- 8 templates (see 02), default template `film`. Newspaper and Poster were dropped because Thanh Duy didn't like them.
+- 11 templates (see 02), default template `film`. Newspaper and Poster were dropped because Thanh Duy didn't like them.
 - The guest's name lives in the link (no guest list on the server).
 - The admin logs in with a single password (environment variable), no user accounts.
 - Invite content and photos are stored on Vercel Blob (free), with defaults in code.

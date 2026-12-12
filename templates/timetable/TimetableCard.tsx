@@ -114,11 +114,13 @@ export default function TimetableCard({ view }: { view: InviteView }) {
             </tbody>
           </table>
           <p className={s.result}>
-            {t.result} <b>{t.resultValue}</b>
+            <span>
+              {t.result} <b>{t.resultValue}</b>
+            </span>
+            <span className={s.seal} aria-hidden>
+              {t.seal}
+            </span>
           </p>
-          <span className={s.seal} aria-hidden>
-            {t.seal}
-          </span>
         </section>
 
         {shots.length > 0 && (

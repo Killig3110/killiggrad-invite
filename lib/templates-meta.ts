@@ -9,6 +9,9 @@ export const templateOptions = [
   { id: "schoolyard", label: "Sân trường", desc: "Mùa hoa phượng, nắng vàng, trời xanh, lưu bút", labelEn: "Schoolyard", descEn: "Flame tree season, golden sun, blue sky, yearbook", swatch: "linear-gradient(135deg,#5fc3ff 50%,#ffc531 50% 70%,#ef4a2b 70%)" },
   { id: "timetable", label: "Thời khoá biểu", desc: "Nhãn vở có tên khách, thời khoá biểu, học bạ, lời phê", labelEn: "Timetable", descEn: "Notebook label with the guest's name, timetable, report card", swatch: "linear-gradient(135deg,#ddd5ff 40%,#3a6ff7 40% 58%,#fff1a8 58% 78%,#e63946 78%)" },
   { id: "cute", label: "Dễ thương", desc: "Màu kẹo pastel, gà con đội mũ, mở hộp quà", labelEn: "Cute", descEn: "Pastel candy colours, chick in a cap, a gift box to open", swatch: "linear-gradient(135deg,#ffd6e3 45%,#ffe17a 45% 65%,#a8e6cf 65%)" },
+  { id: "trailer", label: "Trailer phim", desc: "Teaser điện ảnh đen trắng, lịch chiếu, khách mời đặc biệt, danh đề", labelEn: "Movie trailer", descEn: "Black and white film teaser, showtimes, special guest, end credits", swatch: "linear-gradient(135deg,#0b0b0b 55%,#e9c46a 55% 68%,#6b6b6b 68%)" },
+  { id: "viewfinder", label: "Ống kính", desc: "Khung ngắm máy ảnh, REC, thông số chụp, bản in thử", labelEn: "Viewfinder", descEn: "Camera viewfinder, REC, shot settings, contact sheet", swatch: "linear-gradient(135deg,#0c0c0c 55%,#ff3b30 55% 68%,#b6ff3b 68%)" },
+  { id: "neon", label: "Đêm neon", desc: "Biển đèn neon hồng xanh, khung ảnh phát sáng, đêm phố", labelEn: "Neon night", descEn: "Pink and cyan neon signs, glowing photo frame, city night", swatch: "linear-gradient(135deg,#0d0820 50%,#ff4fb8 50% 68%,#38f2ff 68%)" },
 ];
 
 /** Label and description of a template option in the given language. */

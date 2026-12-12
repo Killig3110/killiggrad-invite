@@ -4,7 +4,7 @@ Next.js (App Router), no database; content edited in admin is stored on Vercel B
 
 Full docs (background, architecture, deploy, to-do): [docs/](docs/README.md). Deployed for free on **Vercel (Hobby plan)**.
 
-- `/` the invitation. Reads the guest's name from the `?to=...` link and addresses them by name. 8 templates: Film roll (`film`), Diary (`diary`), Mixtape (`mixtape`), Terminal (`terminal`), Boarding pass (`boarding`), Schoolyard (`schoolyard`), Timetable (`timetable`), Cute (`cute`).
+- `/` the invitation. Reads the guest's name from the `?to=...` link and addresses them by name. 11 templates: Film roll (`film`), Diary (`diary`), Mixtape (`mixtape`), Terminal (`terminal`), Boarding pass (`boarding`), Schoolyard (`schoolyard`), Timetable (`timetable`), Cute (`cute`), Movie trailer (`trailer`), Viewfinder (`viewfinder`), Neon night (`neon`).
 - `/admin` the owner's area (password required): create a link for each guest, and edit the details and photos at `/admin/content`. (The old `/tao-link`, `/admin/dang-nhap` and `/admin/thong-tin` paths redirect here.)
 - `/og?to=...` a 1200×630 preview image with the guest's name, shown when the link is pasted into Zalo/Messenger/Facebook.
 

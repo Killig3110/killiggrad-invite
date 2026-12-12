@@ -39,7 +39,7 @@ lib/
   site.ts         Base URL for Open Graph
 templates/
   index.ts        Template registry (dynamic import) + getTemplate(id, fallback)
-  film/ diary/ mixtape/ terminal/ boarding/ schoolyard/ timetable/ cute/   One component per template, accepting { view: InviteView },
+  film/ diary/ mixtape/ terminal/ boarding/ schoolyard/ timetable/ cute/ trailer/ viewfinder/ neon/   One component per template, accepting { view: InviteView },
                   plus text.ts with that template's fixed strings as { vi, en }
   shared/         Pic (next/image or an empty frame), icons, AddToCalendar (Add to calendar button)
 public/photos/test/   Thanh Duy's test photos (9 photos from Drive Img_test)
@@ -100,4 +100,7 @@ On `/admin` every link has a QR code (generated in the browser with the `qrcode`
 - **schoolyard** (Schoolyard): flame-tree season: blue sky, sun, falling petals (off with reduced motion), a "schoolyard notice board" for the details, first 6 photos, a yearbook note.
 - **timetable** (Timetable): a pastel timetable: the guest's name on a notebook label, a Mon to Sun strip with the event day in red, a playful report card using the portrait as the ID photo, first 4 photos, a red-ink note like a teacher's comment.
 - **cute** (Cute): pastel candy colours, a waving chick in a graduation cap (SVG). It opens with a gift box labelled with the guest's name; tapping opens the card (remembered for the session, with a "wrap it again" button). First 6 photos in assorted rounded frames.
+- **trailer** (Movie trailer): a dark movie teaser. The first album photo is a black and white background with a slow zoom between letterbox bars; the guest is billed as "special guest", with showtimes, stills from the film (first 5 photos, black and white) and end credits.
+- **viewfinder** (Viewfinder): seen through a camera viewfinder: blinking REC, the countdown shown as a timecode, focus brackets on the portrait, ISO/aperture/shutter readout. The first 6 photos form a black and white contact sheet, with the 2nd circled in red.
+- **neon** (Neon night): a night street of pink and cyan neon. A glowing "Graduated at last!" sign with one flickering letter, the guest's name in an OPEN-style box, a glowing photo frame.
 - Removed: **bao** (Newspaper) and **apphich** (Poster) at Thanh Duy's request (2026-12-12). Old links with `m=bao`/`m=apphich` fall back to the default template.

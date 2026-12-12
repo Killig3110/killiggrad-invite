@@ -44,9 +44,9 @@
 .grades{grid-column:1/-1;width:100%;margin-top:12px;border-collapse:collapse;font-size:15px}
 .grades td{padding:8px 4px;border-bottom:1px dashed #e7dca9}
 .grades td:last-child{text-align:right;font:400 20px var(--f-hand),cursive;color:var(--red);white-space:nowrap}
-.result{grid-column:1/-1;margin:10px 0 0;font-size:15px}
+.result{grid-column:1/-1;margin:12px 0 0;font-size:15px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 12px}
 .result b{color:var(--blue)}
-.seal{position:absolute;right:16px;bottom:44px;padding:4px 10px;border:3px solid var(--red);border-radius:8px;color:var(--red);font-weight:800;font-size:14px;text-transform:uppercase;letter-spacing:.1em;rotate:-12deg;opacity:.75}
+.seal{margin-left:auto;flex:none;padding:4px 10px;border:3px solid var(--red);border-radius:8px;color:var(--red);font-weight:800;font-size:14px;text-transform:uppercase;letter-spacing:.1em;rotate:-12deg;opacity:.75}
 .blank{display:grid;place-items:center;aspect-ratio:4/3;background:#eef0ff;color:var(--soft);font-size:13px;text-align:center}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .grid figure{margin:0;padding:8px;border-radius:18px}
