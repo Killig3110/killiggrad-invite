@@ -272,7 +272,7 @@ export default function Editor({ initial, store, lang, owner }: { initial: Invit
   const setTop = (k: "message" | "letter" | "contactUrl" | "contactLabel" | "fallbackGuest" | "shareTemplate" | "template", v: string) =>
     setD((x) => ({ ...x, [k]: v }));
   const setC = (k: keyof Invite["contacts"], v: string) => setD((x) => ({ ...x, contacts: { ...x.contacts, [k]: v } }));
-  const setEn = (k: keyof Invite["en"], v: string) => setD((x) => ({ ...x, en: { ...x.en, [k]: v } }));
+  const setEn = (k: Exclude<keyof Invite["en"], "on">, v: string) => setD((x) => ({ ...x, en: { ...x.en, [k]: v } }));
   const setPhotos = (p: Partial<Invite["photos"]>) => setD((x) => ({ ...x, photos: { ...x.photos, ...p } }));
   const setShot = (i: number, p: Partial<Shot>) =>
     setD((x) => ({ ...x, photos: { ...x.photos, gallery: x.photos.gallery.map((y, j) => (j === i ? { ...y, ...p } : y)) } }));
@@ -391,13 +391,15 @@ export default function Editor({ initial, store, lang, owner }: { initial: Invit
           <div className={s.stageCol}>
             <div className={s.stageBar}>
               <span>{t.stageHint}</span>
-              <span className={s.langs} role="group" aria-label={t.viewLang}>
-                {(["vi", "en"] as const).map((l) => (
-                  <button key={l} type="button" aria-pressed={viewLang === l} onClick={() => setViewLang(l)}>
-                    {l.toUpperCase()}
-                  </button>
-                ))}
-              </span>
+              {d.en.on && (
+                <span className={s.langs} role="group" aria-label={t.viewLang}>
+                  {(["vi", "en"] as const).map((l) => (
+                    <button key={l} type="button" aria-pressed={viewLang === l} onClick={() => setViewLang(l)}>
+                      {l.toUpperCase()}
+                    </button>
+                  ))}
+                </span>
+              )}
             </div>
             <div className={s.stage} ref={stage}>
               <div className={s.fitbox} style={{ width: 390 * scale, height: 844 * scale }}>
@@ -632,7 +634,20 @@ export default function Editor({ initial, store, lang, owner }: { initial: Invit
               </div>
             </Sec>
 
-            <Sec {...sp("en")} title={t.en} hint={t.enHint} optional>
+            <Sec {...sp("en")} title={t.en} hint={d.en.on ? t.enHint : t.enOffHint} optional>
+              <label className={`${s.check} ${s.enOn}`}>
+                <input
+                  type="checkbox"
+                  checked={d.en.on}
+                  onChange={(e) => {
+                    const on = e.target.checked;
+                    setD((x) => ({ ...x, en: { ...x.en, on } }));
+                    if (!on) setViewLang("vi");
+                  }}
+                />
+                {t.enOn}
+              </label>
+              {d.en.on && (
               <div className={s.grid} lang="en">
                 <Field k="en.degree" label={t.degree} wide>
                   <input value={d.en.degree} placeholder={d.graduate.degree} onChange={(e) => setEn("degree", e.target.value)} maxLength={120} />
@@ -665,6 +680,7 @@ export default function Editor({ initial, store, lang, owner }: { initial: Invit
                   <textarea value={d.en.shareTemplate} placeholder={d.shareTemplate} onChange={(e) => setEn("shareTemplate", e.target.value)} maxLength={500} rows={3} />
                 </Field>
               </div>
+              )}
             </Sec>
           </div>
         </div>

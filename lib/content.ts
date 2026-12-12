@@ -180,7 +180,8 @@ export function normalize(input: unknown, d: Invite = mainDefaults): Invite {
 
   /* English texts. Content saved before English existed has no "en": an English default is used only where the
      Vietnamese text is still the default, so a changed venue never shows the old English venue. */
-  const viText: Record<keyof Invite["en"], [string, string]> = {
+  type EnText = Exclude<keyof Invite["en"], "on">;
+  const viText: Record<EnText, [string, string]> = {
     degree: [vi.graduate.degree, d.graduate.degree],
     school: [vi.graduate.school, d.graduate.school],
     title: [vi.event.title, d.event.title],
@@ -192,7 +193,7 @@ export function normalize(input: unknown, d: Invite = mainDefaults): Invite {
     contactLabel: [vi.contactLabel, d.contactLabel],
     shareTemplate: [vi.shareTemplate, d.shareTemplate],
   };
-  const enStr = (k: keyof Invite["en"], max: number) => {
+  const enStr = (k: EnText, max: number) => {
     const [now, def] = viText[k];
     return str(en[k], i.en === undefined && now === def ? d.en[k] : "", max);
   };
@@ -200,6 +201,8 @@ export function normalize(input: unknown, d: Invite = mainDefaults): Invite {
   return {
     ...vi,
     en: {
+      // Saved before the switch existed: on if any English text was written (or the default says so)
+      on: typeof en.on === "boolean" ? en.on : d.en.on || (Object.keys(viText) as EnText[]).some((k) => typeof en[k] === "string" && (en[k] as string).trim() !== ""),
       degree: enStr("degree", 120),
       school: enStr("school", 160),
       title: enStr("title", 60),

@@ -23,12 +23,13 @@ A personal graduation invitation site. Each guest gets their own link, and the i
 **For guests**
 - A personal invitation that names the guest (for example "anh Tuấn") on the envelope, in the message and in the page title.
 - 11 styles. The owner picks the style for each guest (or rotates them); guests can't change it.
-- Vietnamese or English, switched with the **EN / VI** button and remembered in the browser.
+- Vietnamese or English, switched with the **EN / VI** button and remembered in the browser. English is optional: the owner turns it on in `/admin/content`; without it the invite is Vietnamese only and the button is hidden.
 - Countdown to the ceremony, photo album, a letter from the graduate.
 - **Save the date** picker: Google Calendar, iPhone/iPad Calendar or Outlook (an `.ics` file with a reminder the day before).
 - **Directions** to the venue on Google Maps and an optional Zalo/Messenger contact button.
 - A 1200×630 preview image with the guest's name when the link is pasted into Zalo, Messenger or Facebook.
-- A **Reply** button: say whether they're coming and with how many people, and write in the guestbook (messages show after the owner approves them). The invite notes when a guest opens their link, and says so on the page.
+- A button row over the invite, in the template's colours: **RSVP / Reply** (attendance, wishes, private chat), **Today** on the ceremony day, and the owner's Zalo / Messenger / phone right there. A hint bubble with a bouncing arrow points at the button the guest hasn't used yet.
+- Wishes show at once (no approval) and rise over the card like live-stream comments, for guests and for the owner viewing their own invite. The owner can hide or delete them. A note and an unread dot tell the guest when the owner wrote to them. The invite notes when a guest opens their link, and says so on the page.
 - In the same sheet: **Zalo, Messenger and Call** buttons to reach the owner, and on the ceremony day **Check in today** to send photos only the owner can see.
 
 **For the owner (`/admin`)**
@@ -105,8 +106,9 @@ Content is saved to `config/invite.json` on Vercel Blob (a friend's to `config/u
 app/
   page.tsx              The invitation: reads the guest, picks style and language, renders it
   LanguageSwitcher.tsx  EN / VI button
-  ReplySheet.tsx        Reply button: RSVP, guestbook, contact, chat, open tracking (signed links only)
-  DayHub.tsx            Ceremony day banner and sheet: check-in, meeting spots, photo wall, chat
+  GuestLayer.tsx        Guest button row, hint arrow, rising wishes, chat note, open tracking (lib/guest-theme.ts colours)
+  ReplySheet.tsx        Reply sheet: RSVP, wishes, chat, meeting spots (signed links only)
+  DayHub.tsx            Ceremony day sheet: check-in, meeting spots, photo wall, chat
   og/route.tsx          Preview image with the guest's name
   calendar.ics/         Calendar file for iPhone and Outlook
   admin/                Login, link generator, guest list actions, content editor, upload API

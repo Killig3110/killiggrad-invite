@@ -72,6 +72,7 @@ export const invite = {
      An empty "" falls back to the Vietnamese text. Names, dates and photos are shared.
      In English, {guest} becomes the guest's name (no Vietnamese honorific), or "you" when the link has no name. */
   en: {
+    on: true, // false = no English version: guests don't get a language button, the invite is always in Vietnamese
     degree: "Information Technology",
     school: "Ho Chi Minh City University of Technology and Engineering (HCMUTE)",
     title: "Graduation Ceremony",
@@ -114,6 +115,7 @@ export const blankInvite: Invite = {
   fallbackGuest: "bạn",
   shareTemplate: "Gửi {guest}, mời {call} đến chung vui ngày tốt nghiệp của mình nha 🎓 {link}",
   en: {
+    on: false, // English is optional: turned on at /admin/content
     // Empty = the Vietnamese text is shown in English too, so the friend's own school and venue show up
     degree: "",
     school: "",

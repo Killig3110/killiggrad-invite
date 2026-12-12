@@ -20,6 +20,7 @@ The owner (Huỳnh Thanh Duy, display name "Phat" on Claude, called the **admin*
 8. **2026-12-12**: Newspaper and Poster templates removed, Schoolyard, Timetable and Cute added (PR 9). Calendar button and per-guest QR codes added (PR 8). Movie trailer, Viewfinder and Neon night added (PR 11).
 9. **2026-12-12**: code, docs and PR text moved to English; guest-facing text to become bilingual Vietnamese/English with a language switch.
 10. **2026-12-12**: Thanh Duy approved a feature package: signed guest links, a guest list on the server, RSVP, a guestbook moderated by the admin, open tracking with a visible note, contact buttons (Zalo, Messenger, phone), private check-in photos and an admin stats page. Storage: Supabase free tier. Split into small PRs; the first one adds signed links and the guest list.
+11. **2026-12-12**: guest UI redesign: a button row in each template's colours with a hint arrow (Reply / Today), contact buttons out of the sheet, wishes without approval rising like live-stream comments, notifications in admin and on the invite, English optional per invite.
 
 ## Settled decisions (don't change without asking Thanh Duy)
 - Next.js App Router, deployed on Vercel Hobby. Guest data (guest list, and later RSVP, guestbook, opens, check-ins) lives in Supabase (free tier, Postgres), called through its REST API with a server-only key.

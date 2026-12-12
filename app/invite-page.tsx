@@ -1,7 +1,6 @@
 /* The invite page, shared by "/" (the main admin's invite) and "/<username>" (a friend's invite, app/[user]/page.tsx).
    owner = whose invite it is (lib/owner.ts): their content, and only guest links signed for that invite. */
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import { cookies } from "next/headers";
 import { capitalize, type Invite } from "@/lib/invite";
 import { getInvite } from "@/lib/content";
@@ -17,11 +16,11 @@ import { common, LANG_COOKIE, pickLang, type Lang } from "@/lib/i18n";
 import { getTemplate } from "@/templates";
 import { gapsFor } from "@/lib/requirements";
 import { normalizeTemplateId } from "@/lib/templates-meta";
-import ReplySheet, { type Replies, type ShownMessage } from "./ReplySheet";
-import DayHub from "./DayHub";
+import { guestTheme } from "@/lib/guest-theme";
+import { toShown, type ShownMessage } from "@/lib/wishes";
+import type { Replies } from "./ReplySheet";
+import GuestLayer from "./GuestLayer";
 import r from "./reply.module.css";
-import LanguageSwitcher from "./LanguageSwitcher";
-import s from "./switcher.module.css";
 
 export type Params = Record<string, string | string[] | undefined>;
 
@@ -36,8 +35,10 @@ async function pickTemplate(owner: string, invite: Invite, p: Params, guestTempl
   return getTemplate(id && !gapsFor(invite, id).length ? id : undefined, invite.template);
 }
 
-/** Language: ?lang= > the switch's cookie > language stored in the guest's link > Vietnamese */
-async function pickPageLang(p: Params, guest: Guest | null) {
+/** Language: ?lang= > the switch's cookie > language stored in the guest's link > Vietnamese.
+    An invite without an English version (en.on off) is always in Vietnamese. */
+async function pickPageLang(p: Params, guest: Guest | null, invite: Invite): Promise<Lang> {
+  if (!invite.en.on) return "vi";
   const jar = await cookies();
   return pickLang(one(p.lang), jar.get(LANG_COOKIE)?.value, guest?.lang);
 }
@@ -45,7 +46,7 @@ async function pickPageLang(p: Params, guest: Guest | null) {
 export async function inviteMetadata(owner: string, p: Params): Promise<Metadata> {
   const invite = await getInvite(owner);
   const guest = guestFromParams(p, owner);
-  const lang = await pickPageLang(p, guest);
+  const lang = await pickPageLang(p, guest, invite);
   const m = common[lang].meta;
   const g = invite.graduate;
   const label = lang === "en" ? guestNameEn(guest) : guestLabel(guest);
@@ -80,56 +81,63 @@ async function loadDay(owner: string, guestId: string | undefined, eventStart: s
   }
 }
 
-/** RSVP and guestbook data for a signed guest link; null when replies aren't available */
+/** RSVP and wishes for a signed guest link; null when replies aren't available.
+    Wishes go up without approval (the owner can hide or delete them in admin). */
 async function loadReplies(owner: string, guestId: string | undefined, lang: Lang): Promise<Replies | null> {
   if (!guestId || !canStore()) return null;
   try {
-    const [rsvp, approved, mine] = await Promise.all([getRsvp(guestId), listMessages(owner, { approvedOnly: true }), listMessages(owner, { guestId })]);
-    const messages: ShownMessage[] = approved.slice(0, 100).map((m) => ({
-      id: m.id,
-      who: lang === "en" ? guestNameEn({ prefix: m.prefix, name: m.name }) : guestLabel({ prefix: m.prefix, name: m.name }),
-      body: m.body,
-      at: m.created_at,
-    }));
-    return { rsvp: rsvp && { attending: rsvp.attending, companions: rsvp.companions }, messages, pending: mine.filter((m) => !m.approved).length };
+    const [rsvp, approved] = await Promise.all([getRsvp(guestId), listMessages(owner, { approvedOnly: true })]);
+    return { rsvp: rsvp && { attending: rsvp.attending, companions: rsvp.companions }, messages: toShown(approved, lang), pending: 0 };
   } catch {
     return null; // storage down: the invite still shows, without the reply button
+  }
+}
+
+/** The owner looking at their own invite (no guest link): the wishes rise over the card for them too */
+async function ownerWishes(owner: string, lang: Lang): Promise<ShownMessage[] | null> {
+  if (!canStore() || !(await isOwner(owner))) return null;
+  try {
+    return toShown(await listMessages(owner, { approvedOnly: true }), lang);
+  } catch {
+    return null;
   }
 }
 
 export async function InvitePage({ owner, p }: { owner: string; p: Params }) {
   const invite = await getInvite(owner);
   const guest = guestFromParams(p, owner);
-  const lang = await pickPageLang(p, guest);
+  const lang = await pickPageLang(p, guest, invite);
   const tpl = await pickTemplate(owner, invite, p, guest?.template);
   const view = buildView(guest, invite, lang, owner);
   const guestId = guest && "id" in guest ? guest.id : undefined;
-  const [replies, day] = await Promise.all([loadReplies(owner, guestId, lang), loadDay(owner, guestId, invite.event.start)]);
+  const token = guestId ? ((Array.isArray(p.to) ? p.to[0] : p.to) ?? "") : "";
+  const [replies, day, mineWishes] = await Promise.all([
+    loadReplies(owner, guestId, lang),
+    loadDay(owner, guestId, invite.event.start),
+    guestId ? null : ownerWishes(owner, lang),
+  ]);
   const contacts = guestId ? contactLinks(invite.contacts) : [];
-  const token = (Array.isArray(p.to) ? p.to[0] : p.to) ?? "";
   const host = invite.graduate.shortName;
+  const wishes = replies ? replies.messages : mineWishes;
   return (
     <>
       <tpl.Component view={view} />
       {replies && token && <p className={r.foot}>{common[lang].reply.openNote(host)}</p>}
-      <div className={s.tools}>
-        {guestId && token && day && <DayHub token={token} site={owner} lang={lang} owner={host} plan={invite.day} preview={day.preview} photos={day.photos} />}
-        {guestId && token && (
-          <ReplySheet
-            token={token}
-            site={owner}
-            lang={lang}
-            owner={host}
-            replies={replies}
-            contacts={contacts}
-            spots={!day && invite.day.spots.length ? invite.day : null}
-            chat={canStore()}
-          />
-        )}
-        <Suspense>
-          <LanguageSwitcher current={lang} />
-        </Suspense>
-      </div>
+      <i data-invite hidden />
+      <GuestLayer
+        token={token}
+        site={owner}
+        lang={lang}
+        owner={host}
+        theme={guestTheme(tpl.id)}
+        english={invite.en.on}
+        replies={replies}
+        contacts={contacts}
+        spots={!day && invite.day.spots.length ? invite.day : null}
+        chat={!!token && canStore()}
+        day={token && day ? { plan: invite.day, preview: day.preview, photos: day.photos } : null}
+        wishes={wishes}
+      />
     </>
   );
 }

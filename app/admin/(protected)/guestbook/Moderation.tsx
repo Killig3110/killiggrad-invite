@@ -1,6 +1,6 @@
 "use client";
 
-/* Guestbook moderation: approve, hide or delete what guests wrote on the invite. */
+/* Guestbook: wishes show on the invite as soon as they are sent; here the owner can hide, show again or delete them. */
 import { useState, useTransition } from "react";
 import { adminText } from "@/lib/admin-dict";
 import { guestLabel } from "@/lib/guest";
@@ -79,14 +79,14 @@ export default function Moderation({ lang, initial }: { lang: Lang; initial: Mes
                 <p>{error}</p>
               </section>
             )}
-            <section className={g.section} aria-labelledby="h-pending">
-              <h2 id="h-pending">{t.pending(pending.length)}</h2>
-              {pending.length ? <ul className={s.list}>{pending.map(item)}</ul> : <p className={g.hint}>{list.length ? t.noPending : t.none}</p>}
+            <section className={g.section} aria-labelledby="h-shown">
+              <h2 id="h-shown">{t.approved(shown.length)}</h2>
+              {shown.length ? <ul className={s.list}>{shown.map(item)}</ul> : <p className={g.hint}>{t.none}</p>}
             </section>
-            {shown.length > 0 && (
-              <section className={g.section} aria-labelledby="h-shown">
-                <h2 id="h-shown">{t.approved(shown.length)}</h2>
-                <ul className={s.list}>{shown.map(item)}</ul>
+            {pending.length > 0 && (
+              <section className={g.section} aria-labelledby="h-pending">
+                <h2 id="h-pending">{t.pending(pending.length)}</h2>
+                <ul className={s.list}>{pending.map(item)}</ul>
               </section>
             )}
           </>

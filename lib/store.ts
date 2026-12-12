@@ -267,7 +267,8 @@ export function cleanMessage(s: unknown) {
     .slice(0, MAX_MESSAGE);
 }
 
-/** An owner's approved messages (shown on their invite), or all of them (admin) */
+/** An owner's guestbook wishes: the shown ones (on the invite), or all of them (admin). Wishes are shown as soon as
+    they are sent ("approved" defaults to true); the owner can hide one at /admin/guestbook. */
 export async function listMessages(owner: string, opts: { approvedOnly?: boolean; guestId?: string } = {}): Promise<Message[]> {
   const o = ownerQ(owner);
   const gid = opts.guestId ? cleanId(opts.guestId) : "";
@@ -289,7 +290,7 @@ export async function addMessage(guest: Pick<StoredGuest, "id" | "owner" | "pref
   const text = cleanMessage(body);
   if (!text) throw new Error("EMPTY");
   if ((await listMessages(guest.owner, { guestId: guest.id })).length >= MAX_MESSAGES_PER_GUEST) throw new Error("TOO_MANY");
-  const row = { guest_id: cleanId(guest.id), owner: ownerQ(guest.owner), prefix: clean(guest.prefix), name: clean(guest.name), body: text, approved: false };
+  const row = { guest_id: cleanId(guest.id), owner: ownerQ(guest.owner), prefix: clean(guest.prefix), name: clean(guest.name), body: text, approved: true }; // shown right away; the owner can still hide it
   if (hasSupabase()) {
     const rows = await rest<Message[]>("POST", `messages?select=${MSG_COLS}`, row, "return=representation");
     return rows[0];
@@ -582,6 +583,19 @@ export async function unreadForOwner(owner: string): Promise<number> {
   }
   if (isProd()) return 0;
   return (await readLocal<Chat>(CHATS)).filter((c) => c.owner === o && !c.from_owner && !c.seen).length;
+}
+
+/** How many of the owner's messages this guest hasn't read yet */
+export async function unreadForGuest(owner: string, guestId: string): Promise<number> {
+  const o = ownerQ(owner);
+  const gid = cleanId(guestId);
+  if (!gid) return 0;
+  if (hasSupabase()) {
+    const rows = await rest<{ id: number }[]>("GET", `chats?select=id&owner=eq.${o}&guest_id=eq.${gid}&from_owner=is.true&seen=is.false&limit=100`);
+    return rows.length;
+  }
+  if (isProd()) return 0;
+  return (await readLocal<Chat>(CHATS)).filter((c) => c.owner === o && c.guest_id === gid && c.from_owner && !c.seen).length;
 }
 
 export async function addChat(owner: string, guestId: string, fromOwner: boolean, body: string): Promise<Chat> {

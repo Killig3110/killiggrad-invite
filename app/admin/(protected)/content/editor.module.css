@@ -96,3 +96,4 @@
 .addNeed{border-color:var(--red);background:light-dark(#fffaf8,#2b1d1a)}
 .draft{margin:0;display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:14px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
 [data-admin-root] .draft button{min-height:32px;font-size:13px;padding:0 12px}
+.main .enOn{font-size:15px;font-weight:600;margin:0 0 12px;gap:8px}
