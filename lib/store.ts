@@ -634,7 +634,8 @@ export function storeErrorCause(e: unknown): "noTables" | "noGrants" | "supabase
   const m = e instanceof Error ? e.message : String(e);
   if (!m.startsWith("SUPABASE_")) return e instanceof Error && /fetch failed|abort|timeout|ENOTFOUND|ECONN/i.test(m + String(e.cause ?? "")) ? "supabaseDown" : "storeFailed";
   const [, status, code, msg = ""] = m.split("_");
-  if (code === "PGRST205" || code === "42P01" || /relation .* does not exist|could not find the table/i.test(msg)) return "noTables";
+  // A missing column (42703, PGRST204) also means supabase/schema.sql gained something and must be run again
+  if (["PGRST205", "42P01", "42703", "PGRST204"].includes(code) || /relation .* does not exist|could not find the table|column .* does not exist/i.test(msg)) return "noTables";
   // 42501 = permission denied on the table; PGRST106 = schema not exposed in the Data API
   if (code === "42501" || code === "PGRST106" || /permission denied|schema must be one of/i.test(msg)) return "noGrants";
   if (status === "401" || status === "403" || /api key|jwt/i.test(msg)) return "supabaseAuth";
