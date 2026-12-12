@@ -8,6 +8,8 @@ import { useCountdown } from "@/lib/hooks";
 import Pic, { type Shot } from "../shared/Pic";
 import { CalendarIcon, ChatIcon, PinIcon } from "../shared/icons";
 import AddToCalendar from "../shared/AddToCalendar";
+import { tr } from "@/lib/i18n";
+import { text } from "./text";
 import s from "./neon.module.css";
 
 const sign = Tilt_Neon({ subsets: ["latin", "vietnamese"], weight: "400", variable: "--f-sign" });
@@ -16,8 +18,9 @@ const body = Manrope({ subsets: ["latin", "vietnamese"], weight: ["400", "600", 
 
 export default function NeonCard({ view }: { view: InviteView }) {
   const { graduate: g, date: d, event: e, photos, links } = view;
-  const { units, done } = useCountdown(d.iso);
-  const portrait: Shot = { ...photos.portrait, caption: `Ảnh tốt nghiệp của ${g.name}` };
+  const t = tr(text, view.lang);
+  const { units, done } = useCountdown(d.iso, view.lang);
+  const portrait: Shot = { ...photos.portrait, caption: t.portrait(g.name) };
   const shots = photos.gallery.slice(0, 6);
 
   return (
@@ -25,20 +28,22 @@ export default function NeonCard({ view }: { view: InviteView }) {
       <main className={s.card}>
         <section className={s.hero}>
           <p className={s.open}>
-            <span>Mời</span> {view.guest.label}
+            <span>{t.invite}</span> {view.guest.label}
           </p>
-          <h1 className={s.sign} aria-label="Tốt nghiệp rồi!">
+          <h1 className={s.sign} aria-label={t.sign}>
             <span aria-hidden>
-              Tố<i>t</i> nghiệp
+              {t.signParts[0]}
+              <i>{t.signParts[1]}</i>
+              {t.signParts[2]}
             </span>
             <span aria-hidden className={s.cyan}>
-              rồi!
+              {t.signEnd}
             </span>
           </h1>
           <p className={s.who}>
             {g.name}
             <small>
-              {g.degree} · Khoá {g.classOf}
+              {g.degree} · {t.classOf(g.classOf)}
             </small>
           </p>
         </section>
@@ -52,11 +57,11 @@ export default function NeonCard({ view }: { view: InviteView }) {
 
         <p className={s.msg}>{view.message}</p>
 
-        <section className={s.info} aria-label="Thông tin buổi lễ">
+        <section className={s.info} aria-label={t.info}>
           <div className={s.pink}>
             <CalendarIcon />
             <div>
-              <small>Ngày</small>
+              <small>{t.date}</small>
               <b>
                 {d.weekday}, {d.short}
               </b>
@@ -68,25 +73,25 @@ export default function NeonCard({ view }: { view: InviteView }) {
               <path d="M12 7v5l3 2" />
             </svg>
             <div>
-              <small>Giờ</small>
+              <small>{t.time}</small>
               <b>
                 {d.time} {d.daypart}
               </b>
-              <span>tới khoảng {d.endTime}</span>
+              <span>{t.until(d.endTime)}</span>
             </div>
           </div>
           <div className={s.yellow}>
             <PinIcon />
             <div>
-              <small>Ở đâu</small>
+              <small>{t.where}</small>
               <b>{e.venue}</b>
               <span>{e.address}</span>
             </div>
           </div>
         </section>
 
-        <section className={s.count} aria-label="Đếm ngược tới ngày lễ">
-          <h2>{done ? "Đèn đã bật, hẹn gặp nha!" : "Còn bao lâu nữa"}</h2>
+        <section className={s.count} aria-label={t.countdown}>
+          <h2>{done ? t.done : t.howLong}</h2>
           {!done && (
             <div>
               {units.map(([v, l]) => (
@@ -101,7 +106,7 @@ export default function NeonCard({ view }: { view: InviteView }) {
 
         {shots.length > 0 && (
           <section className={s.album}>
-            <h2>Những đêm đáng nhớ</h2>
+            <h2>{t.album}</h2>
             <div className={s.grid}>
               {shots.map((sh, i) => (
                 <figure key={i}>
@@ -114,21 +119,21 @@ export default function NeonCard({ view }: { view: InviteView }) {
         )}
 
         <section className={s.note}>
-          <h2>Gửi {view.guest.raw}</h2>
+          <h2>{t.to(view.guest.raw)}</h2>
           <p>{view.letter}</p>
           <p className={s.sig}>{g.shortName}</p>
         </section>
       </main>
 
-      <nav className={s.bar} aria-label="Hành động">
+      <nav className={s.bar} aria-label={t.actions}>
         <div>
-          <AddToCalendar links={links}>
+          <AddToCalendar links={links} lang={view.lang}>
             <CalendarIcon />
-            Lưu lịch
+            {t.saveDate}
           </AddToCalendar>
           <a href={links.map} target="_blank" rel="noopener noreferrer">
             <PinIcon />
-            Chỉ đường
+            {t.directions}
           </a>
           {links.contact && (
             <a className={s.go} href={links.contact} target="_blank" rel="noopener noreferrer">

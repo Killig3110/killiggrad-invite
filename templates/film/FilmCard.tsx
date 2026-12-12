@@ -1,7 +1,7 @@
 "use client";
 
-/* Mẫu "Cuộn phim": vintage, hoài niệm. Phong bì kraft có tem, dải phim chạy,
-   polaroid dán băng keo, vé mời có cuống xé, lá thư viết tay. */
+/* "Film roll" template: vintage and nostalgic. A stamped kraft envelope, a running film strip,
+   taped polaroids, an invitation ticket with a tear-off stub, a handwritten letter. */
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import { Be_Vietnam_Pro, Dancing_Script, Fraunces, Space_Mono } from "next/font/google";
@@ -9,6 +9,8 @@ import type { InviteView } from "@/lib/view";
 import { useCountdown, useEnvelope } from "@/lib/hooks";
 import s from "./film.module.css";
 import AddToCalendar from "../shared/AddToCalendar";
+import { common, tr, type Lang } from "@/lib/i18n";
+import { text } from "./text";
 
 const body = Be_Vietnam_Pro({ subsets: ["latin", "vietnamese"], weight: ["400", "500", "600"], variable: "--f-body" });
 const disp = Fraunces({ subsets: ["latin", "vietnamese"], weight: ["500", "700", "900"], variable: "--f-disp" });
@@ -17,12 +19,13 @@ const mono = Space_Mono({ subsets: ["latin", "vietnamese"], weight: ["400", "700
 
 type Shot = { src: string; caption: string; position?: string; wide?: boolean };
 
-/** Ảnh có chất phim. Không có ảnh thì hiện khung giấy kraft. */
-function Pic({ shot, sizes, priority, className }: { shot: Shot; sizes: string; priority?: boolean; className?: string }) {
+/** Photo with a film look. Without a photo it shows a kraft paper frame. */
+function Pic({ shot, sizes, priority, className, lang = "vi" }: { shot: Shot; sizes: string; priority?: boolean; className?: string; lang?: Lang }) {
+  const coming = common[lang].photoComing;
   if (!shot.src)
     return (
-      <div className={`${s.blank} ${className ?? ""}`} role="img" aria-label={`${shot.caption} (ảnh sẽ cập nhật)`}>
-        <span>Ảnh sẽ cập nhật</span>
+      <div className={`${s.blank} ${className ?? ""}`} role="img" aria-label={`${shot.caption} (${coming})`}>
+        <span>{coming}</span>
       </div>
     );
   return (
@@ -39,7 +42,7 @@ function Pic({ shot, sizes, priority, className }: { shot: Shot; sizes: string; 
   );
 }
 
-function Film({ shots, start, reverse, edge }: { shots: Shot[]; start: number; reverse?: boolean; edge: string }) {
+function Film({ shots, start, reverse, edge, lang }: { shots: Shot[]; start: number; reverse?: boolean; edge: string; lang: Lang }) {
   const [paused, setPaused] = useState(false);
   if (!shots.length) return null;
   const base = shots.length < 6 ? [...shots, ...shots, ...shots].slice(0, Math.max(6, shots.length)) : shots;
@@ -48,13 +51,13 @@ function Film({ shots, start, reverse, edge }: { shots: Shot[]; start: number; r
       className={`${s.film} ${reverse ? s.rev : ""} ${paused ? s.pause : ""}`}
       onClick={() => setPaused((p) => !p)}
       role="region"
-      aria-label="Dải phim ảnh, chạm để dừng"
+      aria-label={text[lang].filmStrip}
     >
       <span className={s.edge}>{edge}</span>
       <div className={s.track} style={{ animationDuration: `${base.length * (reverse ? 5 : 4.2)}s` }}>
         {[...base, ...base].map((sh, i) => (
           <div className={s.frame} key={i} aria-hidden={i >= base.length}>
-            <Pic shot={sh} sizes="160px" />
+            <Pic shot={sh} sizes="160px" lang={lang} />
             <span>
               {start + (i % base.length)}▸ {start + (i % base.length)}A
             </span>
@@ -68,12 +71,13 @@ function Film({ shots, start, reverse, edge }: { shots: Shot[]; start: number; r
 export default function FilmCard({ view }: { view: InviteView }) {
   const { graduate: g, date: d, event: e, photos, links } = view;
   const { phase, open, reset } = useEnvelope(view.guest.label, 750);
-  const { units } = useCountdown(d.iso);
+  const { units } = useCountdown(d.iso, view.lang);
+  const t = tr(text, view.lang);
   const [lb, setLb] = useState<Shot | null>(null);
   const gallery = photos.gallery;
   const board = gallery.slice(0, 5);
   const deco = gallery.slice(5, 9).length === 4 ? gallery.slice(5, 9) : gallery.slice(0, 4);
-  const portrait: Shot = { ...photos.portrait, caption: `Ảnh chân dung ${g.name}` };
+  const portrait: Shot = { ...photos.portrait, caption: t.portrait(g.name) };
 
   useEffect(() => {
     const onKey = (ev: KeyboardEvent) => ev.key === "Escape" && setLb(null);
@@ -83,13 +87,13 @@ export default function FilmCard({ view }: { view: InviteView }) {
 
   return (
     <div className={`${s.root} ${body.variable} ${disp.variable} ${hand.variable} ${mono.variable}`}>
-      {/* ===== Phong bì ===== */}
+      {/* ===== Envelope ===== */}
       <div className={`${s.intro} ${phase === "open" ? s.gone : ""}`} aria-hidden={phase === "open"}>
         <div className={s.iw}>
           <div className={`${s.env} ${phase !== "closed" ? s.opening : ""}`} onClick={open}>
             <div className={s.flap} />
             <div className={s.stampx}>
-              <Pic shot={{ src: photos.stamp, caption: "" }} sizes="70px" />
+              <Pic shot={{ src: photos.stamp, caption: "" }} sizes="70px" lang={view.lang} />
             </div>
             <div className={s.pmark}>
               {d.day}.{d.month}
@@ -100,34 +104,34 @@ export default function FilmCard({ view }: { view: InviteView }) {
             </div>
             <div className={s.seal}>{view.initials}</div>
             <div className={s.addr}>
-              <small>Thân gửi</small>
+              <small>{t.dear}</small>
               <b>{view.guest.raw}</b>
             </div>
           </div>
-          <p>Có một lá thư dành riêng cho {view.guest.personal ? view.guest.call : "bạn"}</p>
+          <p>{t.letterFor(view.guest.personal ? view.guest.call : t.you)}</p>
           <button className={s.open} type="button" onClick={open}>
-            Mở thư
+            {t.open}
           </button>
         </div>
       </div>
 
-      {/* Polaroid trang trí trên màn hình rộng */}
+      {/* Decorative polaroids on wide screens */}
       {deco.map((sh, i) => (
         <figure key={i} className={`${s.deco} ${s["d" + (i + 1)]}`} aria-hidden="true">
-          <Pic shot={sh} sizes="220px" />
+          <Pic shot={sh} sizes="220px" lang={view.lang} />
           <figcaption>{sh.caption}</figcaption>
         </figure>
       ))}
 
       <main className={s.card} aria-hidden={phase !== "open"}>
-        <Film shots={gallery} start={1} edge={`KILLIG 400 · ${g.classOf}`} />
+        <Film shots={gallery} start={1} edge={`KILLIG 400 · ${g.classOf}`} lang={view.lang} />
 
         <section className={s.hero}>
-          <p className={s.kicker}>Thư mời</p>
+          <p className={s.kicker}>{t.kicker}</p>
           <h1>{e.title}</h1>
           <div className={s.pol}>
             <span className={`${s.tape} ${s.t1}`} />
-            <Pic shot={portrait} sizes="(max-width: 520px) 86vw, 330px" priority />
+            <Pic shot={portrait} sizes="(max-width: 520px) 86vw, 330px" priority lang={view.lang} />
             <span className={s.date}>{d.stamp}</span>
             <span className={s.cap}>Class of {g.classOf}</span>
           </div>
@@ -138,7 +142,7 @@ export default function FilmCard({ view }: { view: InviteView }) {
         </section>
 
         <section className={s.to}>
-          <p>Thân mời</p>
+          <p>{t.invited}</p>
           <b>{view.guest.raw}</b>
           <p className={s.lead}>{view.message}</p>
         </section>
@@ -146,22 +150,22 @@ export default function FilmCard({ view }: { view: InviteView }) {
         <section>
           <div className={s.ticket}>
             <div className={s.tk}>
-              <h2>VÉ MỜI · 01 KHÁCH</h2>
+              <h2>{t.ticket}</h2>
               <div className={s.row}>
-                <span>NGÀY</span>
+                <span>{t.date}</span>
                 <p>
                   {d.weekday}, {d.short}
                 </p>
               </div>
               <div className={s.row}>
-                <span>GIỜ</span>
+                <span>{t.time}</span>
                 <p>
                   {d.time}
-                  <small>Dự kiến kết thúc {d.endTime}</small>
+                  <small>{t.endsAround(d.endTime)}</small>
                 </p>
               </div>
               <div className={s.row}>
-                <span>NƠI</span>
+                <span>{t.place}</span>
                 <p>
                   {e.venue}
                   <small>{e.address}</small>
@@ -176,7 +180,7 @@ export default function FilmCard({ view }: { view: InviteView }) {
               </div>
             </div>
           </div>
-          <div className={s.cd} aria-label="Đếm ngược tới ngày lễ">
+          <div className={s.cd} aria-label={t.countdown}>
             {units.map(([v, l]) => (
               <div key={l}>
                 <strong>{v}</strong>
@@ -188,8 +192,8 @@ export default function FilmCard({ view }: { view: InviteView }) {
 
         {board.length > 0 && (
           <section className={s.mem}>
-            <h2>Cuộn phim bốn năm</h2>
-            <p>Chạm vào ảnh để xem lớn</p>
+            <h2>{t.memories}</h2>
+            <p>{t.tapToZoom}</p>
             <div className={s.board}>
               {board.map((sh, i) => (
                 <figure
@@ -205,7 +209,7 @@ export default function FilmCard({ view }: { view: InviteView }) {
                   }}
                 >
                   <span className={s.tape} />
-                  <Pic shot={sh} sizes="(max-width: 520px) 50vw, 240px" />
+                  <Pic shot={sh} sizes="(max-width: 520px) 50vw, 240px" lang={view.lang} />
                   <figcaption>{sh.caption}</figcaption>
                 </figure>
               ))}
@@ -214,11 +218,11 @@ export default function FilmCard({ view }: { view: InviteView }) {
         )}
 
         <div style={{ marginTop: 44 }}>
-          <Film shots={[...gallery].reverse()} start={12} reverse edge={`KILLIG 400 · ${Number(g.classOf) - 4} → ${g.classOf}`} />
+          <Film shots={[...gallery].reverse()} start={12} reverse edge={`KILLIG 400 · ${Number(g.classOf) - 4} → ${g.classOf}`} lang={view.lang} />
         </div>
 
         <section className={s.note}>
-          <h2>Đôi lời</h2>
+          <h2>{t.letter}</h2>
           <div className={s.paper}>
             <span className={s.tape} />
             <p>{view.letter}</p>
@@ -227,29 +231,29 @@ export default function FilmCard({ view }: { view: InviteView }) {
         </section>
 
         <div className={s.end}>
-          Hẹn gặp ở lễ tốt nghiệp.
+          {t.seeYou}
           <br />
           <button type="button" onClick={reset}>
-            Xem lại phong bì
+            {t.replay}
           </button>
         </div>
       </main>
 
-      <nav className={s.bar} aria-label="Hành động">
+      <nav className={s.bar} aria-label={t.actions}>
         <div>
-          <AddToCalendar links={links}>
+          <AddToCalendar links={links} lang={view.lang}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
               <rect x="3" y="5" width="18" height="16" rx="2" />
               <path d="M3 10h18M8 3v4M16 3v4" />
             </svg>
-            Lưu vào lịch
+            {t.saveDate}
           </AddToCalendar>
           <a href={links.map} target="_blank" rel="noopener noreferrer">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
               <path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z" />
               <circle cx="12" cy="9" r="2.5" />
             </svg>
-            Chỉ đường
+            {t.directions}
           </a>
           {links.contact && (
             <a className={s.go} href={links.contact} target="_blank" rel="noopener noreferrer">

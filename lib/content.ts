@@ -1,15 +1,15 @@
-/* Nội dung thiệp: đọc bản đã lưu ở trang /admin (Vercel Blob), thiếu thì dùng lib/invite.ts.
-   Chỉ chạy trên server. */
+/* Invite content: reads the version saved from /admin (Vercel Blob), falling back to lib/invite.ts.
+   Server only. */
 import "server-only";
 import { cache } from "react";
 import { get, put } from "@vercel/blob";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { invite as defaults, type Invite } from "./invite";
-import { templateOptions } from "./templates-meta";
+import { normalizeTemplateId, templateOptions } from "./templates-meta";
 
 const BLOB_PATH = "config/invite.json";
-// Khi chạy trên máy (chưa có Vercel Blob) thì lưu tạm vào file này để thử trang admin.
+// When running locally (no Vercel Blob), save to this file instead so the admin pages can be tried out.
 const LOCAL_FILE = path.join(process.cwd(), ".data", "invite.json");
 
 export const hasBlob = () => !!process.env.BLOB_READ_WRITE_TOKEN;
@@ -24,12 +24,12 @@ async function readStored(): Promise<unknown> {
     }
     if (process.env.NODE_ENV !== "production") return JSON.parse(await readFile(LOCAL_FILE, "utf8"));
   } catch {
-    // Chưa lưu lần nào, hoặc Blob lỗi: dùng nội dung mặc định
+    // Never saved yet, or Blob failed: use the default content
   }
   return null;
 }
 
-/** Nội dung thiệp hiện tại. Gọi nhiều lần trong một request chỉ đọc một lần. */
+/** Current invite content. Multiple calls in one request read it only once. */
 export const getInvite = cache(async (): Promise<Invite> => normalize(await readStored()));
 
 export async function saveInvite(data: unknown): Promise<Invite> {
@@ -52,7 +52,7 @@ export async function saveInvite(data: unknown): Promise<Invite> {
   return clean;
 }
 
-/* ---------- Kiểm tra và làm sạch dữ liệu ---------- */
+/* ---------- Validation and sanitising ---------- */
 
 type Obj = Record<string, unknown>;
 const obj = (v: unknown): Obj => (v && typeof v === "object" && !Array.isArray(v) ? (v as Obj) : {});
@@ -70,7 +70,7 @@ function httpUrl(v: unknown, fallback: string) {
     return fallback;
   }
 }
-/** Ảnh chỉ được là file trong public/ hoặc ảnh đã tải lên Vercel Blob */
+/** Photos may only be files in public/ or images uploaded to Vercel Blob */
 export function isPhotoSrc(s: string) {
   if (s.startsWith("/photos/") || s.startsWith("/uploads/")) return !s.includes("..");
   try {
@@ -96,22 +96,34 @@ export function normalize(input: unknown): Invite {
   const e = obj(i.event);
   const p = obj(i.photos);
   const portrait = obj(p.portrait);
+  const en = obj(i.en);
 
   const start = str(e.start, d.event.start, 40);
   const validStart = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?\+07:00$/.test(start) && !isNaN(Date.parse(start));
   const duration = Number(e.durationMinutes);
-  const template = str(i.template, d.template, 20);
+  const template = normalizeTemplateId(str(i.template, d.template, 20)) ?? d.template;
 
   const gallery = Array.isArray(p.gallery)
     ? p.gallery
         .map(obj)
-        .map((x) => ({ src: photo(x.src, ""), caption: str(x.caption, "", 60), position: position(x.position), wide: x.wide === true }))
+        .map((x) => ({
+          src: photo(x.src, ""),
+          caption: str(x.caption, "", 60),
+          captionEn: str(x.captionEn, "", 60),
+          position: position(x.position),
+          wide: x.wide === true,
+        }))
         .filter((x) => x.src)
         .slice(0, 16)
-        .map(({ position: pos, wide, ...rest }) => ({ ...rest, ...(pos ? { position: pos } : {}), ...(wide ? { wide } : {}) }))
+        .map(({ position: pos, wide, captionEn, ...rest }) => ({
+          ...rest,
+          ...(captionEn ? { captionEn } : {}),
+          ...(pos ? { position: pos } : {}),
+          ...(wide ? { wide } : {}),
+        }))
     : d.photos.gallery;
 
-  return {
+  const vi = {
     template: templateOptions.some((t) => t.id === template) ? template : d.template,
     graduate: {
       name: str(g.name, d.graduate.name, 80) || d.graduate.name,
@@ -141,5 +153,40 @@ export function normalize(input: unknown): Invite {
     contactLabel: str(i.contactLabel, d.contactLabel, 40) || d.contactLabel,
     fallbackGuest: str(i.fallbackGuest, d.fallbackGuest, 20) || d.fallbackGuest,
     shareTemplate: str(i.shareTemplate, d.shareTemplate, 500) || d.shareTemplate,
+  };
+
+  /* English texts. Content saved before English existed has no "en": an English default is used only where the
+     Vietnamese text is still the default, so a changed venue never shows the old English venue. */
+  const viText: Record<keyof Invite["en"], [string, string]> = {
+    degree: [vi.graduate.degree, d.graduate.degree],
+    school: [vi.graduate.school, d.graduate.school],
+    title: [vi.event.title, d.event.title],
+    city: [vi.event.city, d.event.city],
+    venue: [vi.event.venue, d.event.venue],
+    address: [vi.event.address, d.event.address],
+    message: [vi.message, d.message],
+    letter: [vi.letter, d.letter],
+    contactLabel: [vi.contactLabel, d.contactLabel],
+    shareTemplate: [vi.shareTemplate, d.shareTemplate],
+  };
+  const enStr = (k: keyof Invite["en"], max: number) => {
+    const [now, def] = viText[k];
+    return str(en[k], i.en === undefined && now === def ? d.en[k] : "", max);
+  };
+
+  return {
+    ...vi,
+    en: {
+      degree: enStr("degree", 120),
+      school: enStr("school", 160),
+      title: enStr("title", 60),
+      city: enStr("city", 30),
+      venue: enStr("venue", 160),
+      address: enStr("address", 200),
+      message: enStr("message", 600),
+      letter: enStr("letter", 1500),
+      contactLabel: enStr("contactLabel", 40),
+      shareTemplate: enStr("shareTemplate", 500),
+    },
   };
 }

@@ -1,24 +1,27 @@
-/* Đăng nhập admin bằng một mật khẩu đặt trong biến môi trường ADMIN_PASSWORD (Vercel > Settings > Environment Variables).
-   Cookie phiên được ký bằng SESSION_SECRET (khoá riêng, không suy ra từ mật khẩu) và hết hạn sau 7 ngày.
-   Đổi ADMIN_PASSWORD hoặc SESSION_SECRET là mọi phiên cũ hết hiệu lực. */
+/* Admin login with a single password from the ADMIN_PASSWORD environment variable (Vercel > Settings > Environment Variables).
+   The session cookie is signed with SESSION_SECRET (a separate key, not derived from the password) and expires after 7 days.
+   Changing ADMIN_PASSWORD or SESSION_SECRET invalidates every existing session. */
 import "server-only";
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { adminText } from "./admin-dict";
+import type { Lang } from "./i18n";
 
 export const COOKIE = "kg_admin";
-const MAX_AGE = 60 * 60 * 24 * 7; // 7 ngày
+const MAX_AGE = 60 * 60 * 24 * 7; // 7 days
 export const MIN_PASSWORD = 16;
 export const MIN_SECRET = 32;
 
 const password = () => process.env.ADMIN_PASSWORD ?? "";
 const secret = () => process.env.SESSION_SECRET ?? "";
 
-/** null = đã cấu hình đủ; còn không thì là lời nhắc cần sửa gì trên Vercel */
-export function adminSetupProblem(): string | null {
-  if (!password()) return "Chưa đặt mật khẩu admin (biến ADMIN_PASSWORD).";
-  if (password().length < MIN_PASSWORD) return `Mật khẩu admin (ADMIN_PASSWORD) cần ít nhất ${MIN_PASSWORD} ký tự.`;
-  if (secret().length < MIN_SECRET) return `Chưa đặt khoá phiên SESSION_SECRET (chuỗi ngẫu nhiên, ít nhất ${MIN_SECRET} ký tự).`;
+/** null = fully configured; otherwise a hint about what to fix on Vercel */
+export function adminSetupProblem(lang: Lang = "vi"): string | null {
+  const t = adminText[lang].login;
+  if (!password()) return t.noPassword;
+  if (password().length < MIN_PASSWORD) return t.shortPassword(MIN_PASSWORD);
+  if (secret().length < MIN_SECRET) return t.noSecret(MIN_SECRET);
   return null;
 }
 export const adminConfigured = () => adminSetupProblem() === null;
@@ -31,18 +34,18 @@ function same(a: string, b: string) {
 
 const hmac = (data: string) => createHmac("sha256", secret()).update(data).digest("base64url");
 
-/* Token = "<giây tạo>.<chữ ký>". Chữ ký gồm cả dấu vân tay của mật khẩu, nên đổi mật khẩu là token cũ hỏng,
-   nhưng cookie không chứa gì để dò ngược ra mật khẩu. */
+/* Token = "<created seconds>.<signature>". The signature includes a fingerprint of the password, so changing the
+   password breaks old tokens, but the cookie holds nothing that could be reversed into the password. */
 function sign(issuedAt: number) {
   return hmac(`kg-admin-v2|${issuedAt}|${hmac("pw|" + password())}`);
 }
 
 function verify(token: string) {
   const m = /^(\d{1,12})\.([A-Za-z0-9_-]{43})$/.exec(token);
-  if (!m) return false; // gồm cả cookie kiểu cũ: phải đăng nhập lại
+  if (!m) return false; // includes old-style cookies: log in again
   const issuedAt = Number(m[1]);
   const age = Math.floor(Date.now() / 1000) - issuedAt;
-  if (age < -60 || age > MAX_AGE) return false; // cho lệch giờ 1 phút
+  if (age < -60 || age > MAX_AGE) return false; // allow 1 minute of clock skew
   return same(m[2], sign(issuedAt));
 }
 
@@ -51,14 +54,14 @@ export function checkPassword(input: string) {
 }
 
 export async function isAdmin() {
-  const v = (await cookies()).get(COOKIE)?.value; // đọc cookie trước để trang luôn chạy động
+  const v = (await cookies()).get(COOKIE)?.value; // read cookies first so the page always renders dynamically
   if (!adminConfigured()) return false;
   return !!v && verify(v);
 }
 
-/** Dùng ở đầu mọi trang, server action và API của admin */
+/** Call at the top of every admin page, server action and API route */
 export async function requireAdmin() {
-  if (!(await isAdmin())) redirect("/admin/dang-nhap");
+  if (!(await isAdmin())) redirect("/admin/login");
 }
 
 export async function startSession() {
@@ -76,9 +79,9 @@ export async function endSession() {
   (await cookies()).delete(COOKIE);
 }
 
-/* ---------- Giới hạn số lần sai mật khẩu ----------
-   Mỗi IP sai 5 lần trong 15 phút thì bị chặn tới hết 15 phút đó. Bộ đếm nằm trong bộ nhớ của từng máy chủ
-   (Vercel có thể chạy nhiều máy cùng lúc) nên chỉ là lớp phụ. Lớp chính là mật khẩu dài ít nhất 16 ký tự. */
+/* ---------- Failed password attempt limit ----------
+   Each IP gets blocked for the rest of a 15-minute window after 5 wrong attempts. The counter lives in each server's
+   memory (Vercel may run several instances at once), so it is only an extra layer. The main defence is a password of at least 16 characters. */
 const WINDOW_MS = 15 * 60 * 1000;
 const MAX_FAILS = 5;
 const fails = new Map<string, { count: number; until: number }>();
@@ -98,7 +101,7 @@ export function recordFailure(ip: string) {
   const f = fails.get(ip);
   if (!f || now > f.until) fails.set(ip, { count: 1, until: now + WINDOW_MS });
   else f.count++;
-  if (fails.size > 5000) for (const [k, v] of fails) if (now > v.until) fails.delete(k); // dọn rác
+  if (fails.size > 5000) for (const [k, v] of fails) if (now > v.until) fails.delete(k); // clean up
 }
 
 export function clearFailures(ip: string) {

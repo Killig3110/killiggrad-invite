@@ -1,4 +1,4 @@
-/* Bảng chọn "Thêm vào lịch" (nằm trên mọi mẫu, cùng kiểu với bảng Đổi mẫu) */
+/* "Add to calendar" sheet (sits on top of every template, same style as the template switcher sheet) */
 .scrim{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.4)}
 .sheet{position:fixed;left:0;right:0;bottom:0;z-index:41;max-width:480px;margin:0 auto;background:#fffaf0;color:#2a211b;border-radius:22px 22px 0 0;
   padding:14px 16px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -10px 30px rgba(0,0,0,.3);font:16px/1.45 system-ui,sans-serif;animation:up .25s ease-out;text-align:left}

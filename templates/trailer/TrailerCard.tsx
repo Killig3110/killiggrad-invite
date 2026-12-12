@@ -8,6 +8,8 @@ import { useCountdown } from "@/lib/hooks";
 import Pic, { type Shot } from "../shared/Pic";
 import { CalendarIcon, ChatIcon, PinIcon } from "../shared/icons";
 import AddToCalendar from "../shared/AddToCalendar";
+import { tr } from "@/lib/i18n";
+import { text } from "./text";
 import s from "./trailer.module.css";
 
 const head = Anton({ subsets: ["latin", "vietnamese"], weight: "400", variable: "--f-head" });
@@ -19,8 +21,9 @@ const tc = (i: number) => `00:${String(3 + i * 7).padStart(2, "0")}:${String((i 
 
 export default function TrailerCard({ view }: { view: InviteView }) {
   const { graduate: g, date: d, event: e, photos, links } = view;
-  const { units, done } = useCountdown(d.iso);
-  const portrait: Shot = { ...photos.portrait, caption: `Ảnh tốt nghiệp của ${g.name}` };
+  const t = tr(text, view.lang);
+  const { units, done } = useCountdown(d.iso, view.lang);
+  const portrait: Shot = { ...photos.portrait, caption: t.portrait(g.name) };
   const stills = photos.gallery.slice(0, 5);
   const hero: Shot = stills[0] ?? portrait;
 
@@ -32,14 +35,14 @@ export default function TrailerCard({ view }: { view: InviteView }) {
             <Pic shot={hero} sizes="(max-width: 560px) 100vw, 560px" priority blankClass={s.blank} />
           </div>
           <div className={s.heroText}>
-            <p className={s.presents}>{g.school.split("(")[0].trim()} giới thiệu</p>
-            <p className={s.byline}>Một bộ phim của {g.shortName}</p>
+            <p className={s.presents}>{t.presents(g.school.split("(")[0].trim())}</p>
+            <p className={s.byline}>{t.byline(g.shortName)}</p>
             <h1>
-              <span>Tốt</span> <span>nghiệp</span>
+              <span>{t.title[0]}</span> <span>{t.title[1]}</span>
             </h1>
-            <p className={s.tag}>Bốn năm bấm máy. Một ngày công chiếu.</p>
+            <p className={s.tag}>{t.tag}</p>
             <p className={s.soon}>
-              Công chiếu <b>{d.day}.{d.month}.{d.year}</b>
+              {t.premiere} <b>{d.day}.{d.month}.{d.year}</b>
             </p>
           </div>
           <span className={s.rating} aria-hidden>
@@ -48,7 +51,7 @@ export default function TrailerCard({ view }: { view: InviteView }) {
         </section>
 
         <section className={s.ticket}>
-          <p className={s.kicker}>Vé mời suất chiếu đặc biệt</p>
+          <p className={s.kicker}>{t.ticket}</p>
           <strong>{view.guest.label}</strong>
           <p>{view.message}</p>
         </section>
@@ -59,11 +62,11 @@ export default function TrailerCard({ view }: { view: InviteView }) {
           </div>
           <div>
             <h2 id="tr-cast" className={s.label}>
-              Vai chính
+              {t.starring}
             </h2>
             <p className={s.star}>{g.name}</p>
             <p className={s.role}>
-              trong vai Tân cử nhân
+              {t.role}
               <small>{g.degree}</small>
             </p>
           </div>
@@ -71,36 +74,36 @@ export default function TrailerCard({ view }: { view: InviteView }) {
 
         <section className={s.sched} aria-labelledby="tr-sched">
           <h2 id="tr-sched" className={s.label}>
-            Lịch chiếu
+            {t.schedule}
           </h2>
           <dl>
             <div>
-              <dt>Ngày</dt>
+              <dt>{t.date}</dt>
               <dd>
                 {d.weekday}, {d.short}
               </dd>
             </div>
             <div>
-              <dt>Suất</dt>
+              <dt>{t.show}</dt>
               <dd>
                 {d.time} {d.daypart}
-                <small>kết thúc khoảng {d.endTime}</small>
+                <small>{t.ends(d.endTime)}</small>
               </dd>
             </div>
             <div>
-              <dt>Rạp</dt>
+              <dt>{t.cinema}</dt>
               <dd>
                 {e.venue}
                 <small>{e.address}</small>
               </dd>
             </div>
           </dl>
-          <div className={s.count} aria-label="Đếm ngược tới ngày lễ">
+          <div className={s.count} aria-label={t.countdown}>
             {done ? (
-              <p className={s.label}>Phim đã công chiếu, cảm ơn đã tới xem!</p>
+              <p className={s.label}>{t.done}</p>
             ) : (
               <>
-                <p className={s.label}>Công chiếu sau</p>
+                <p className={s.label}>{t.startsIn}</p>
                 <div>
                   {units.map(([v, l]) => (
                     <span key={l}>
@@ -116,7 +119,7 @@ export default function TrailerCard({ view }: { view: InviteView }) {
 
         {stills.length > 0 && (
           <section className={s.stills}>
-            <h2 className={s.label}>Cảnh trong phim</h2>
+            <h2 className={s.label}>{t.stills}</h2>
             <div className={s.grid}>
               {stills.map((sh, i) => (
                 <figure key={i}>
@@ -132,41 +135,41 @@ export default function TrailerCard({ view }: { view: InviteView }) {
         )}
 
         <section className={s.note}>
-          <h2 className={s.label}>Lời đạo diễn</h2>
+          <h2 className={s.label}>{t.director}</h2>
           <p>{view.letter}</p>
           <p className={s.sig}>{g.shortName}</p>
         </section>
 
-        <section className={s.credits} aria-label="Danh đề">
+        <section className={s.credits} aria-label={t.credits}>
           <p>
-            <small>Đạo diễn</small>
+            <small>{t.directedBy}</small>
             {g.shortName}
           </p>
           <p>
-            <small>Khách mời đặc biệt</small>
+            <small>{t.specialGuest}</small>
             {view.guest.label}
           </p>
           <p>
-            <small>Bối cảnh</small>
+            <small>{t.location}</small>
             {e.venue}
           </p>
           <p>
-            <small>Thời lượng</small>
-            Bốn năm, khoá {g.classOf}
+            <small>{t.runtime}</small>
+            {t.runtimeValue(g.classOf)}
           </p>
-          <p className={s.end}>Hẹn gặp ở rạp</p>
+          <p className={s.end}>{t.end}</p>
         </section>
       </main>
 
-      <nav className={s.bar} aria-label="Hành động">
+      <nav className={s.bar} aria-label={t.actions}>
         <div>
-          <AddToCalendar links={links}>
+          <AddToCalendar links={links} lang={view.lang}>
             <CalendarIcon />
-            Lưu lịch
+            {t.saveDate}
           </AddToCalendar>
           <a href={links.map} target="_blank" rel="noopener noreferrer">
             <PinIcon />
-            Chỉ đường
+            {t.directions}
           </a>
           {links.contact && (
             <a className={s.go} href={links.contact} target="_blank" rel="noopener noreferrer">

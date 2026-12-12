@@ -1,16 +1,16 @@
-# Tài liệu dự án KilligGrad (thiệp mời tốt nghiệp)
+# KilligGrad project docs (graduation invitation)
 
-Bộ tài liệu này đủ để một người (hoặc một AI) mới vào hiểu dự án và làm tiếp mà không cần hỏi lại.
+These docs are enough for a new person (or an AI) to understand the project and keep working without asking again.
 
-| File | Nội dung |
+| File | Contents |
 |---|---|
-| [01-tong-quan.md](01-tong-quan.md) | Mục tiêu, phạm vi, lịch sử thay đổi phạm vi, các quyết định đã chốt |
-| [02-kien-truc.md](02-kien-truc.md) | Stack, cấu trúc thư mục, luồng dữ liệu, định dạng link, mẫu thiệp, ảnh xem trước |
-| [03-admin-va-luu-tru.md](03-admin-va-luu-tru.md) | Khu admin, đăng nhập, lưu thông tin và ảnh trên Vercel Blob, bảo mật |
-| [04-deploy-va-van-hanh.md](04-deploy-va-van-hanh.md) | Deploy Vercel, biến môi trường, chạy trên máy, kiểm thử bằng Playwright |
-| [05-thong-tin-thiep.md](05-thong-tin-thiep.md) | Thông tin thật của chủ thiệp đã có, còn thiếu gì, nguồn ảnh |
-| [06-viec-con-lai.md](06-viec-con-lai.md) | Việc còn dở, giới hạn đã biết, ý tưởng sau này |
+| [01-overview.md](01-overview.md) | Goals, scope, how the scope changed, settled decisions, working conventions |
+| [02-architecture.md](02-architecture.md) | Stack, folder layout, data flow, link format, templates, preview image |
+| [03-admin-and-storage.md](03-admin-and-storage.md) | Admin area, login, storing content and photos on Vercel Blob, security |
+| [04-deploy-and-operations.md](04-deploy-and-operations.md) | Vercel deploy, environment variables, running locally, Playwright testing |
+| [05-invite-content.md](05-invite-content.md) | The owner's real details we already have, what is missing, photo sources |
+| [06-todo.md](06-todo.md) | Open work, known limitations, later ideas |
 
-Tóm tắt nhanh: một trang thiệp mời tốt nghiệp (Next.js 16 trên Vercel Hobby, miễn phí). Chủ thiệp vào `/admin` (có mật khẩu) để tạo link riêng cho từng khách và sửa nội dung, ảnh. Khách mở link thấy thiệp gọi đúng tên mình, với một trong 11 mẫu (vintage: Cuộn phim, Nhật ký, Mixtape; mới: Terminal, Vé máy bay, Sân trường, Thời khoá biểu, Dễ thương; tối màu: Trailer phim, Ống kính, Đêm neon).
+Quick summary: a graduation invitation site (Next.js 16 on Vercel Hobby, free). The owner goes to `/admin` (password protected) to create a personal link for each guest and edit the content and photos. A guest opening their link sees a card that addresses them by name, in one of 11 templates (vintage: Film roll, Diary, Mixtape; newer: Terminal, Boarding pass, Schoolyard, Timetable, Cute; dark: Movie trailer, Viewfinder, Neon night).
 
-Bản chạy thật: https://killiggrad-invite.vercel.app · Repo: `Killig3110/killiggrad-invite` (private).
+Live site: https://killiggrad-invite.vercel.app · Repo: `Killig3110/killiggrad-invite` (private).

@@ -1,43 +1,45 @@
-# Thiệp mời tốt nghiệp + trang tạo link theo tên khách
+# Graduation invitation + per-guest link generator
 
-Next.js (App Router), không database; nội dung sửa ở admin được lưu trên Vercel Blob.
+Next.js (App Router), no database; content edited in admin is stored on Vercel Blob.
 
-Tài liệu đầy đủ (bối cảnh, kiến trúc, deploy, việc còn lại): [docs/](docs/README.md). Deploy miễn phí trên **Vercel (gói Hobby)**.
+Full docs (background, architecture, deploy, to-do): [docs/](docs/README.md). Deployed for free on **Vercel (Hobby plan)**.
 
-- `/` thiệp mời. Đọc tên khách từ link `?to=...` và gọi đúng tên họ. Có 11 mẫu: Cuộn phim (`film`), Nhật ký (`nhatky`), Mixtape (`mixtape`), Terminal (`terminal`), Vé máy bay (`chuyenbay`), Sân trường (`santruong`), Thời khoá biểu (`tkb`), Dễ thương (`dethuong`), Trailer phim (`trailer`), Ống kính (`ongkinh`), Đêm neon (`neon`).
-- `/admin` khu của chủ thiệp (cần mật khẩu): tạo link cho từng khách và sửa thông tin, ảnh ở `/admin/thong-tin`. (`/tao-link` cũ chuyển về đây.)
-- `/og?to=...` ảnh xem trước 1200×630 có tên khách, hiện khi dán link vào Zalo/Messenger/Facebook.
+- `/` the invitation. Reads the guest's name from the `?to=...` link and addresses them by name. 11 templates: Film roll (`film`), Diary (`diary`), Mixtape (`mixtape`), Terminal (`terminal`), Boarding pass (`boarding`), Schoolyard (`schoolyard`), Timetable (`timetable`), Cute (`cute`), Movie trailer (`trailer`), Viewfinder (`viewfinder`), Neon night (`neon`).
+- `/admin` the owner's area (password required): create a link for each guest, and edit the details and photos at `/admin/content`. (The old `/tao-link`, `/admin/dang-nhap` and `/admin/thong-tin` paths redirect here.)
+- `/og?to=...` a 1200×630 preview image with the guest's name, shown when the link is pasted into Zalo/Messenger/Facebook.
 
-## Mẫu thiệp
-- Mẫu mặc định đặt ở `template` trong `lib/invite.ts`.
-- Mỗi khách có thể nhận một mẫu riêng: chọn ở `/admin` (tạo hàng loạt thì tự xoay vòng). Mẫu được gói luôn trong mã `?to=`, hoặc thêm `&m=santruong` vào link.
-- Trên thiệp có nút **Đổi mẫu** để khách xem mẫu khác, tên khách giữ nguyên.
-- Thêm mẫu mới: tạo `templates/<id>/` với một component nhận `{ view: InviteView }` (`lib/view.ts`), khai báo trong `templates/index.ts` và `lib/templates-meta.ts`.
+## Templates
+- The default template is `template` in `lib/invite.ts`.
+- Each guest can get their own template: pick it at `/admin` (bulk creation rotates through them). The template is packed into the `?to=` token, or add `&m=schoolyard` to the link.
+- The card has a **Change template** button so guests can try other templates; their name stays the same.
+- New template: create `templates/<id>/` with a component accepting `{ view: InviteView }` (`lib/view.ts`), register it in `templates/index.ts` and `lib/templates-meta.ts`.
 
-## Sửa thông tin thiệp
-Vào **`/admin/thong-tin`**, sửa rồi bấm Lưu (cần bật Vercel Blob, xem bên dưới). `lib/invite.ts` chỉ còn là nội dung mặc định khi chưa lưu gì: tên, ngành, trường, ngày giờ, địa điểm, lời mời, lá thư, ảnh, link Zalo/Messenger. Tên, ngày giờ hiện là dữ liệu mẫu; ảnh là bộ test trong `public/photos/test/`.
+## Editing the invite
+Go to **`/admin/content`**, edit, then Save (Vercel Blob must be enabled, see below). `lib/invite.ts` is only the default content used until something is saved: name, major, school, date, venue, invitation text, letter, photos, Zalo/Messenger link. The date is still sample data; the photos are the test set in `public/photos/test/`.
 
-### Thêm ảnh (sau buổi chụp pre-grad)
-1. Bỏ ảnh vào `public/photos/`, ví dụ `public/photos/chan-dung.jpg`.
-2. Trong `lib/invite.ts`, phần `photos`:
-   - `portrait`: ảnh chính. `position` (ví dụ `"50% 30%"`) chọn phần ảnh được giữ khi cắt khung.
-   - `stamp`: ảnh nhỏ trên con tem phong bì (mẫu Cuộn phim).
-   - `gallery`: mỗi ảnh một dòng `{ src, caption }`. Thứ tự là thứ tự trên dải phim; 5 ảnh đầu lên bảng polaroid, `wide: true` cho ảnh chiếm cả hàng.
-3. Ảnh để trống `""` sẽ hiện khung tạm. Next.js tự nén ảnh, ảnh gốc khoảng 2000px là đủ.
+### Adding photos in code (optional)
+1. Put photos in `public/photos/`, e.g. `public/photos/portrait.jpg`.
+2. In `lib/invite.ts`, under `photos`:
+   - `portrait`: the main photo. `position` (e.g. `"50% 30%"`) picks the part kept when cropping.
+   - `stamp`: the small photo on the envelope stamp (Film roll template).
+   - `gallery`: one `{ src, caption }` per photo. Order is the order on the film strip; the first 5 go on the polaroid board, `wide: true` makes a photo span the row.
+3. An empty `""` photo shows a placeholder frame. Next.js optimises images; originals around 2000px are enough.
 
-## Cách link hoạt động
-`https://ten-trang/?to=YW5ofFR1deG6pW4`: mã là "danh xưng|tên|mẫu" (UTF-8, base64url) nên tên tiếng Việt có dấu không lỗi. Link gõ tay cũng chạy: `?xh=anh&ten=Tuấn&m=film`.
-Ai sửa link cũng đổi được tên hiển thị. Với thiệp gửi bạn bè thì không sao.
+## How links work
+`https://your-site/?to=YW5ofFR1deG6pW4`: the token is "honorific|name|template|lang" (UTF-8, base64url), so Vietnamese names with diacritics survive. Hand-typed links work too: `?title=anh&name=Tuấn&m=film&lang=en`.
 
-## Chạy trên máy
+The invite is bilingual (Vietnamese by default, English with the EN / VI button, remembered per browser). The admin chooses the language of each guest's link and can edit the English texts under "English version". Details: `docs/02-architecture.md`, section Languages.
+Anyone who edits the link can change the displayed name. Fine for an invitation sent to friends.
+
+## Running locally
 ```bash
 npm install
-ADMIN_PASSWORD=matkhau-thu-tren-may-123 SESSION_SECRET=$(openssl rand -base64 32) npm run dev   # http://localhost:3000/admin
+ADMIN_PASSWORD=local-test-password-123 SESSION_SECRET=$(openssl rand -base64 32) npm run dev   # http://localhost:3000/admin
 ```
 
-## Deploy lên Vercel (miễn phí)
-1. Vào https://vercel.com/new, đăng nhập bằng GitHub, chọn repo này, bấm Deploy (không cần cấu hình gì).
-2. Settings > Environment Variables: thêm `ADMIN_PASSWORD` (mật khẩu khu admin, ít nhất 16 ký tự) và `SESSION_SECRET` (chuỗi ngẫu nhiên ít nhất 32 ký tự, tạo bằng `openssl rand -base64 32`).
-3. Storage > Create Database > Blob (Public) > Connect vào project, rồi Redeploy.
-4. Mở `https://<ten-du-an>.vercel.app/admin` để đăng nhập, tạo link và sửa thông tin.
-5. Nếu gắn tên miền riêng, đặt biến môi trường `NEXT_PUBLIC_SITE_URL=https://ten-mien-cua-ban` để ảnh xem trước dùng đúng tên miền.
+## Deploying to Vercel (free)
+1. Go to https://vercel.com/new, sign in with GitHub, pick this repo, click Deploy (no configuration needed).
+2. Settings > Environment Variables: add `ADMIN_PASSWORD` (admin password, at least 16 characters) and `SESSION_SECRET` (random string of at least 32 characters, from `openssl rand -base64 32`).
+3. Storage > Create Database > Blob (Public) > Connect to the project, then Redeploy.
+4. Open `https://<project-name>.vercel.app/admin` to log in, create links and edit the details.
+5. With a custom domain, set `NEXT_PUBLIC_SITE_URL=https://your-domain` so preview images use it.

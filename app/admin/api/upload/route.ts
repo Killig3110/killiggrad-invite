@@ -1,5 +1,5 @@
-/* Tải ảnh lên. Trên Vercel: trình duyệt gửi thẳng lên Vercel Blob, route này chỉ cấp vé (cần đăng nhập admin).
-   Chạy trên máy chưa có Blob: nhận file và lưu vào public/uploads/ để thử. */
+/* Photo upload. On Vercel: the browser uploads straight to Vercel Blob; this route only issues the upload token (admin login required).
+   Locally without Blob: receives the file and saves it to public/uploads/ for testing. */
 import { handleUpload, type HandleUploadBody } from "@vercel/blob/client";
 import { randomBytes } from "node:crypto";
 import { mkdir, writeFile } from "node:fs/promises";
@@ -15,31 +15,31 @@ export async function POST(req: Request): Promise<NextResponse> {
   if (!hasBlob()) return localUpload(req);
 
   const body = (await req.json()) as HandleUploadBody;
-  // Riêng bước cấp vé cần đăng nhập. Thông báo "đã tải xong" do Vercel gửi tới và được ký sẵn.
+  // Only the token step needs login. The "upload completed" callback comes from Vercel and is already signed.
   if (body.type === "blob.generate-client-token" && !(await isAdmin())) {
-    return NextResponse.json({ error: "Cần đăng nhập" }, { status: 401 });
+    return NextResponse.json({ error: "Login required" }, { status: 401 });
   }
   try {
     const json = await handleUpload({
       body,
       request: req,
       onBeforeGenerateToken: async (pathname) => {
-        if (!pathname.startsWith("photos/")) throw new Error("Đường dẫn không hợp lệ");
+        if (!pathname.startsWith("photos/")) throw new Error("Invalid path");
         return { allowedContentTypes: TYPES, maximumSizeInBytes: MAX, addRandomSuffix: true };
       },
     });
     return NextResponse.json(json);
   } catch (e) {
-    return NextResponse.json({ error: e instanceof Error ? e.message : "Lỗi tải ảnh" }, { status: 400 });
+    return NextResponse.json({ error: e instanceof Error ? e.message : "Upload failed" }, { status: 400 });
   }
 }
 
 async function localUpload(req: Request) {
-  if (process.env.NODE_ENV === "production") return NextResponse.json({ error: "Chưa kết nối Vercel Blob" }, { status: 503 });
-  if (!(await isAdmin())) return NextResponse.json({ error: "Cần đăng nhập" }, { status: 401 });
+  if (process.env.NODE_ENV === "production") return NextResponse.json({ error: "Vercel Blob is not connected" }, { status: 503 });
+  if (!(await isAdmin())) return NextResponse.json({ error: "Login required" }, { status: 401 });
   const file = (await req.formData()).get("file");
   if (!(file instanceof File) || !TYPES.includes(file.type) || file.size > MAX) {
-    return NextResponse.json({ error: "File không hợp lệ" }, { status: 400 });
+    return NextResponse.json({ error: "Invalid file" }, { status: 400 });
   }
   const ext = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
   const name = `${randomBytes(8).toString("hex")}.${ext}`;

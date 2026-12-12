@@ -1,7 +1,8 @@
-/* Thông tin sự kiện để khách "Thêm vào lịch": link Google Calendar và file .ics
-   (Lịch iPhone/iPad, Outlook, lịch Samsung...). Cả hai dựng từ cùng nội dung admin đã lưu,
-   nên đổi ngày giờ ở /admin/thong-tin là lịch của khách mới thêm cũng đổi theo. */
+/* Event details for guests to "Add to calendar": a Google Calendar link and an .ics file
+   (iPhone/iPad Calendar, Outlook, Samsung Calendar...). Both are built from the same content the admin saved,
+   so changing the date at /admin/content also changes the calendar entry for guests who add it afterwards. */
 import type { Invite } from "./invite";
+import { common, type Lang } from "./i18n";
 
 export type CalendarEvent = {
   title: string;
@@ -11,12 +12,13 @@ export type CalendarEvent = {
   details: string;
 };
 
-export function calendarEvent(invite: Invite): CalendarEvent {
+/** invite should already be in the target language (see localizeInvite in lib/view.ts) */
+export function calendarEvent(invite: Invite, lang: Lang = "vi"): CalendarEvent {
   const { graduate: g, event: e } = invite;
   const start = new Date(e.start);
   const end = new Date(start.getTime() + e.durationMinutes * 60000);
   return {
-    title: `${e.title} của ${g.shortName} 🎓`,
+    title: common[lang].calendar.eventTitle(e.title, g.shortName),
     start,
     end,
     location: [e.venue, e.address].filter(Boolean).join(", "),
@@ -24,7 +26,7 @@ export function calendarEvent(invite: Invite): CalendarEvent {
   };
 }
 
-/** 2027-01-08T01:00:00.000Z -> 20270108T010000Z (giờ UTC, lịch nào cũng tự đổi sang giờ máy) */
+/** 2027-01-08T01:00:00.000Z -> 20270108T010000Z (UTC; every calendar converts to local time) */
 const utc = (d: Date) => d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
 
 export function googleCalendarUrl(ev: CalendarEvent) {
@@ -40,15 +42,15 @@ export function googleCalendarUrl(ev: CalendarEvent) {
   );
 }
 
-/** Đường dẫn file .ics. Gắn mốc giờ bắt đầu để đổi ngày ở admin thì trình duyệt không dùng file cũ. */
-export function icsPath(ev: CalendarEvent) {
-  return `/lich.ics?v=${Math.floor(ev.start.getTime() / 1000).toString(36)}`;
+/** Path of the .ics file. Includes the start time so browsers don't reuse an old file after the date changes in admin. */
+export function icsPath(ev: CalendarEvent, lang: Lang = "vi") {
+  return `/calendar.ics?v=${Math.floor(ev.start.getTime() / 1000).toString(36)}${lang === "vi" ? "" : `&lang=${lang}`}`;
 }
 
-/** Thoát ký tự theo RFC 5545: \ ; , và xuống dòng */
+/** Escape characters per RFC 5545: \ ; , and newlines */
 const esc = (s: string) => s.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
 
-/** Gấp dòng dài hơn 75 byte (UTF-8), không cắt giữa một ký tự có dấu */
+/** Fold lines longer than 75 bytes (UTF-8) without splitting a multi-byte character */
 function fold(line: string) {
   const enc = new TextEncoder();
   const out: string[] = [];
@@ -56,7 +58,7 @@ function fold(line: string) {
   let bytes = 0;
   for (const ch of line) {
     const n = enc.encode(ch).length;
-    const limit = out.length ? 74 : 75; // dòng tiếp theo bắt đầu bằng một dấu cách
+    const limit = out.length ? 74 : 75; // continuation lines start with a space
     if (bytes + n > limit) {
       out.push(cur);
       cur = "";
@@ -69,7 +71,7 @@ function fold(line: string) {
   return out.join("\r\n ");
 }
 
-export function buildIcs(ev: CalendarEvent, opts: { url?: string; now?: Date } = {}) {
+export function buildIcs(ev: CalendarEvent, opts: { url?: string; now?: Date; lang?: Lang } = {}) {
   const lines = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
@@ -77,7 +79,7 @@ export function buildIcs(ev: CalendarEvent, opts: { url?: string; now?: Date } =
     "CALSCALE:GREGORIAN",
     "METHOD:PUBLISH",
     "BEGIN:VEVENT",
-    // UID cố định: thêm lại lần nữa thì lịch cập nhật sự kiện cũ thay vì tạo bản trùng
+    // Stable UID: adding it again updates the existing event instead of creating a duplicate
     "UID:le-tot-nghiep@killiggrad-invite",
     `DTSTAMP:${utc(opts.now ?? new Date())}`,
     `DTSTART:${utc(ev.start)}`,
@@ -88,7 +90,7 @@ export function buildIcs(ev: CalendarEvent, opts: { url?: string; now?: Date } =
     ...(opts.url ? [`URL:${opts.url}`] : []),
     "BEGIN:VALARM",
     "ACTION:DISPLAY",
-    `DESCRIPTION:${esc(`Ngày mai: ${ev.title}`)}`,
+    `DESCRIPTION:${esc(common[opts.lang ?? "vi"].calendar.reminder(ev.title))}`,
     "TRIGGER:-P1D",
     "END:VALARM",
     "END:VEVENT",

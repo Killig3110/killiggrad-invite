@@ -1,17 +1,19 @@
 "use client";
 
-/* Nút "Đổi mẫu" nổi ở góc trên, mở bảng chọn mẫu trượt từ dưới lên.
-   Đổi mẫu = thêm ?m=<id> vào link hiện tại, tên khách giữ nguyên. */
+/* Floating "Change template" button in the top corner; opens a bottom sheet to pick a template.
+   Changing the template = adding ?m=<id> to the current link; the guest name stays the same. */
 import { useEffect, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { templateOptions } from "@/lib/templates-meta";
+import { templateOptions, optionText } from "@/lib/templates-meta";
+import { common, type Lang } from "@/lib/i18n";
 import s from "./switcher.module.css";
 
-export default function TemplateSwitcher({ current }: { current: string }) {
+export default function TemplateSwitcher({ current, lang }: { current: string; lang: Lang }) {
   const [open, setOpen] = useState(false);
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
+  const t = common[lang];
 
   useEffect(() => {
     if (!open) return;
@@ -35,22 +37,22 @@ export default function TemplateSwitcher({ current }: { current: string }) {
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
           <path d="M4 7h13l-3-3M20 17H7l3 3" />
         </svg>
-        Đổi mẫu
+        {t.changeTemplate}
       </button>
       {open && (
         <>
           <div className={s.scrim} onClick={() => setOpen(false)} />
           <div className={s.sheet} id="tpl-sheet" role="dialog" aria-modal="true" aria-labelledby="tpl-h">
-            <h2 id="tpl-h">Chọn kiểu thiệp bạn thích</h2>
+            <h2 id="tpl-h">{t.pickTemplate}</h2>
             <div className={s.row}>
-              {templateOptions.map((t) => (
-                <button key={t.id} type="button" aria-pressed={t.id === current} onClick={() => pick(t.id)}>
-                  <span className={s.sw} style={{ background: t.swatch }} />
-                  {t.label}
+              {templateOptions.map((o) => (
+                <button key={o.id} type="button" aria-pressed={o.id === current} onClick={() => pick(o.id)} title={optionText(o, lang).desc}>
+                  <span className={s.sw} style={{ background: o.swatch }} />
+                  {optionText(o, lang).label}
                 </button>
               ))}
             </div>
-            <p>Thiệp vẫn ghi đúng tên bạn, chỉ đổi cách trình bày.</p>
+            <p>{t.pickTemplateNote}</p>
           </div>
         </>
       )}

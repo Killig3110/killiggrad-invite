@@ -1,0 +1,37 @@
+# 3. Admin area and storage
+
+## Roles
+- **Admin** (the owner): goes to `/admin`, password required. Creates guest links, edits content and photos.
+- **Guests**: only open the card link. The card shows no way into admin.
+
+## Login (`lib/auth.ts`)
+- A single password in the `ADMIN_PASSWORD` environment variable (at least 16 characters) and a session signing key `SESSION_SECRET` (random string, at least 32 characters). If either is missing, the login page shows setup instructions and nobody can log in.
+- Correct login: sets the `kg_admin` cookie = `<created seconds>.<signature>`, where the signature is HMAC-SHA256 with `SESSION_SECRET` over the creation time and a fingerprint of the password. The cookie is httpOnly, secure (production), sameSite=lax. The server rejects tokens older than 7 days, even if the browser still holds the cookie.
+- The password cannot be derived from the cookie (unlike the old version, where the cookie was an HMAC of the password itself, so a leaked cookie allowed guessing the password).
+- Changing `ADMIN_PASSWORD` or `SESSION_SECRET` on Vercel + Redeploy invalidates every old session. The Log out button only clears the cookie in that browser; if a cookie may have leaked, change `SESSION_SECRET`.
+- Comparison uses `timingSafeEqual` on hashes. A wrong password is delayed by 0.8 s. Each IP is blocked for the rest of a 15-minute window after 5 wrong attempts (in-memory counter per server instance, only an extra layer; the main defence is a long password).
+- Security headers for every page are set in `next.config.ts`: `frame-ancestors 'self'` / `X-Frame-Options`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`.
+- Access is checked at 3 layers: the layout `app/admin/(protected)/layout.tsx`, each server action (`requireAdmin()`), and the upload API (`isAdmin()`).
+- `app/admin/layout.tsx` has `dynamic = "force-dynamic"` so admin pages are never built statically.
+
+## Invite content (`lib/content.ts`)
+- `getInvite()`: reads `config/invite.json` from Vercel Blob (`get(..., { useCache: false })` to always be fresh), then `normalize()` merges it with the defaults in `lib/invite.ts`. On error or when nothing is saved, the defaults are used. `React.cache` makes each request read it only once.
+- `saveInvite()`: `normalize()` then `put()` overwrites the file (public, no random suffix).
+- `normalize()` validates every field: trims lengths, strips control characters, the date must be `YYYY-MM-DDTHH:MM:SS+07:00`, duration 15 to 720 minutes, the template must be in the list (old ids are mapped), links must be http(s), photos may only be `/photos/...`, `/uploads/...` or `https://*.public.blob.vercel-storage.com` URLs. At most 16 album photos.
+- Locally (no `BLOB_READ_WRITE_TOKEN`, not production): saves to `.data/invite.json` (gitignored).
+- Production without Blob: the card runs with the default content, the Save button is disabled and the page explains how to enable Blob.
+
+## Photos
+- The browser shrinks photos to at most 2000px and exports JPEG 85% (stripping EXIF, including GPS) before uploading. Chrome cannot read HEIC: the user is told to convert to JPG.
+- Production: uploads go straight from the browser to Blob with `upload()` from `@vercel/blob/client`. `app/admin/api/upload/route.ts` only issues the token (login required), limited to JPEG/PNG/WebP, 8 MB, path `photos/...` with a random suffix.
+- Locally: the file is POSTed to the same route and saved to `public/uploads/` (gitignored).
+- Removing a photo from the album does **not** delete the file on Blob (kept simple). Hobby includes 1 GB; a 2000px photo is about 300 to 600 KB, so there is plenty of room.
+
+## Admin language
+The admin pages are bilingual too (strings in `lib/admin-dict.ts`). The EN / VI button in the admin menu sets the same `lang` cookie as the invite. The printed QR image uses the language of the guest's link, not the admin's.
+
+## Edit form (`/admin/content`)
+Default template, graduate, date and venue, invitation text (`{guest}`), letter, main photo (click the photo to pick the crop focal point `position`), stamp photo, album (captions, wide photos, reorder, delete, add several), contact button, default way to address guests, message sent with the link. An "English version" section holds the English copy of the texts (`invite.en`), each field showing the Vietnamese text as a placeholder; every album photo also has an English caption. Empty English fields fall back to Vietnamese. Warns before leaving with unsaved changes.
+
+## Link generator (`/admin`)
+One person (honorific, name, template, invite language) or a whole list (one person per line, the honorific is detected, templates rotate or one is chosen, one language for the whole list). English links copy the English share message. Buttons to copy the link, copy the message, share, and a QR code per guest. History is kept in localStorage `killiggrad.links` (only in that browser). There is a redesign mockup (not built yet): https://claude.ai/artifact/C6jibXJk59izBPBQGxSNmf.

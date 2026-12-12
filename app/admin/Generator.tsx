@@ -1,34 +1,41 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { PREFIXES, clean, encodeGuest, parseGuestLine, type Guest } from "@/lib/guest";
-import { templateOptions } from "@/lib/templates-meta";
+import { PREFIXES, clean, encodeGuest, guestNameEn, parseGuestLine, type Guest } from "@/lib/guest";
+import { templateOptions, optionText } from "@/lib/templates-meta";
+import { adminText } from "@/lib/admin-dict";
+import { common, isLang, type Lang } from "@/lib/i18n";
 import s from "./generator.module.css";
 import GuestQr from "./GuestQr";
-
 
 type Saved = Guest & { t: number };
 const KEY = "killiggrad.links";
 
 const label = (g: Guest) => [g.prefix, g.name].filter(Boolean).join(" ");
-const tplName = (id?: string) => templateOptions.find((t) => t.id === id)?.label ?? "Mặc định";
-const ROTATE = "__xoay";
+const ROTATE = "__rotate";
 
 function loadHist(): Saved[] {
   try {
     const v = JSON.parse(localStorage.getItem(KEY) || "[]");
-    // Đọc được cả lịch sử cũ dạng {p, n, t}
-    return Array.isArray(v) ? v.map((x) => ({ prefix: x.prefix ?? x.p ?? "", name: x.name ?? x.n ?? "", template: x.template, t: x.t ?? 0 })) : [];
+    // Also reads old history entries shaped {p, n, t}
+    return Array.isArray(v) ? v.map((x) => ({ prefix: x.prefix ?? x.p ?? "", name: x.name ?? x.n ?? "", template: x.template, lang: isLang(x.lang) ? x.lang : undefined, t: x.t ?? 0 })) : [];
   } catch {
     return [];
   }
 }
 
-export default function Generator({ shareTemplate }: { shareTemplate: string }) {
+export default function Generator({ shareTemplate, shareTemplateEn, lang }: { shareTemplate: string; shareTemplateEn: string; lang: Lang }) {
+  const t = adminText[lang].gen;
+  const tplName = (id?: string) => {
+    const o = templateOptions.find((x) => x.id === id);
+    return o ? optionText(o, lang).label : t.default;
+  };
   const [origin, setOrigin] = useState("");
   const [prefix, setPrefix] = useState("");
   const [name, setName] = useState("");
-  const [tpl, setTpl] = useState(""); // "" = mẫu mặc định
+  const [tpl, setTpl] = useState(""); // "" = default template
+  const [cardLang, setCardLang] = useState<Lang>("vi");
+  const [bulkLang, setBulkLang] = useState<Lang>("vi");
   const [bulkTpl, setBulkTpl] = useState(ROTATE);
   const [bulkText, setBulkText] = useState("");
   const [bulk, setBulk] = useState<Guest[]>([]);
@@ -56,11 +63,21 @@ export default function Generator({ shareTemplate }: { shareTemplate: string }) 
     return () => clearTimeout(id);
   }, [toast]);
 
-  const linkFor = (g: Guest) => `${origin}/?to=${encodeGuest(g.prefix, g.name, g.template)}`;
-  const msgFor = (g: Guest, link = linkFor(g)) =>
-    shareTemplate.replaceAll("{guest}", label(g)).replaceAll("{call}", g.prefix || g.name).replaceAll("{link}", link);
+  const linkFor = (g: Guest) => `${origin}/?to=${encodeGuest(g.prefix, g.name, g.template, g.lang)}`;
+  // English invites get the English message, which names the guest without the Vietnamese title
+  const msgFor = (g: Guest, link = linkFor(g)) => {
+    const en = g.lang === "en";
+    const who = en ? guestNameEn(g) || label(g) : label(g);
+    return (en ? shareTemplateEn : shareTemplate)
+      .replaceAll("{guest}", who)
+      .replaceAll("{call}", en ? who : g.prefix || g.name)
+      .replaceAll("{link}", link);
+  };
 
-  const current = useMemo<Guest>(() => ({ prefix: clean(prefix), name: clean(name), template: tpl || undefined }), [prefix, name, tpl]);
+  const current = useMemo<Guest>(
+    () => ({ prefix: clean(prefix), name: clean(name), template: tpl || undefined, lang: cardLang === "vi" ? undefined : cardLang }),
+    [prefix, name, tpl, cardLang],
+  );
   const hasCurrent = !!current.name;
 
   function saveHist(next: Saved[]) {
@@ -71,11 +88,11 @@ export default function Generator({ shareTemplate }: { shareTemplate: string }) 
     } catch {}
   }
   function remember(list: Guest[]) {
-    const rest = hist.filter((h) => !list.some((g) => g.prefix === h.prefix && g.name === h.name && g.template === h.template));
+    const rest = hist.filter((h) => !list.some((g) => g.prefix === h.prefix && g.name === h.name && g.template === h.template && g.lang === h.lang));
     saveHist([...list.map((g) => ({ ...g, t: Date.now() })).reverse(), ...rest]);
   }
 
-  async function copy(text: string, done = "Đã sao chép") {
+  async function copy(text: string, done = t.copied) {
     try {
       await navigator.clipboard.writeText(text);
       setToast(done);
@@ -89,7 +106,7 @@ export default function Generator({ shareTemplate }: { shareTemplate: string }) 
         ok = document.execCommand("copy");
       } catch {}
       ta.remove();
-      setToast(ok ? done : "Không sao chép được, hãy bôi đen và copy tay");
+      setToast(ok ? done : t.copyFailed);
     }
   }
 
@@ -101,10 +118,11 @@ export default function Generator({ shareTemplate }: { shareTemplate: string }) 
       .map((g, i) => ({
         ...g,
         template: bulkTpl === ROTATE ? templateOptions[i % templateOptions.length].id : bulkTpl || undefined,
+        lang: bulkLang === "vi" ? undefined : bulkLang,
       }));
     setBulk(list);
     if (list.length) remember(list);
-    setToast(list.length ? `Đã tạo ${list.length} link` : "Chưa có tên nào");
+    setToast(list.length ? t.made(list.length) : t.noNames);
   }
 
   const rows = (list: Guest[], onDelete?: (i: number) => void) => (
@@ -114,19 +132,22 @@ export default function Generator({ shareTemplate }: { shareTemplate: string }) 
           <tr key={`${label(g)}-${i}`}>
             <td className={s.n}>
               {label(g)}
-              <small className={s.tpl}>{tplName(g.template)}</small>
+              <small className={s.tpl}>
+                {tplName(g.template)}
+                {g.lang === "en" ? " · EN" : ""}
+              </small>
             </td>
             <td className={s.l}>{linkFor(g)}</td>
             <td className={s.a}>
-              <button className={s.sm} type="button" onClick={() => copy(msgFor(g), "Đã sao chép kèm lời nhắn")}>
-                Sao chép
+              <button className={s.sm} type="button" onClick={() => copy(msgFor(g), t.copiedWithMsg)}>
+                {t.copy}
               </button>
-              <button className={s.sm} type="button" onClick={() => setQrFor(g)} aria-label={`Mã QR của ${label(g)}`}>
+              <button className={s.sm} type="button" onClick={() => setQrFor(g)} aria-label={t.qrOf(label(g))}>
                 QR
               </button>
               {onDelete && (
-                <button className={s.sm} type="button" onClick={() => onDelete(i)} aria-label={`Xoá ${label(g)}`}>
-                  Xoá
+                <button className={s.sm} type="button" onClick={() => onDelete(i)} aria-label={t.delOf(label(g))}>
+                  {t.del}
                 </button>
               )}
             </td>
@@ -140,35 +161,40 @@ export default function Generator({ shareTemplate }: { shareTemplate: string }) 
     <>
       <header className={s.header}>
         <div>
-          <h1>Tạo link thiệp mời</h1>
-          <p>Gõ tên người nhận, gửi link cho họ. Khi mở link, thiệp sẽ gọi đúng tên của họ.</p>
+          <h1>{t.title}</h1>
+          <p>{t.intro}</p>
         </div>
       </header>
 
       <main className={s.main}>
         <section className={s.section} aria-labelledby="h-one">
-          <h2 id="h-one">Một người</h2>
-          <p className={s.hint}>Danh xưng không bắt buộc: bạn, anh, chị, em, cô, chú, thầy...</p>
+          <h2 id="h-one">{t.one}</h2>
+          <p className={s.hint}>{t.oneHint}</p>
           <form className={s.row} autoComplete="off" onSubmit={(e) => e.preventDefault()}>
             <label>
-              Danh xưng
+              {t.prefix}
               <input list="prefixes" placeholder="anh" value={prefix} onChange={(e) => setPrefix(e.target.value)} />
             </label>
             <label>
-              Tên người nhận
+              {t.name}
               <input placeholder="Tuấn" maxLength={60} autoFocus value={name} onChange={(e) => setName(e.target.value)} />
             </label>
-            <label className={s.full}>
-              Mẫu thiệp
+            <label>
+              {t.template}
               <select value={tpl} onChange={(e) => setTpl(e.target.value)}>
-                <option value="">Mặc định</option>
-                {templateOptions.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.label}
+                <option value="">{t.default}</option>
+                {templateOptions.map((o) => (
+                  <option key={o.id} value={o.id}>
+                    {optionText(o, lang).label}
                   </option>
                 ))}
               </select>
             </label>
+            <label>
+              {t.lang}
+              <LangSelect value={cardLang} onChange={setCardLang} />
+            </label>
+            <p className={`${s.hint} ${s.full}`}>{t.langNote}</p>
           </form>
           <datalist id="prefixes">
             {PREFIXES.map((p) => (
@@ -180,11 +206,11 @@ export default function Generator({ shareTemplate }: { shareTemplate: string }) 
               <div className={s.linkbox}>{linkFor(current)}</div>
               <div className={s.msgbox}>{msgFor(current)}</div>
               <div className={s.btns}>
-                <button className={s.go} type="button" onClick={() => { copy(linkFor(current), "Đã sao chép link"); remember([current]); }}>
-                  Sao chép link
+                <button className={s.go} type="button" onClick={() => { copy(linkFor(current), t.copiedLink); remember([current]); }}>
+                  {t.copyLink}
                 </button>
-                <button type="button" onClick={() => { copy(msgFor(current), "Đã sao chép kèm lời nhắn"); remember([current]); }}>
-                  Sao chép kèm lời nhắn
+                <button type="button" onClick={() => { copy(msgFor(current), t.copiedWithMsg); remember([current]); }}>
+                  {t.copyWithMsg}
                 </button>
                 {canShare && (
                   <button
@@ -192,45 +218,49 @@ export default function Generator({ shareTemplate }: { shareTemplate: string }) 
                     onClick={async () => {
                       remember([current]);
                       try {
-                        await navigator.share({ title: "Thiệp mời tốt nghiệp", text: msgFor(current, "").trim(), url: linkFor(current) });
+                        await navigator.share({ title: adminText[current.lang ?? "vi"].gen.shareTitle, text: msgFor(current, "").trim(), url: linkFor(current) });
                       } catch {}
                     }}
                   >
-                    Chia sẻ…
+                    {t.share}
                   </button>
                 )}
                 <a className={s.b} href={linkFor(current)} target="_blank" rel="noopener noreferrer" onClick={() => remember([current])}>
-                  Xem thử
+                  {t.preview}
                 </a>
               </div>
-              <GuestQr link={linkFor(current)} label={label(current)} />
+              <GuestQr link={linkFor(current)} label={label(current)} lang={lang} cardLang={current.lang ?? "vi"} />
             </div>
           )}
         </section>
 
         <section className={s.section} aria-labelledby="h-many">
-          <h2 id="h-many">Nhiều người một lúc</h2>
-          <p className={s.hint}>Mỗi dòng một người, ví dụ "anh Tuấn", "chị Lan", "Minh Thư". Danh xưng ở đầu dòng sẽ được tách tự động.</p>
+          <h2 id="h-many">{t.many}</h2>
+          <p className={s.hint}>{t.manyHint}</p>
           <label className={s.inline}>
-            Mẫu thiệp
+            {t.template}
             <select value={bulkTpl} onChange={(e) => setBulkTpl(e.target.value)}>
-              <option value={ROTATE}>Xoay vòng các mẫu</option>
-              <option value="">Mặc định</option>
-              {templateOptions.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.label}
+              <option value={ROTATE}>{t.rotate}</option>
+              <option value="">{t.default}</option>
+              {templateOptions.map((o) => (
+                <option key={o.id} value={o.id}>
+                  {optionText(o, lang).label}
                 </option>
               ))}
             </select>
           </label>
+          <label className={s.inline}>
+            {t.lang}
+            <LangSelect value={bulkLang} onChange={setBulkLang} />
+          </label>
           <textarea placeholder={"anh Tuấn\nchị Lan\nMinh Thư"} value={bulkText} onChange={(e) => setBulkText(e.target.value)} />
           <div className={s.btns} style={{ marginTop: 10 }}>
             <button className={s.go} type="button" onClick={makeAll}>
-              Tạo tất cả
+              {t.makeAll}
             </button>
             {bulk.length > 0 && (
-              <button type="button" onClick={() => copy(bulk.map((g) => `${label(g)}: ${linkFor(g)}`).join("\n"), `Đã sao chép ${bulk.length} link`)}>
-                Sao chép tất cả
+              <button type="button" onClick={() => copy(bulk.map((g) => `${label(g)}: ${linkFor(g)}`).join("\n"), t.copiedAll(bulk.length))}>
+                {t.copyAll}
               </button>
             )}
           </div>
@@ -238,16 +268,16 @@ export default function Generator({ shareTemplate }: { shareTemplate: string }) 
         </section>
 
         <section className={s.section} aria-labelledby="h-hist">
-          <h2 id="h-hist">Đã tạo gần đây</h2>
-          <p className={s.hint}>Chỉ lưu trên trình duyệt này.</p>
+          <h2 id="h-hist">{t.recent}</h2>
+          <p className={s.hint}>{t.recentHint}</p>
           {hist.length === 0 ? (
-            <p className={s.empty}>Chưa có link nào.</p>
+            <p className={s.empty}>{t.empty}</p>
           ) : (
             <>
               {rows(hist, (i) => saveHist(hist.filter((_, j) => j !== i)))}
               <div className={s.btns} style={{ marginTop: 10 }}>
                 <button type="button" className={s.sm} onClick={() => saveHist([])}>
-                  Xoá lịch sử
+                  {t.clear}
                 </button>
               </div>
             </>
@@ -258,10 +288,10 @@ export default function Generator({ shareTemplate }: { shareTemplate: string }) 
         <>
           <div className={s.qrscrim} onClick={() => setQrFor(null)} />
           <div className={s.qrdlg} role="dialog" aria-modal="true" aria-labelledby="qr-h">
-            <h2 id="qr-h">Mã QR của {label(qrFor)}</h2>
-            <GuestQr link={linkFor(qrFor)} label={label(qrFor)} size={220} />
+            <h2 id="qr-h">{t.qrOf(label(qrFor))}</h2>
+            <GuestQr link={linkFor(qrFor)} label={label(qrFor)} size={220} lang={lang} cardLang={qrFor.lang ?? "vi"} />
             <button type="button" onClick={() => setQrFor(null)}>
-              Đóng
+              {t.close}
             </button>
           </div>
         </>
@@ -270,5 +300,15 @@ export default function Generator({ shareTemplate }: { shareTemplate: string }) 
         {toast}
       </div>
     </>
+  );
+}
+
+/** Language of a guest's invite: Vietnamese or English, each named in its own language */
+function LangSelect({ value, onChange }: { value: Lang; onChange: (l: Lang) => void }) {
+  return (
+    <select value={value} onChange={(e) => onChange(e.target.value === "en" ? "en" : "vi")}>
+      <option value="vi">{common.vi.langName}</option>
+      <option value="en">{common.en.langName}</option>
+    </select>
   );
 }

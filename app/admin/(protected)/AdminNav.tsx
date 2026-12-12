@@ -1,0 +1,51 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect } from "react";
+import { logout } from "../actions";
+import { adminText } from "@/lib/admin-dict";
+import { common, LANG_COOKIE, type Lang } from "@/lib/i18n";
+import s from "../generator.module.css";
+
+export default function AdminNav({ lang }: { lang: Lang }) {
+  const path = usePathname();
+  const router = useRouter();
+  const t = adminText[lang].nav;
+  const items = [
+    { href: "/admin", label: t.links },
+    { href: "/admin/content", label: t.content },
+  ];
+
+  useEffect(() => {
+    document.documentElement.lang = lang;
+  }, [lang]);
+
+  // Same cookie as the invite's language switch, so both stay in step on this browser
+  function switchLang() {
+    document.cookie = `${LANG_COOKIE}=${lang === "vi" ? "en" : "vi"}; path=/; max-age=31536000; samesite=lax`;
+    router.refresh();
+  }
+
+  return (
+    <nav className={s.nav} aria-label={t.aria}>
+      <div>
+        <span className={s.brand}>{t.brand}</span>
+        {items.map((i) => (
+          <Link key={i.href} href={i.href} aria-current={path === i.href ? "page" : undefined}>
+            {i.label}
+          </Link>
+        ))}
+        <a href="/" target="_blank" rel="noopener">
+          {t.view}
+        </a>
+        <button type="button" onClick={switchLang} aria-label={common[lang].switchLabel}>
+          {common[lang].switchShort}
+        </button>
+        <form action={logout}>
+          <button type="submit">{t.logout}</button>
+        </form>
+      </div>
+    </nav>
+  );
+}

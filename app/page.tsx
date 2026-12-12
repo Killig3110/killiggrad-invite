@@ -1,39 +1,51 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { cookies } from "next/headers";
 import { capitalize, type Invite } from "@/lib/invite";
 import { getInvite } from "@/lib/content";
-import { guestFromParams, guestLabel, guestCall, encodeGuest, clean } from "@/lib/guest";
+import { guestFromParams, guestLabel, guestCall, guestNameEn, encodeGuest, clean, type Guest } from "@/lib/guest";
 import { buildView } from "@/lib/view";
+import { common, LANG_COOKIE, pickLang } from "@/lib/i18n";
 import { getTemplate } from "@/templates";
 import TemplateSwitcher from "./TemplateSwitcher";
+import LanguageSwitcher from "./LanguageSwitcher";
+import s from "./switcher.module.css";
 
 type Params = Record<string, string | string[] | undefined>;
 type Props = { searchParams: Promise<Params> };
 
-/** Mẫu thiệp: ?mau= hoặc ?m= (nút đổi mẫu) > mẫu gắn trong link của khách > mẫu mặc định */
+const one = (v: string | string[] | undefined) => clean(Array.isArray(v) ? v[0] : v);
+
+/** Template: ?m= (template switcher) or legacy ?mau= > template stored in the guest's link > default template */
 function pickTemplate(invite: Invite, p: Params, guestTemplate?: string) {
-  const one = (v: string | string[] | undefined) => clean(Array.isArray(v) ? v[0] : v);
-  const mau = one(p.mau) || one(p.m);
-  return getTemplate(mau || guestTemplate, invite.template);
+  const chosen = one(p.m) || one(p.mau);
+  return getTemplate(chosen || guestTemplate, invite.template);
+}
+
+/** Language: ?lang= > the switch's cookie > language stored in the guest's link > Vietnamese */
+async function pickPageLang(p: Params, guest: Guest | null) {
+  const jar = await cookies();
+  return pickLang(one(p.lang), jar.get(LANG_COOKIE)?.value, guest?.lang);
 }
 
 export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
   const [p, invite] = await Promise.all([searchParams, getInvite()]);
   const guest = guestFromParams(p);
+  const lang = await pickPageLang(p, guest);
+  const m = common[lang].meta;
   const g = invite.graduate;
-  const label = guestLabel(guest);
+  const label = lang === "en" ? guestNameEn(guest) : guestLabel(guest);
   const tpl = pickTemplate(invite, p, guest?.template);
-  const title = label ? `Thư mời ${label} · Tốt nghiệp ${g.shortName} 🎓` : `Thư mời tốt nghiệp · ${g.shortName} 🎓`;
-  const description = label
-    ? `${capitalize(label)} ơi, ${g.shortName} mời ${guestCall(guest, invite.fallbackGuest)} đến chung vui ngày tốt nghiệp. Mở thư nhé!`
-    : `${g.shortName} mời bạn đến chung vui ngày tốt nghiệp. Mở thư nhé!`;
+  const title = label ? m.titleGuest(label, g.shortName) : m.title(g.shortName);
+  const description = label ? m.descGuest(capitalize(label), g.shortName, guestCall(guest, invite.fallbackGuest)) : m.desc(g.shortName);
   const q = new URLSearchParams({ t: tpl.id });
   if (guest) q.set("to", encodeGuest(guest.prefix, guest.name));
+  if (lang !== "vi") q.set("lang", lang);
   const image = `/og?${q}`;
   return {
     title,
     description,
-    openGraph: { type: "website", title, description, images: [{ url: image, width: 1200, height: 630 }] },
+    openGraph: { type: "website", locale: lang === "en" ? "en_GB" : "vi_VN", title, description, images: [{ url: image, width: 1200, height: 630 }] },
     twitter: { card: "summary_large_image", title, description, images: [image] },
   };
 }
@@ -41,14 +53,18 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
 export default async function Page({ searchParams }: Props) {
   const [p, invite] = await Promise.all([searchParams, getInvite()]);
   const guest = guestFromParams(p);
+  const lang = await pickPageLang(p, guest);
   const tpl = pickTemplate(invite, p, guest?.template);
-  const view = buildView(guest, invite);
+  const view = buildView(guest, invite, lang);
   return (
     <>
       <tpl.Component view={view} />
-      <Suspense>
-        <TemplateSwitcher current={tpl.id} />
-      </Suspense>
+      <div className={s.tools}>
+        <Suspense>
+          <LanguageSwitcher current={lang} />
+          <TemplateSwitcher current={tpl.id} lang={lang} />
+        </Suspense>
+      </div>
     </>
   );
 }

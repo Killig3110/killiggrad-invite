@@ -1,18 +1,20 @@
 "use client";
 
-/* Mẫu "Terminal": thiệp là một cửa sổ dòng lệnh. Mỗi lệnh in ra một phần thông tin,
-   khách được "sudo" thêm vào danh sách khách mời. Hợp với dân Công nghệ thông tin. */
+/* "Terminal" template: the card is a terminal window. Each command prints part of the details,
+   and the guest gets "sudo"-added to the guest list. Made for IT people. */
 import { JetBrains_Mono } from "next/font/google";
 import type { InviteView } from "@/lib/view";
 import { useCountdown } from "@/lib/hooks";
 import Pic, { type Shot } from "../shared/Pic";
 import s from "./terminal.module.css";
 import AddToCalendar from "../shared/AddToCalendar";
+import { tr } from "@/lib/i18n";
+import { text } from "./text";
 
 const mono = JetBrains_Mono({ subsets: ["latin", "vietnamese"], weight: ["400", "700"], variable: "--f-mono" });
 
-/** "Ảnh: Bên dòng suối" -> "ben-dong-suoi.jpg" cho giống tên file */
-const fileName = (t: string, i: number) =>
+/** "Ảnh: Bên dòng suối" -> "ben-dong-suoi.jpg", to look like a file name */
+const fileName = (t: string, i: number, fallback = "anh") =>
   (t
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
@@ -20,29 +22,25 @@ const fileName = (t: string, i: number) =>
     .replace(/Đ/g, "D")
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "") || `anh-${i + 1}`) + ".jpg";
+    .replace(/^-|-$/g, "") || `${fallback}-${i + 1}`) + ".jpg";
 
-function Cmd({ children, delay = 0 }: { children: string; delay?: number }) {
+function Cmd({ children, delay = 0, dir }: { children: string; delay?: number; dir: string }) {
   return (
     <p className={s.cmd} style={{ animationDelay: `${delay}ms` }}>
-      <span className={s.ps}>~/tot-nghiep $</span> {children}
+      <span className={s.ps}>~/{dir} $</span> {children}
     </p>
   );
 }
 
 export default function TerminalCard({ view }: { view: InviteView }) {
   const { graduate: g, date: d, event: e, photos, links } = view;
-  const { units, done } = useCountdown(d.iso);
-  const portrait: Shot = { ...photos.portrait, caption: `Ảnh tốt nghiệp của ${g.name}` };
+  const { units, done } = useCountdown(d.iso, view.lang);
+  const t = tr(text, view.lang);
+  const dir = t.dir;
+  const portrait: Shot = { ...photos.portrait, caption: t.portrait(g.name) };
   const shots = photos.gallery.slice(0, 6);
   const user = fileName(g.shortName, 0).replace(/\.jpg$/, "");
-  const commits = [
-    ["a3f9c1e", `release: v${g.classOf}.0 tốt nghiệp`, "HEAD -> main"],
-    ["7be20d4", "feat: bảo vệ xong khoá luận", ""],
-    ["51c08aa", "fix: chạy deadline lúc 3 giờ sáng (lần thứ n)", ""],
-    ["2d6e913", "chore: thêm thật nhiều bạn tốt vào cuộc đời", ""],
-    ["0000001", "init: bước chân vào giảng đường", ""],
-  ];
+  const commits = ["a3f9c1e", "7be20d4", "51c08aa", "2d6e913", "0000001"].map((h, i) => [h, t.commits[i](g.classOf), i === 0 ? "HEAD -> main" : ""]);
 
   return (
     <div className={`${s.root} ${mono.variable}`}>
@@ -54,61 +52,66 @@ export default function TerminalCard({ view }: { view: InviteView }) {
             <i />
           </span>
           <span className={s.title}>
-            {user}@tot-nghiep: ~
+            {user}@{dir}: ~
           </span>
         </header>
 
         <div className={s.body}>
           <h1 className={s.head}>
-            <small>// thư mời</small>
-            Lễ tốt nghiệp<span className={s.blink}>_</span>
+            <small>{t.comment}</small>
+            {t.title}
+            <span className={s.blink}>_</span>
           </h1>
 
-          <Cmd>whoami</Cmd>
+          <Cmd dir={dir}>whoami</Cmd>
           <div className={s.out} style={{ animationDelay: "150ms" }}>
             <b className={s.name}>{g.name}</b>
             <span className={s.dim}>
-              {g.degree} · {g.school} · Khoá {g.classOf}
+              {g.degree} · {g.school} · {t.classOf(g.classOf)}
             </span>
           </div>
 
-          <Cmd delay={300}>{`sudo invite --guest "${view.guest.raw}"`}</Cmd>
+          <Cmd delay={300} dir={dir}>{`sudo invite --guest "${view.guest.raw}"`}</Cmd>
           <div className={s.out} style={{ animationDelay: "450ms" }}>
-            <span className={s.ok}>✔ Đã thêm vào danh sách khách mời</span>
+            <span className={s.ok}>{t.added}</span>
             <div className={s.guest}>
-              <small>khách mời #{view.guest.number}</small>
+              <small>{t.guestNo(view.guest.number)}</small>
               <strong>{view.guest.label}</strong>
             </div>
             <p className={s.msg}>{view.message}</p>
           </div>
 
-          <Cmd delay={600}>open chan-dung.jpg</Cmd>
+          <Cmd delay={600} dir={dir}>{`open ${t.portraitFile}`}</Cmd>
           <figure className={s.photo} style={{ animationDelay: "750ms" }}>
-            <Pic shot={portrait} sizes="(max-width: 620px) 92vw, 560px" priority blankClass={s.blank} />
-            <figcaption>chan-dung.jpg · 1 ảnh · đáng nhớ</figcaption>
+            <Pic shot={portrait} sizes="(max-width: 620px) 92vw, 560px" priority blankClass={s.blank} lang={view.lang} />
+            <figcaption>{t.portraitCaption}</figcaption>
           </figure>
 
-          <Cmd delay={900}>./le-tot-nghiep --info</Cmd>
+          <Cmd delay={900} dir={dir}>
+            {t.infoCmd}
+          </Cmd>
           <dl className={s.info} style={{ animationDelay: "1050ms" }}>
-            <dt>ngay</dt>
+            <dt>{t.keyDate}</dt>
             <dd>
               {d.weekday}, {d.short}
             </dd>
-            <dt>gio</dt>
+            <dt>{t.keyTime}</dt>
             <dd>
-              {d.time} {d.daypart} <span className={s.dim}>(tới khoảng {d.endTime})</span>
+              {d.time} {d.daypart} <span className={s.dim}>{t.until(d.endTime)}</span>
             </dd>
-            <dt>dia_diem</dt>
+            <dt>{t.keyPlace}</dt>
             <dd>
               {e.venue}
               <span className={s.dim}>{e.address}</span>
             </dd>
           </dl>
 
-          <Cmd delay={1200}>countdown</Cmd>
-          <div className={s.count} style={{ animationDelay: "1350ms" }} aria-label="Đếm ngược tới ngày lễ">
+          <Cmd delay={1200} dir={dir}>
+            countdown
+          </Cmd>
+          <div className={s.count} style={{ animationDelay: "1350ms" }} aria-label={t.countdown}>
             {done ? (
-              <span className={s.ok}>✔ Đã tới giờ, hẹn gặp ở trường!</span>
+              <span className={s.ok}>{t.done}</span>
             ) : (
               units.map(([v, l]) => (
                 <span key={l} className={s.unit}>
@@ -119,7 +122,9 @@ export default function TerminalCard({ view }: { view: InviteView }) {
             )}
           </div>
 
-          <Cmd delay={1500}>git log --oneline</Cmd>
+          <Cmd delay={1500} dir={dir}>
+            git log --oneline
+          </Cmd>
           <ol className={s.log} style={{ animationDelay: "1650ms" }}>
             {commits.map(([h, m, ref]) => (
               <li key={h}>
@@ -130,40 +135,40 @@ export default function TerminalCard({ view }: { view: InviteView }) {
 
           {shots.length > 0 && (
             <>
-              <Cmd delay={1800}>ls ~/ky-niem/</Cmd>
+              <Cmd delay={1800} dir={dir}>{`ls ${t.memoriesDir}`}</Cmd>
               <ul className={s.files} style={{ animationDelay: "1950ms" }}>
                 {shots.map((sh, i) => (
                   <li key={i}>
-                    <Pic shot={sh} sizes="(max-width: 620px) 45vw, 270px" blankClass={s.blank} />
-                    <span>{fileName(sh.caption, i)}</span>
+                    <Pic shot={sh} sizes="(max-width: 620px) 45vw, 270px" blankClass={s.blank} lang={view.lang} />
+                    <span>{fileName(sh.caption, i, t.photo)}</span>
                   </li>
                 ))}
               </ul>
             </>
           )}
 
-          <Cmd delay={2100}>cat loi-nhan.md</Cmd>
+          <Cmd delay={2100} dir={dir}>{`cat ${t.letterFile}`}</Cmd>
           <div className={s.letter} style={{ animationDelay: "2250ms" }}>
             <p>
-              <span className={s.dim}># Gửi {view.guest.raw}</span>
+              <span className={s.dim}>{t.to(view.guest.raw)}</span>
             </p>
             <p>{view.letter}</p>
             <p className={s.sig}>-- {g.shortName}</p>
           </div>
 
           <p className={s.cmd} style={{ animationDelay: "2400ms" }}>
-            <span className={s.ps}>~/tot-nghiep $</span> <span className={s.cursor} aria-hidden />
+            <span className={s.ps}>~/{dir} $</span> <span className={s.cursor} aria-hidden />
           </p>
         </div>
       </main>
 
-      <nav className={s.nav} aria-label="Hành động">
+      <nav className={s.nav} aria-label={t.actions}>
         <div>
-          <AddToCalendar links={links}>
-            Lưu lịch
+          <AddToCalendar links={links} lang={view.lang}>
+            {t.saveDate}
           </AddToCalendar>
           <a href={links.map} target="_blank" rel="noopener noreferrer">
-            Chỉ đường
+            {t.directions}
           </a>
           {links.contact && (
             <a className={s.go} href={links.contact} target="_blank" rel="noopener noreferrer">
