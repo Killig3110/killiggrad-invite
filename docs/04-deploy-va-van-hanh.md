@@ -28,7 +28,7 @@ Không có Blob thì nội dung lưu vào `.data/invite.json`, ảnh vào `publi
 Kiểm tra trước khi mở PR: `npx tsc --noEmit` và `npx next build`.
 
 ## Kiểm thử giao diện bằng Playwright
-Phát muốn so giao diện với mockup bằng Playwright. Cách đã dùng:
+Thanh Duy muốn so giao diện với mockup bằng Playwright. Cách đã dùng:
 - Chạy app (`next start` hoặc `next dev`), phục vụ thư mục mockup bằng một static server.
 - Chụp ở 390x844 (điện thoại) và 1366x880 (máy tính), so sánh bằng mắt, kiểm tra không tràn ngang (`scrollWidth <= innerWidth`) và không có lỗi console.
 - Luồng admin đã test: `/tao-link` chuyển sang đăng nhập, sai mật khẩu báo lỗi, đúng thì vào `/admin`, sửa tên và ngày, đổi mẫu mặc định, thêm ảnh, Lưu, mở `/` thấy tên mới, `/og` trả 200, chưa đăng nhập gọi API upload bị 401, Đăng xuất.

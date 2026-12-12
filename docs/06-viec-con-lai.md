@@ -1,6 +1,6 @@
 # 6. Việc còn lại
 
-## Cần Phát làm
+## Cần Thanh Duy làm
 - [ ] Đặt `ADMIN_PASSWORD` và bật Vercel Blob (xem 04), rồi Redeploy.
 - [ ] Gửi thông tin còn thiếu và ảnh (xem 05), hoặc tự nhập ở `/admin/thong-tin`.
 - [ ] Duyệt mockup trang tạo link mới (https://claude.ai/artifact/C6jibXJk59izBPBQGxSNmf).

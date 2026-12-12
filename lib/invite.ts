@@ -1,6 +1,6 @@
 /* =========================================================
    THÔNG TIN THIỆP MỜI MẶC ĐỊNH. Bình thường sửa ở /admin/thong-tin; file này chỉ dùng khi chưa lưu gì ở đó.
-   Họ tên, ngày giờ bên dưới còn TẠM. Ảnh đang dùng bộ test (public/photos/test/).
+   Ngày giờ bên dưới còn TẠM. Ảnh đang dùng bộ test (public/photos/test/).
    ========================================================= */
 export const invite = {
   // Mẫu thiệp mặc định: "film", "nhatky", "bao", "mixtape" (lib/templates-meta.ts).
@@ -8,8 +8,8 @@ export const invite = {
   template: "film",
 
   graduate: {
-    name: "Phát", // Tên người tốt nghiệp (TẠM: chờ họ tên đầy đủ, sửa ở /admin/thong-tin)
-    shortName: "Phát", // Tên gọi thân mật (ký tên, lời mời)
+    name: "Huỳnh Thanh Duy", // Tên người tốt nghiệp
+    shortName: "Thanh Duy", // Tên gọi thân mật (ký tên, lời mời)
     selfPronoun: "tui", // Cách xưng: mình / tớ / tui / em...
     degree: "Ngành Công nghệ thông tin", // Lớp 22110CLST
     school: "Trường ĐH Công nghệ Kỹ thuật TP.HCM (HCMUTE)",
