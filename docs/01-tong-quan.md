@@ -20,7 +20,7 @@ Chủ thiệp (Huỳnh Thanh Duy, tên hiển thị trên Claude là "Phat", g�
 
 ## Quyết định đã chốt (đừng đổi nếu chưa hỏi Thanh Duy)
 - Next.js App Router, deploy Vercel Hobby, không database quan hệ.
-- 8 mẫu (xem 02), mẫu mặc định `film`. Báo xưa và Áp phích đã bỏ vì Thanh Duy không thích.
+- 11 mẫu (xem 02), mẫu mặc định `film`. Báo xưa và Áp phích đã bỏ vì Thanh Duy không thích.
 - Tên khách nằm trong link (không lưu danh sách khách trên server).
 - Admin đăng nhập bằng một mật khẩu duy nhất (biến môi trường), không tài khoản người dùng.
 - Nội dung thiệp + ảnh lưu trên Vercel Blob (miễn phí), có giá trị mặc định trong code.

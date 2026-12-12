@@ -11,6 +11,6 @@ Bộ tài liệu này đủ để một người (hoặc một AI) mới vào hi
 | [05-thong-tin-thiep.md](05-thong-tin-thiep.md) | Thông tin thật của chủ thiệp đã có, còn thiếu gì, nguồn ảnh |
 | [06-viec-con-lai.md](06-viec-con-lai.md) | Việc còn dở, giới hạn đã biết, ý tưởng sau này |
 
-Tóm tắt nhanh: một trang thiệp mời tốt nghiệp (Next.js 16 trên Vercel Hobby, miễn phí). Chủ thiệp vào `/admin` (có mật khẩu) để tạo link riêng cho từng khách và sửa nội dung, ảnh. Khách mở link thấy thiệp gọi đúng tên mình, với một trong 8 mẫu (vintage: Cuộn phim, Nhật ký, Mixtape; mới: Terminal, Vé máy bay, Sân trường, Thời khoá biểu, Dễ thương).
+Tóm tắt nhanh: một trang thiệp mời tốt nghiệp (Next.js 16 trên Vercel Hobby, miễn phí). Chủ thiệp vào `/admin` (có mật khẩu) để tạo link riêng cho từng khách và sửa nội dung, ảnh. Khách mở link thấy thiệp gọi đúng tên mình, với một trong 11 mẫu (vintage: Cuộn phim, Nhật ký, Mixtape; mới: Terminal, Vé máy bay, Sân trường, Thời khoá biểu, Dễ thương; tối màu: Trailer phim, Ống kính, Đêm neon).
 
 Bản chạy thật: https://killiggrad-invite.vercel.app · Repo: `Killig3110/killiggrad-invite` (private).

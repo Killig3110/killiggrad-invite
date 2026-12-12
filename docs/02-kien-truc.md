@@ -35,7 +35,7 @@ lib/
   site.ts         URL gốc cho Open Graph
 templates/
   index.ts        Registry mẫu (dynamic import) + getTemplate(id, fallback)
-  film/ nhatky/ mixtape/ terminal/ chuyenbay/ santruong/ tkb/ dethuong/   Mỗi mẫu một component nhận { view: InviteView }
+  film/ nhatky/ mixtape/ terminal/ chuyenbay/ santruong/ tkb/ dethuong/ trailer/ ongkinh/ neon/   Mỗi mẫu một component nhận { view: InviteView }
   shared/         Pic (next/image hoặc khung trống), icons, AddToCalendar (nút Lưu vào lịch)
 public/photos/test/   Ảnh test của Thanh Duy (9 ảnh từ Drive Img_test)
 assets/               TTF cho ảnh /og (DancingScript, Fraunces, Inter)
@@ -83,4 +83,7 @@ Giờ trong file là UTC (`DTSTART:20270108T010000Z` = 08:00 giờ Việt Nam), 
 - **santruong**: mùa hoa phượng: trời xanh, mặt trời, cánh phượng rơi (tắt khi giảm chuyển động), "Bảng tin sân trường" cho thông tin, 6 ảnh đầu, lưu bút.
 - **tkb**: thời khoá biểu pastel: tên khách trên nhãn vở, dải T2 đến CN tô đỏ ngày lễ, học bạ vui có ảnh chân dung làm ảnh thẻ, 4 ảnh đầu, lời nhắn mực đỏ kiểu lời phê.
 - **dethuong**: màu kẹo pastel, gà con đội mũ vẫy tay (SVG). Mở đầu là hộp quà ghi tên khách, bấm mới mở thiệp (nhớ trong phiên, có nút "Gói quà lại"). 6 ảnh đầu khung bo tròn nhiều kiểu.
+- **trailer**: teaser phim tối màu. Ảnh đầu tiên trong album làm nền đen trắng, phóng chậm giữa hai dải letterbox; khách là "khách mời đặc biệt", có lịch chiếu, cảnh trong phim (5 ảnh đầu, đen trắng) và danh đề cuối.
+- **ongkinh**: nhìn qua khung ngắm máy ảnh: REC nhấp nháy, đếm ngược hiện như timecode, khung lấy nét trên ảnh chân dung, thông số ISO/f/tốc độ. 6 ảnh đầu thành bản in thử đen trắng, ảnh thứ 2 được khoanh đỏ.
+- **neon**: phố đêm đèn neon hồng, xanh. Chữ "Tốt nghiệp rồi!" phát sáng có một chữ chớp, tên khách trong khung kiểu biển OPEN, khung ảnh phát sáng.
 - Đã xoá: **bao** (Báo xưa) và **apphich** (Áp phích) theo ý Thanh Duy (12/12/2026). Link cũ có `m=bao`/`m=apphich` tự về mẫu mặc định.

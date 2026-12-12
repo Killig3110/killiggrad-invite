@@ -16,6 +16,9 @@ const components: Record<string, ComponentType<{ view: InviteView }>> = {
   santruong: dynamic(() => import("./santruong/SanTruongCard")),
   tkb: dynamic(() => import("./tkb/TkbCard")),
   dethuong: dynamic(() => import("./dethuong/CuteCard")),
+  trailer: dynamic(() => import("./trailer/TrailerCard")),
+  ongkinh: dynamic(() => import("./ongkinh/ViewfinderCard")),
+  neon: dynamic(() => import("./neon/NeonCard")),
 };
 
 export function getTemplate(id: string | undefined, fallback: string) {

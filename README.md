@@ -4,7 +4,7 @@ Next.js (App Router), không database; nội dung sửa ở admin được lưu 
 
 Tài liệu đầy đủ (bối cảnh, kiến trúc, deploy, việc còn lại): [docs/](docs/README.md). Deploy miễn phí trên **Vercel (gói Hobby)**.
 
-- `/` thiệp mời. Đọc tên khách từ link `?to=...` và gọi đúng tên họ. Có 8 mẫu: Cuộn phim (`film`), Nhật ký (`nhatky`), Mixtape (`mixtape`), Terminal (`terminal`), Vé máy bay (`chuyenbay`), Sân trường (`santruong`), Thời khoá biểu (`tkb`), Dễ thương (`dethuong`).
+- `/` thiệp mời. Đọc tên khách từ link `?to=...` và gọi đúng tên họ. Có 11 mẫu: Cuộn phim (`film`), Nhật ký (`nhatky`), Mixtape (`mixtape`), Terminal (`terminal`), Vé máy bay (`chuyenbay`), Sân trường (`santruong`), Thời khoá biểu (`tkb`), Dễ thương (`dethuong`), Trailer phim (`trailer`), Ống kính (`ongkinh`), Đêm neon (`neon`).
 - `/admin` khu của chủ thiệp (cần mật khẩu): tạo link cho từng khách và sửa thông tin, ảnh ở `/admin/thong-tin`. (`/tao-link` cũ chuyển về đây.)
 - `/og?to=...` ảnh xem trước 1200×630 có tên khách, hiện khi dán link vào Zalo/Messenger/Facebook.
 
