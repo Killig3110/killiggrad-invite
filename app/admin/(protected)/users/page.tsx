@@ -4,6 +4,7 @@ import { countMainSessions, requireMain } from "@/lib/auth";
 import { listAccounts, type AccountInfo } from "@/lib/accounts";
 import { purgeDueAccounts } from "@/lib/purge";
 import { canStore } from "@/lib/store";
+import { jsAllowedOwners } from "@/lib/custom-store";
 import Users from "./Users";
 
 export const dynamic = "force-dynamic";
@@ -24,6 +25,6 @@ export default async function Page() {
       failed = true;
     }
   }
-  const mainSessions = await countMainSessions();
-  return <Users lang={lang} initial={accounts} failed={failed} purged={purged} mainSessions={mainSessions} />;
+  const [mainSessions, js] = await Promise.all([countMainSessions(), jsAllowedOwners()]);
+  return <Users lang={lang} initial={accounts} failed={failed} purged={purged} mainSessions={mainSessions} jsAllowed={[...js]} />;
 }

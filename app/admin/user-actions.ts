@@ -16,6 +16,7 @@ import {
   type AccountError,
   type AccountInfo,
 } from "@/lib/accounts";
+import { setJsAllowed } from "@/lib/custom-store";
 
 export type UserError = AccountError | "failed";
 export type UserResult = { ok: true; account?: AccountInfo; password?: string; deleteAt?: string } | { ok: false; error: UserError };
@@ -45,6 +46,19 @@ export async function resetUserPassword(username: string): Promise<UserResult> {
     const pw = randomPassword();
     await setAccountPassword(String(username ?? ""), pw);
     return { ok: true, password: pw };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+/** Let a friend keep the JavaScript in their own HTML design (still scanned and sandboxed), or take it back */
+export async function setUserJs(username: string, allowed: boolean): Promise<UserResult> {
+  await requireMain();
+  try {
+    const a = await getAccount(String(username ?? ""));
+    if (!a) return { ok: false, error: "notFound" };
+    await setJsAllowed(a.username, allowed === true);
+    return { ok: true };
   } catch (e) {
     return fail(e);
   }

@@ -28,22 +28,26 @@ export async function POST(req: Request) {
   }
   const owner = session.owner;
   const html = typeof body.html === "string" ? body.html : "";
-  const scripts = body.scripts === true && scriptsAllowed(owner);
+  const scripts = body.scripts === true && (await scriptsAllowed(owner));
   if ((body.op === "check" || body.op === "save" || body.op === "draft") && (!html.trim() || new TextEncoder().encode(html).length > MAX_CUSTOM_BYTES)) return fail(html.trim() ? "tooBig" : "empty");
 
   if (body.op === "check") {
-    // Report from safe mode (what scripts mode would add back is the scripts themselves), html in the asked mode
+    // Report from safe mode (what keeping JS adds back is the scripts themselves); html in the mode it ended up in:
+    // with JS only if asked, allowed and the scan (lib/js-scan.ts) found nothing blocking
     const safe = cleanCustomHtml(html);
-    return NextResponse.json({ ok: true, ...safe, html: scripts ? cleanCustomHtml(html, { scripts }).html : safe.html });
+    const asked = scripts ? cleanCustomHtml(html, { scripts }) : safe;
+    return NextResponse.json({ ok: true, removed: safe.removed, externalImages: safe.externalImages, html: asked.html, scripts: asked.scripts, js: asked.js ?? null });
   }
   if (!canStore()) return fail("noStore", 503);
   try {
     if (body.op === "draft") {
-      await saveDraft(owner, cleanCustomHtml(html, { scripts }).html, scripts);
+      const c = cleanCustomHtml(html, { scripts });
+      await saveDraft(owner, c.html, c.scripts);
       return NextResponse.json({ ok: true });
     }
     if (body.op === "save") {
-      await saveCustom(owner, { html: cleanCustomHtml(html, { scripts }).html, enabled: body.enabled === true, scripts, name: typeof body.name === "string" ? body.name : "" });
+      const c = cleanCustomHtml(html, { scripts });
+      await saveCustom(owner, { html: c.html, enabled: body.enabled === true, scripts: c.scripts, name: typeof body.name === "string" ? body.name : "" });
       return NextResponse.json({ ok: true });
     }
     if (body.op === "toggle") {
