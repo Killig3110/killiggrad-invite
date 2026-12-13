@@ -17,6 +17,7 @@ export type Exp = {
   cardLang: (g: GuestLink) => Lang;
   link: (g: GuestLink) => string;
   og: (g: GuestLink, scale: number) => string;
+  story: (g: GuestLink) => string; // 9:16 invitation image with a QR code (/og/story)
 };
 
 const qrText = (e: Exp, g: GuestLink): QrText => {
@@ -24,7 +25,7 @@ const qrText = (e: Exp, g: GuestLink): QrText => {
   return { to: e.who(g), from: e.host, toLabel: en ? "To" : "Thân gửi", fromLabel: en ? "From" : "Từ", scan: adminText[e.cardLang(g)].qr.scan };
 };
 
-const PREFIX: Record<Kind, string> = { qr: "qr", card: "anh-xem-truoc", full: "thiep" };
+const PREFIX: Record<Kind, string> = { story: "thiep-9x16", qr: "qr", card: "anh-xem-truoc", full: "thiep" };
 
 /** Images for some guests, in order; PDF pages are JPEG to keep the file small */
 async function makeItems(e: Exp, guests: GuestLink[], kinds: Kind[], format: Format, progress: (i: number, n: number) => void) {
@@ -34,7 +35,8 @@ async function makeItems(e: Exp, guests: GuestLink[], kinds: Kind[], format: For
   for (const g of guests) {
     for (const k of kinds) {
       progress(++i, n);
-      const src = k === "qr" ? await qrCard(e.link(g), qrText(e, g)) : k === "full" ? await fullCard(e.link(g)) : await cardImage(e.og(g, 2));
+      const src =
+        k === "qr" ? await qrCard(e.link(g), qrText(e, g)) : k === "full" ? await fullCard(e.link(g)) : await cardImage(k === "story" ? e.story(g) : e.og(g, 2));
       const { blob, w, h } = await encode(src, format === "pdf" ? "pdf-page" : format);
       items.push({ name: `${PREFIX[k]}-${slug(e.label(g))}.${format === "png" ? "png" : "jpg"}`, blob, w, h });
     }
@@ -106,7 +108,18 @@ export function GuestExport({ e, g, onClose, onRevoke, revoking }: { e: Exp; g: 
       <div className={s.qrscrim} onClick={onClose} />
       <div className={`${s.qrdlg} ${s.expdlg}`} role="dialog" aria-modal="true" aria-labelledby="exp-h">
         <h2 id="exp-h">{t.expTitle(e.label(g))}</h2>
-        <section className={`${s.expbox} ${s.expfull}`}>
+        <section className={`${s.expbox} ${s.expstory}`}>
+          <div className={s.expstoryimg}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={e.story(g)} alt="" width={1080} height={1920} />
+          </div>
+          <div>
+            <h3>{t.expStory}</h3>
+            <p>{t.expStoryHint}</p>
+            <Formats busy={busy} onPick={(f) => go("story", f)} />
+          </div>
+        </section>
+        <section className={s.expbox}>
           <h3>{t.expFull}</h3>
           <p>{t.expFullHint}</p>
           <Formats busy={busy} onPick={(f) => go("full", f)} />
@@ -150,8 +163,8 @@ export function GuestExport({ e, g, onClose, onRevoke, revoking }: { e: Exp; g: 
 
 export function BulkExport({ e, guests, onClose }: { e: Exp; guests: GuestLink[]; onClose: () => void }) {
   const t = adminText[e.lang].gen;
-  const [what, setWhat] = useState<"full" | "card" | "qr" | "both">("full");
-  const [format, setFormat] = useState<Format>("pdf");
+  const [what, setWhat] = useState<"story" | "full" | "card" | "qr" | "both">("story");
+  const [format, setFormat] = useState<Format>("jpg");
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   useEsc(() => !busy && onClose());
@@ -180,6 +193,7 @@ export function BulkExport({ e, guests, onClose }: { e: Exp; guests: GuestLink[]
           <legend>{t.bulkWhat}</legend>
           {(
             [
+              ["story", t.bulkStory],
               ["full", t.bulkFull],
               ["qr", t.bulkQr],
               ["both", t.bulkBoth],

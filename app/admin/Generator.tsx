@@ -322,6 +322,7 @@ export default function Generator({ path, shareTemplate, shareTemplateEn, lang, 
     link: linkFor,
     og: (g, scale) =>
       `/og?${new URLSearchParams({ ...(g.template ? { t: g.template } : {}), to: g.token, ...(asGuest(g).lang === "en" ? { lang: "en" } : {}), ...site, ...(scale > 1 ? { scale: String(scale) } : {}) })}`,
+    story: (g) => `/og/story?${new URLSearchParams({ ...(g.template ? { t: g.template } : {}), to: g.token, ...(asGuest(g).lang === "en" ? { lang: "en" } : {}), ...site })}`,
   };
   const ogSrc = existing
     ? `/og?${new URLSearchParams({ t: tpl || existing.template || "", to: existing.token, ...(cardLang === "en" ? { lang: "en" } : {}), ...site })}`
