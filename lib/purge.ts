@@ -17,6 +17,7 @@ import { deleteCustom } from "./custom-store";
 import { deleteSharedOf } from "./shared-designs";
 import { MAIN_OWNER, uploadPrefix } from "./owner";
 import { photosOf } from "./photo-cleanup";
+import { purgeOldRequests } from "./account-requests";
 
 
 async function deletePhotos(owner: string) {
@@ -56,6 +57,8 @@ export async function purgeAccount(owner: string) {
 
 /** Purge every account whose delete time has passed. Returns the usernames removed. */
 export async function purgeDueAccounts(): Promise<string[]> {
+  // Old account requests from the home page go too (they hold strangers' contact details)
+  await purgeOldRequests().catch((e) => console.error("purge requests:", e));
   const now = new Date().toISOString();
   const due = (await listAccountsWithDelete()).filter((a) => a.delete_at && a.delete_at <= now);
   const done: string[] = [];

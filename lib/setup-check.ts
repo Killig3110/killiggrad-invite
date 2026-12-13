@@ -57,7 +57,6 @@ export async function runSetupCheck(): Promise<{ checks: Check[]; site: string }
   checks.push({ key: "BLOB_READ_WRITE_TOKEN", state: hasBlob() ? "ok" : "missing" });
   checks.push({ key: "SUPABASE_PUBLISHABLE_KEY", state: len(process.env.SUPABASE_PUBLISHABLE_KEY) >= 20 ? "ok" : len(process.env.SUPABASE_PUBLISHABLE_KEY) ? "bad" : "optional" });
   checks.push({ key: "CRON_SECRET", state: len(process.env.CRON_SECRET) >= 16 ? "ok" : len(process.env.CRON_SECRET) ? "bad" : "optional" });
-  checks.push({ key: "ACCOUNT_REQUEST_EMAIL", state: len(process.env.ACCOUNT_REQUEST_EMAIL) ? "ok" : "optional" });
   checks.push({ key: "NEXT_PUBLIC_SITE_URL", state: len(process.env.NEXT_PUBLIC_SITE_URL) ? "ok" : "optional" });
   return { checks, site: siteUrl.origin };
 }

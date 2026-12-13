@@ -273,3 +273,23 @@ create table if not exists public.shared_designs (
 create index if not exists shared_designs_status_idx on public.shared_designs (status, created_at desc);
 alter table public.shared_designs enable row level security;
 grant select, insert, update, delete on public.shared_designs to service_role;
+
+-- Account requests from the public home page ("Xin tài khoản"). Anyone can send one through the site's server (rate
+-- limited, honeypot); only the server reads them with the secret key. The main admin handles them at /admin/users.
+-- They hold a stranger's contact details, so the site deletes them 60 days after they were sent (lib/purge.ts).
+create table if not exists public.account_requests (
+  id          text primary key,
+  name        text not null check (length(name) between 2 and 60),
+  username    text not null default '' check (length(username) <= 24),
+  school      text not null default '' check (length(school) <= 80),
+  ceremony    text not null default '' check (length(ceremony) <= 40),
+  contact     text not null check (length(contact) between 5 and 120),
+  note        text not null default '' check (length(note) <= 500),
+  lang        text not null default 'vi' check (lang in ('vi', 'en')),
+  status      text not null default 'new' check (status in ('new', 'done', 'dismissed')),
+  created_at  timestamptz not null default now()
+);
+create index if not exists account_requests_created_idx on public.account_requests (created_at desc);
+alter table public.account_requests enable row level security;
+revoke all on public.account_requests from anon, authenticated;
+grant select, insert, update, delete on public.account_requests to service_role;

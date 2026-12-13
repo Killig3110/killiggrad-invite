@@ -54,3 +54,25 @@ export async function allow(kind: LimitKind, guestId: string): Promise<boolean> 
   if (!take(`${kind}:ip:${ip}`, rule.ip, now)) return false;
   return take(`${kind}:g:${guestId}`, rule.guest, now);
 }
+
+/** Limits for forms anyone can send without a guest link (the home page's account request), per IP only */
+const PUBLIC: Record<"request", Rule[]> = {
+  // A person may fix a typo and resend once or twice; more than that is a script
+  request: [
+    { max: 3, windowMs: 10 * MIN },
+    { max: 6, windowMs: 24 * 60 * MIN },
+  ],
+};
+
+/** true = allowed */
+export async function allowPublic(kind: keyof typeof PUBLIC): Promise<boolean> {
+  const now = Date.now();
+  sweep(now);
+  const ip = await clientIp();
+  const rules = PUBLIC[kind];
+  // Check every window before counting, so a refused try doesn't use up the longer window
+  const key = (i: number) => `${kind}:pub${i}:${ip}`;
+  if (rules.some((r, i) => (hits.get(key(i)) ?? []).filter((t) => now - t < r.windowMs).length >= r.max)) return false;
+  rules.forEach((r, i) => take(key(i), r, now));
+  return true;
+}

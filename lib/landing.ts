@@ -1,14 +1,13 @@
 /* Public home page (app/Landing.tsx): shown at "/" and "/<username>" to visitors who have no guest link and aren't
-   the owner. Text in Vietnamese and English, and the address that account requests are emailed to. */
+   the owner. Text in Vietnamese and English. */
 import type { Lang } from "./i18n";
 
-/** Where "Request an account" sends its email. ACCOUNT_REQUEST_EMAIL on Vercel overrides it. */
-export const requestEmail = () => process.env.ACCOUNT_REQUEST_EMAIL?.trim() || "killig.3110@gmail.com";
+/** Address of the account request form: any link to it opens the form (app/RequestDialog.tsx) */
+export const REQUEST_HASH = "xin-tai-khoan";
 
-export function requestMailto(lang: Lang) {
-  const t = landingText[lang];
-  return `mailto:${requestEmail()}?subject=${encodeURIComponent(t.mailSubject)}&body=${encodeURIComponent(t.mailBody)}`;
-}
+/** One admin feature tile on the home page: [icon, title, text, "soon" when not released yet] */
+export type AdminItem = [icon: string, title: string, text: string, soon?: "soon"];
+export type AdminGroup = { title: string; items: AdminItem[] };
 
 export const landingText = {
   vi: {
@@ -34,15 +33,84 @@ export const landingText = {
     gallerySub: "Bấm vào một mẫu để mở thử thiệp mẫu đầy đủ.",
     open: "Mở thiệp mẫu",
     ctaTitle: "Muốn có thiệp như vậy?",
-    ctaText: "Gửi email xin tài khoản, kèm tên của bạn và ngày lễ. Mình sẽ tạo tài khoản và gửi lại cách đăng nhập.",
-    mailSubject: "Xin tài khoản thiệp tốt nghiệp",
-    mailBody: "Chào bạn,\n\nMình muốn xin một tài khoản để làm thiệp tốt nghiệp.\n\nHọ tên: \nTên đăng nhập mong muốn: \nTrường: \nNgày lễ tốt nghiệp: \n\nCảm ơn bạn!",
+    ctaText: "Gửi yêu cầu ngay trên trang này, kèm tên và ngày lễ của bạn. Mình sẽ tạo tài khoản và gửi lại cách đăng nhập.",
+    ctaNote: "Không cần email hay ứng dụng nào khác.",
     tryTitle: "Thử với tên của bạn",
     tryHint: "Gõ tên để xem thiệp mẫu gọi đúng tên bạn. Không lưu lại gì.",
     tryPlaceholder: "Tên của bạn",
     tryGo: "Mở thiệp",
     demoBadge: "Thiệp mẫu",
     allTemplates: "Tất cả mẫu",
+    form: {
+      title: "Xin tài khoản",
+      intro: "Điền vài dòng, mình sẽ tạo tài khoản và gửi cách đăng nhập cho bạn.",
+      name: "Họ tên",
+      contact: "Cách liên hệ",
+      contactHint: "Email, Zalo hoặc số điện thoại, để mình gửi thông tin đăng nhập.",
+      username: "Tên đăng nhập mong muốn",
+      usernameHint: "Chữ thường không dấu, số, dấu gạch ngang. Đây cũng là link thiệp của bạn.",
+      school: "Trường",
+      ceremony: "Ngày lễ tốt nghiệp",
+      ceremonyPh: "vd: 08/01/2027",
+      note: "Lời nhắn",
+      optional: "không bắt buộc",
+      privacy: "Thông tin chỉ dùng để cấp tài khoản và tự xoá sau 60 ngày.",
+      send: "Gửi yêu cầu",
+      sending: "Đang gửi…",
+      cancel: "Đóng",
+      doneTitle: "Đã gửi yêu cầu",
+      doneText: "Cảm ơn bạn! Mình sẽ liên hệ qua thông tin bạn để lại trong vài ngày tới.",
+      again: "Gửi yêu cầu khác",
+      errors: {
+        name: "Bạn nhập họ tên giúp mình nhé.",
+        contact: "Bạn để lại email, Zalo hoặc số điện thoại để mình liên hệ nhé.",
+        full: "Đang có nhiều yêu cầu chờ duyệt. Bạn thử lại sau vài ngày nhé.",
+        noStore: "Trang chưa nhận yêu cầu được lúc này. Bạn thử lại sau nhé.",
+        slow: "Bạn gửi hơi nhiều lần. Đợi ít phút rồi thử lại nhé.",
+        failed: "Không gửi được, bạn thử lại sau ít phút nhé.",
+      },
+    },
+    admin: {
+      eyebrow: "Dành cho người gửi thiệp",
+      title: "Một trang quản trị lo hết từ lúc mời đến sau buổi lễ",
+      sub: "Sau khi đăng nhập, bạn có bảng điều khiển riêng. Dữ liệu bên dưới chỉ là ví dụ.",
+      soon: "Sắp có",
+      mock: {
+        url: "killiggrad · Quản trị",
+        stats: [["42", "đã mở link"], ["28", "sẽ đến"], ["17", "lời chúc"]],
+        guests: [["Minh Anh", "Sẽ đến"], ["Anh Khoa", "Đã mở"], ["Cô Lan", "Chưa mở"]],
+        link: "Link riêng · có chữ ký",
+        push: "Minh Anh vừa xác nhận sẽ đến",
+        pushApp: "KilligGrad · vừa xong",
+        poster: "Thiệp 9:16",
+      },
+      groups: [
+        {
+          title: "Trước buổi lễ",
+          items: [
+            ["link", "Link riêng có chữ ký", "Mỗi khách một link gọi đúng tên và cách xưng hô. Link được ký nên không ai sửa được tên; link lộ ra thì đổi bằng một nút."],
+            ["edit", "11 mẫu, sửa thẳng trên thiệp", "Bấm vào chữ hay ảnh trên thiệp để sửa và xem ngay kết quả. Trang quản trị cũng đổi màu theo mẫu bạn chọn."],
+            ["code", "Thiết kế HTML của riêng bạn", "Tải lên tệp .html tự thiết kế, tên khách và ảnh được điền tự động. Chia sẻ lên kho mẫu cộng đồng sau khi được duyệt."],
+          ],
+        },
+        {
+          title: "Khi khách nhận thiệp",
+          items: [
+            ["rsvp", "Xác nhận, lời chúc, check-in", "Khách xác nhận tham dự, gửi lời chúc (bạn duyệt trước khi hiện) và check-in bằng ảnh ngay trong ngày lễ."],
+            ["bell", "Cập nhật tức thì và thông báo đẩy", "Lời chúc, tin nhắn, ảnh hiện ra ngay không cần tải lại. Điện thoại của bạn báo khi có người phản hồi."],
+            ["chart", "Biết ai đã mở, ai sẽ đến", "Danh sách khách với trạng thái từng người: đã gửi, đã mở link, sẽ đến, đã check-in."],
+          ],
+        },
+        {
+          title: "Chia sẻ và an toàn",
+          items: [
+            ["poster", "Poster 9:16, PDF, mã QR", "Xuất ảnh đăng story, ảnh toàn bộ thiệp, thẻ QR có tên khách; tải hàng loạt thành PDF hoặc ZIP."],
+            ["album", "Trang tổng kết sau buổi lễ", "Sau ngày lễ, thiệp tự chuyển thành trang kỷ niệm: ảnh buổi lễ, lời chúc, con số, và video 9:16 để đăng story."],
+            ["shield", "Bảo mật cẩn thận", "Mật khẩu băm scrypt, giới hạn số lần thử, chính sách CSP chặt; HTML tải lên được làm sạch và chạy trong khung cách ly."],
+          ],
+        },
+      ] as AdminGroup[],
+    },
   },
   en: {
     meta: "Graduation invitations · a personal link for every guest",
@@ -67,14 +135,83 @@ export const landingText = {
     gallerySub: "Tap a style to open the full sample invitation.",
     open: "Open sample",
     ctaTitle: "Want one like this?",
-    ctaText: "Email to request an account with your name and ceremony date. You'll get an account and how to log in.",
-    mailSubject: "Graduation invitation account request",
-    mailBody: "Hi,\n\nI'd like an account to make a graduation invitation.\n\nName: \nPreferred username: \nSchool: \nCeremony date: \n\nThank you!",
+    ctaText: "Send a request right on this page with your name and ceremony date. You'll get an account and how to log in.",
+    ctaNote: "No email app needed.",
     tryTitle: "Try it with your name",
     tryHint: "Type a name to see the sample card greet you. Nothing is saved.",
     tryPlaceholder: "Your name",
     tryGo: "Open card",
     demoBadge: "Sample",
     allTemplates: "All styles",
+    form: {
+      title: "Request an account",
+      intro: "Fill in a few lines and you'll get an account and how to log in.",
+      name: "Full name",
+      contact: "How to reach you",
+      contactHint: "Email, Zalo or phone number, to send your login details.",
+      username: "Preferred username",
+      usernameHint: "Lower case letters, digits and dashes. It is also your invitation's address.",
+      school: "School",
+      ceremony: "Ceremony date",
+      ceremonyPh: "e.g. 08/01/2027",
+      note: "Message",
+      optional: "optional",
+      privacy: "Used only to set up your account, and deleted after 60 days.",
+      send: "Send request",
+      sending: "Sending…",
+      cancel: "Close",
+      doneTitle: "Request sent",
+      doneText: "Thank you! You'll hear back through the contact you left within a few days.",
+      again: "Send another request",
+      errors: {
+        name: "Please enter your name.",
+        contact: "Please leave an email, Zalo or phone number so we can reach you.",
+        full: "There are a lot of requests waiting right now. Please try again in a few days.",
+        noStore: "Requests can't be received right now. Please try again later.",
+        slow: "That's a few too many tries. Wait a few minutes and try again.",
+        failed: "Couldn't send it. Please try again in a few minutes.",
+      },
+    },
+    admin: {
+      eyebrow: "For the person sending invites",
+      title: "One dashboard, from the first invite to after the ceremony",
+      sub: "Once you log in you get your own dashboard. The data below is only an example.",
+      soon: "Coming soon",
+      mock: {
+        url: "killiggrad · Admin",
+        stats: [["42", "opened"], ["28", "coming"], ["17", "wishes"]],
+        guests: [["Minh Anh", "Coming"], ["Anh Khoa", "Opened"], ["Ms. Lan", "Not opened"]],
+        link: "Personal link · signed",
+        push: "Minh Anh just said they're coming",
+        pushApp: "KilligGrad · now",
+        poster: "9:16 card",
+      },
+      groups: [
+        {
+          title: "Before the ceremony",
+          items: [
+            ["link", "Signed personal links", "Every guest gets a link that greets them by name. Links are signed so nobody can change the name; revoke a leaked one with a single button."],
+            ["edit", "11 styles, edit right on the card", "Click any text or photo on the card to change it and see the result at once. The dashboard takes on your style's colours too."],
+            ["code", "Your own HTML design", "Upload an .html file you designed; guest names and photos are filled in for you. Share it to the community gallery once approved."],
+          ],
+        },
+        {
+          title: "When guests open it",
+          items: [
+            ["rsvp", "RSVPs, wishes, check-in", "Guests confirm, leave wishes (you approve them before they show) and check in with a photo on the day."],
+            ["bell", "Live updates and push notifications", "Wishes, messages and photos appear without reloading. Your phone pings you when someone replies."],
+            ["chart", "See who opened and who's coming", "A guest list with each person's status: sent, opened, coming, checked in."],
+          ],
+        },
+        {
+          title: "Sharing and safety",
+          items: [
+            ["poster", "9:16 poster, PDF, QR code", "Export a story image, the whole card as one image, or a QR card with the guest's name; bulk download as PDF or ZIP."],
+            ["album", "After-ceremony recap", "After the day, the card turns into a keepsake page: ceremony photos, wishes, numbers and a 9:16 video for stories."],
+            ["shield", "Security done carefully", "scrypt-hashed passwords, login throttling, a strict CSP; uploaded HTML is cleaned and runs in an isolated frame."],
+          ],
+        },
+      ] as AdminGroup[],
+    },
   },
 } satisfies Record<Lang, unknown>;

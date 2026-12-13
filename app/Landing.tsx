@@ -1,6 +1,6 @@
 /* Public home page: "/" (and "/<username>") for visitors without a guest link who aren't the owner.
-   Shows what the site does and every template as a live sample (app/demo/[template]), with a button that emails
-   the site owner to request an account (lib/landing.ts). Nobody's real invite is shown here. */
+   Shows what the site does, every template as a live sample (app/demo/[template]), what the admin can do
+   (app/AdminShowcase.tsx), and a form to request an account (app/RequestDialog.tsx). Nobody's real invite is shown here. */
 import { Suspense } from "react";
 import { cookies } from "next/headers";
 import { Inter } from "next/font/google";
@@ -9,9 +9,11 @@ import { themeFonts } from "./theme-fonts";
 import SiteThemePicker from "./SiteThemePicker";
 import "./themes.css";
 import type { Lang } from "@/lib/i18n";
-import { landingText, requestEmail, requestMailto } from "@/lib/landing";
+import { landingText, REQUEST_HASH } from "@/lib/landing";
 import { optionText, templateOptions } from "@/lib/templates-meta";
 import LanguageSwitcher from "./LanguageSwitcher";
+import AdminShowcase from "./AdminShowcase";
+import RequestDialog from "./RequestDialog";
 import s from "./landing.module.css";
 
 const sans = Inter({ subsets: ["latin", "vietnamese"], weight: ["400", "500", "600", "700"], variable: "--font-sans" });
@@ -27,12 +29,12 @@ const Svg = ({ d, className }: { d: React.ReactNode; className?: string }) => (
     {d}
   </svg>
 );
-const MAIL = <path d="M3 6h18v12H3zM3 7l9 6 9-6" />;
+const MAIL = <path d="M12 5v14M5 12h14" />;
 
 export default async function Landing({ lang }: { lang: Lang }) {
   const theme = cleanSiteTheme((await cookies()).get(SITE_THEME_COOKIE)?.value);
   const t = landingText[lang];
-  const mail = requestMailto(lang);
+  const mail = `#${REQUEST_HASH}`;
   const q = lang === "en" ? "&lang=en" : "";
   // The big sample follows the look the visitor picked
   const hero = templateOptions.find((o) => o.id === theme) ?? templateOptions[0];
@@ -130,6 +132,8 @@ export default async function Landing({ lang }: { lang: Lang }) {
           </ul>
         </section>
 
+        <AdminShowcase lang={lang} />
+
         <section className={s.cta}>
           <div className={s.wrap}>
             <div>
@@ -141,11 +145,12 @@ export default async function Landing({ lang }: { lang: Lang }) {
                 <Svg d={MAIL} />
                 {t.request}
               </a>
-              <span>{requestEmail()}</span>
+              <span>{t.ctaNote}</span>
             </div>
           </div>
         </section>
       </main>
+      <RequestDialog lang={lang} />
       <footer className={`${s.wrap} ${s.foot}`}>
         <span>© {new Date().getFullYear()} {t.brand}</span>
       </footer>

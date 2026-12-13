@@ -17,6 +17,7 @@ import {
   type AccountInfo,
 } from "@/lib/accounts";
 import { setJsAllowed } from "@/lib/custom-store";
+import { deleteRequest, setRequestStatus } from "@/lib/account-requests";
 
 export type UserError = AccountError | "failed";
 export type UserResult = { ok: true; account?: AccountInfo; password?: string; deleteAt?: string } | { ok: false; error: UserError };
@@ -29,11 +30,13 @@ function fail(e: unknown): UserResult {
   return { ok: false, error: "failed" };
 }
 
-export async function addUser(username: string, displayName: string, password: string): Promise<UserResult> {
+/** Create a friend account. requestId = it was made from a home page request, which is then marked done. */
+export async function addUser(username: string, displayName: string, password: string, requestId?: string): Promise<UserResult> {
   await requireMain();
   try {
     const pw = String(password ?? "") || randomPassword();
     const account = await createAccount(String(username ?? ""), String(displayName ?? ""), pw);
+    if (requestId) await setRequestStatus(String(requestId), "done").catch(() => {});
     return { ok: true, account, password: pw };
   } catch (e) {
     return fail(e);
@@ -141,5 +144,18 @@ export async function changeMyPassword(current: string, next: string, again: str
     return { ok: true };
   } catch {
     return { ok: false, error: "failed" };
+  }
+}
+
+/** A request from the home page: mark it handled ("done"), dismiss it, put it back to "new", or delete it */
+export async function updateRequest(id: string, action: "done" | "dismissed" | "new" | "delete"): Promise<UserResult> {
+  await requireMain();
+  try {
+    if (action === "delete") await deleteRequest(String(id ?? ""));
+    else if (action === "done" || action === "dismissed" || action === "new") await setRequestStatus(String(id ?? ""), action);
+    else return { ok: false, error: "failed" };
+    return { ok: true };
+  } catch (e) {
+    return fail(e);
   }
 }

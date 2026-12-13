@@ -17,7 +17,7 @@ import { isLang, type Lang } from "./i18n";
 import { siteUrl } from "./site";
 import { hasSupabase, rest } from "./store";
 
-export type PushKind = "rsvp" | "book" | "checkins" | "chat";
+export type PushKind = "rsvp" | "book" | "checkins" | "chat" | "request";
 type Sub = { endpoint: string; owner: string; p256dh: string; auth: string; lang: string };
 type Keys = { publicKey: string; privateKey: string };
 
@@ -75,7 +75,7 @@ export async function deletePushSub(owner: string, endpoint: string) {
   await rest("DELETE", `push_subs?owner=eq.${encodeURIComponent(owner)}&endpoint=eq.${encodeURIComponent(String(endpoint ?? ""))}`);
 }
 
-const PAGE: Record<PushKind, string> = { rsvp: "/admin/stats", book: "/admin/guestbook", checkins: "/admin/checkins", chat: "/admin/chat" };
+const PAGE: Record<PushKind, string> = { rsvp: "/admin/stats", book: "/admin/guestbook", checkins: "/admin/checkins", chat: "/admin/chat", request: "/admin/users#requests" };
 const short = (s: string, n = 140) => (s.length > n ? s.slice(0, n - 1) + "…" : s);
 
 async function send(owner: string, kind: PushKind, who: string, text: string, extra: { yes?: boolean; guestId?: string }) {
@@ -87,7 +87,7 @@ async function send(owner: string, kind: PushKind, who: string, text: string, ex
   await Promise.all(
     subs.map(async (s) => {
       const t = adminText[isLang(s.lang) ? s.lang : "vi"].nav;
-      const title = kind === "rsvp" ? t.nRsvp(who, !!extra.yes) : kind === "book" ? t.nBook(who) : kind === "checkins" ? t.nCheckins(who) : t.nChat(who);
+      const title = kind === "rsvp" ? t.nRsvp(who, !!extra.yes) : kind === "book" ? t.nBook(who) : kind === "checkins" ? t.nCheckins(who) : kind === "request" ? t.nRequest(who) : t.nChat(who);
       const url = kind === "chat" && extra.guestId ? `${PAGE.chat}?g=${encodeURIComponent(extra.guestId)}` : PAGE[kind];
       // Same tag per kind (and per guest for chat): a burst of messages replaces one notification instead of piling up
       const tag = `kg-${kind}${kind === "chat" && extra.guestId ? `-${extra.guestId}` : ""}`;

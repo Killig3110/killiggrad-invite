@@ -23,7 +23,6 @@ const text = {
       BLOB_READ_WRITE_TOKEN: "Kho ảnh Vercel Blob đã nối vào project (để lưu thiệp và ảnh).",
       SUPABASE_PUBLISHABLE_KEY: "Khoá công khai sb_publishable_... để chat, lời chúc, ảnh hiện ngay lập tức. Không có thì trang tự kiểm tra mỗi 5–30 giây.",
       CRON_SECRET: "Để Vercel tự xoá hẳn tài khoản hết hạn 3 ngày mỗi ngày. Không có thì xoá khi bạn mở trang Tài khoản.",
-      ACCOUNT_REQUEST_EMAIL: "Email nhận yêu cầu xin tài khoản từ trang chủ. Không đặt thì dùng email mặc định.",
       NEXT_PUBLIC_SITE_URL: "Chỉ cần khi dùng tên miền riêng.",
     } as Record<string, string>,
     causes: {
@@ -52,7 +51,6 @@ const text = {
       BLOB_READ_WRITE_TOKEN: "A Vercel Blob store is connected (saves the invite and photos).",
       SUPABASE_PUBLISHABLE_KEY: "Public key sb_publishable_... so chat, wishes and photos show up instantly. Without it pages check every 5–30 seconds.",
       CRON_SECRET: "Lets Vercel purge accounts past their 3 days every day. Without it they are purged when you open Accounts.",
-      ACCOUNT_REQUEST_EMAIL: "Where account requests from the home page go. Defaults to the built-in address.",
       NEXT_PUBLIC_SITE_URL: "Only needed with a custom domain.",
     } as Record<string, string>,
     causes: {
