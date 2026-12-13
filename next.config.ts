@@ -22,15 +22,7 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   // Old Vietnamese paths, kept so links and bookmarks that were already shared still work
   async redirects() {
-    // With a custom domain set (NEXT_PUBLIC_SITE_URL), visits to the old vercel.app address move there, so links
-    // already sent keep working and new ones are made on the custom domain (Messenger's encrypted chats show no
-    // preview for *.vercel.app links). /api stays put: the cron job and push requests call it on any host.
-    const site = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/+$/, "");
-    const toCustom = site && !site.endsWith(".vercel.app")
-      ? [{ source: "/:path((?!api/).*)", has: [{ type: "host" as const, value: "killiggrad-invite.vercel.app" }], destination: `${site}/:path`, permanent: true }]
-      : [];
     return [
-      ...toCustom,
       { source: "/tao-link", destination: "/admin", permanent: true },
       { source: "/admin/dang-nhap", destination: "/admin/login", permanent: true },
       { source: "/admin/thong-tin", destination: "/admin/content", permanent: true },
