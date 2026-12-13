@@ -3,7 +3,7 @@
 /* "Send invites" page: make a signed link per guest, copy the message with the link, and keep track of who has been sent theirs.
    Layout follows the link generator mockup (ux/link-generator): tabs on the left, a live preview of the envelope and the chat
    message on the right (below on phones, with a fixed action bar). */
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { PREFIXES, clean, guestNameEn, parseGuestLine, type Guest } from "@/lib/guest";
 import { templateOptions, optionText } from "@/lib/templates-meta";
 import { adminText } from "@/lib/admin-dict";
@@ -219,13 +219,38 @@ export default function Generator({ path, shareTemplate, shareTemplateEn, lang, 
 
   const copyInvite = () => withCurrent((g) => copy(fill(template, current, linkFor(g)), t.copiedInvite, g.id));
   const copyLinkOnly = () => withCurrent((g) => copy(linkFor(g), t.copiedLink, g.id));
-  const share = () =>
-    withCurrent(async (g) => {
-      try {
-        await navigator.share({ title: adminText[cardLang].gen.shareTitle, text: fill(template, current, "").trim(), url: linkFor(g) });
-        setToast({ text: t.copied, markId: sent.has(g.id) ? undefined : g.id });
-      } catch {}
-    });
+  /* Share sheet (phones): the card picture, the message and the link in one go. Messenger's encrypted chats show
+     no preview for the link, so the picture carries the guest's name instead. The picture is fetched once per guest
+     and kept: if fetching it outlasts the tap's permission to open the share sheet, the second tap shares at once. */
+  const cards = useRef(new Map<string, File>());
+  async function cardFile(g: GuestLink): Promise<File | null> {
+    const have = cards.current.get(g.token);
+    if (have) return have;
+    try {
+      const res = await fetch(exp.og(g, 1));
+      if (!res.ok) return null;
+      const blob = await res.blob();
+      const type = blob.type || "image/jpeg";
+      const f = new File([blob], `thiep-${g.id}.${type.includes("png") ? "png" : "jpg"}`, { type });
+      cards.current.set(g.token, f);
+      return f;
+    } catch {
+      return null;
+    }
+  }
+  async function shareGuest(g: GuestLink, text: string, l: Lang) {
+    const title = adminText[l].gen.shareTitle;
+    const file = await cardFile(g);
+    // With a picture, apps often drop the url field, so the link goes in the text
+    const withPic = file && navigator.canShare?.({ files: [file] }) ? { title, text, files: [file] } : null;
+    try {
+      await navigator.share(withPic ?? { title, text: text.replace(linkFor(g), "").trim(), url: linkFor(g) });
+      setToast({ text: t.copied, markId: sent.has(g.id) ? undefined : g.id });
+    } catch (e) {
+      if ((e as Error)?.name === "NotAllowedError" && withPic) setToast({ text: t.shareReady });
+    }
+  }
+  const share = () => withCurrent((g) => shareGuest(g, fill(template, current, linkFor(g)), cardLang));
   const openCard = () => withCurrent((g) => window.open(linkFor(g), "_blank", "noopener"));
 
   function remakeOld() {
@@ -628,6 +653,11 @@ export default function Generator({ path, shareTemplate, shareTemplateEn, lang, 
                           <button type="button" className={s.sm} onClick={() => copy(msgFor(g), t.copiedWithMsg, g.id)}>
                             {t.copy}
                           </button>
+                          {canShare && (
+                            <button type="button" className={s.sm} onClick={() => shareGuest(g, msgFor(g), asGuest(g).lang ?? "vi")} aria-label={t.shareOf(label(g))}>
+                              {t.shareRow}
+                            </button>
+                          )}
                           <button type="button" className={s.sm} onClick={() => setQrFor(g)} aria-label={t.expOf(label(g))}>
                             {t.exp}
                           </button>
