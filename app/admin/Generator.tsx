@@ -238,16 +238,31 @@ export default function Generator({ path, shareTemplate, shareTemplateEn, lang, 
       return null;
     }
   }
+  const sharing = useRef(false); // one share sheet at a time: a second tap while the picture loads would open two
   async function shareGuest(g: GuestLink, text: string, l: Lang) {
-    const title = adminText[l].gen.shareTitle;
-    const file = await cardFile(g);
-    // With a picture, apps often drop the url field, so the link goes in the text
-    const withPic = file && navigator.canShare?.({ files: [file] }) ? { title, text, files: [file] } : null;
+    if (sharing.current) return;
+    sharing.current = true;
     try {
-      await navigator.share(withPic ?? { title, text: text.replace(linkFor(g), "").trim(), url: linkFor(g) });
-      setToast({ text: t.copied, markId: sent.has(g.id) ? undefined : g.id });
-    } catch (e) {
-      if ((e as Error)?.name === "NotAllowedError" && withPic) setToast({ text: t.shareReady });
+      const title = adminText[l].gen.shareTitle;
+      const file = await cardFile(g);
+      // With a picture, apps often drop the url field, so the link goes in the text
+      const withPic = file && navigator.canShare?.({ files: [file] }) ? { title, text, files: [file] } : null;
+      // Some apps (Zalo) keep only the picture, so the message is on the clipboard to paste after it
+      let copied = false;
+      if (withPic) {
+        try {
+          await navigator.clipboard.writeText(text);
+          copied = true;
+        } catch {}
+      }
+      try {
+        await navigator.share(withPic ?? { title, text: text.replace(linkFor(g), "").trim(), url: linkFor(g) });
+        setToast({ text: copied ? t.sharedPasteMsg : t.copied, markId: sent.has(g.id) ? undefined : g.id });
+      } catch (e) {
+        if ((e as Error)?.name === "NotAllowedError" && withPic) setToast({ text: t.shareReady });
+      }
+    } finally {
+      sharing.current = false;
     }
   }
   const share = () => withCurrent((g) => shareGuest(g, fill(template, current, linkFor(g)), cardLang));
