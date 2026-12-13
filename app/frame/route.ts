@@ -54,11 +54,12 @@ export async function GET(req: Request) {
   const invite = await getInvite(owner);
   const tracked = !!guest && "id" in guest && !!guest.id && canStore();
   const shown = draft ? { prefix: "anh", name: "Tuấn" } : guest;
-  const body = await renderCustom(html, shown, invite, owner, guest ? to : "", tracked, scripts);
+  // Scripts only if still allowed (getCustom) and the JS scan passes again now (renderCustom); else none at all
+  const { body, scripts: kept } = await renderCustom(html, shown, invite, owner, guest ? to : "", tracked, scripts);
   return new Response(body, {
     headers: {
       "Content-Type": "text/html; charset=utf-8",
-      "Content-Security-Policy": frameCsp(scripts),
+      "Content-Security-Policy": frameCsp(kept),
       "Cache-Control": "private, no-store",
       "Referrer-Policy": "no-referrer",
       "X-Content-Type-Options": "nosniff",

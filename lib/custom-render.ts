@@ -41,10 +41,11 @@ export async function renderCustom(html: string, guest: Guest | null, invite: In
   const link = new URL(invitePath(owner), siteUrl);
   if (token) link.searchParams.set("to", token);
   const qr = html.includes("{{") ? qrImg(await QRCode.toString(link.toString(), { type: "svg", margin: 1, errorCorrectionLevel: "M" })) : "";
-  let page = fillCustom(cleanCustomHtml(html, { scripts }).html, customValues(guest, invite, owner), qr);
+  const clean = cleanCustomHtml(html, { scripts });
+  let page = fillCustom(clean.html, customValues(guest, invite, owner), qr);
   if (tracked) {
     const note = `<p style="margin:0;padding:18px 16px 96px;text-align:center;font:12px/1.5 system-ui,sans-serif;color:#888">${esc(common.vi.reply.openNote(invite.graduate.shortName))}</p>`;
     page = /<\/body>/i.test(page) ? page.replace(/<\/body>(?![\s\S]*<\/body>)/i, `${note}</body>`) : page + note;
   } else if (!/<\/body>/i.test(page)) page += `<div style="height:96px"></div>`;
-  return "<!doctype html>\n" + page;
+  return { body: "<!doctype html>\n" + page, scripts: clean.scripts };
 }

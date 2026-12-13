@@ -18,20 +18,33 @@ export type CustomDesign = {
   /** Version being edited on /admin/design, shown by its preview */
   draft: string;
   draft_scripts: boolean;
+  /** Set by the main admin on /admin/users: this friend may keep their file's JavaScript */
+  js_allowed: boolean;
   updated_at: string;
 };
 const FILE = "custom-designs.json";
-const COLS = "owner,html,enabled,scripts,name,draft,draft_scripts,updated_at";
+const COLS = "owner,html,enabled,scripts,name,draft,draft_scripts,js_allowed,updated_at";
 const q = (owner: string) => encodeURIComponent(owner);
 const missingTable = (e: unknown) => /^SUPABASE_\d+_(PGRST205|42P01)_/.test(e instanceof Error ? e.message : "");
 
-/** Running the file's own scripts is for the main admin only: friends' designs are always script-free */
-export const scriptsAllowed = (owner: string) => owner === MAIN_OWNER;
+/** Whether an owner may keep their file's JavaScript: the main admin always, a friend only once the main admin
+    allowed it on /admin/users (js_allowed). Without it, friends' designs are always script-free. */
+const mayRunJs = (owner: string, d: Pick<CustomDesign, "js_allowed"> | null) => owner === MAIN_OWNER || d?.js_allowed === true;
+export const scriptsAllowed = async (owner: string) => mayRunJs(owner, await getCustom(owner));
 
-const EMPTY = (owner: string): CustomDesign => ({ owner, html: "", enabled: false, scripts: false, name: "", draft: "", draft_scripts: false, updated_at: new Date().toISOString() });
+const EMPTY = (owner: string): CustomDesign => ({ owner, html: "", enabled: false, scripts: false, name: "", draft: "", draft_scripts: false, js_allowed: false, updated_at: new Date().toISOString() });
 
 async function read(owner: string): Promise<CustomDesign | null> {
-  if (hasSupabase()) return (await rest<CustomDesign[]>("GET", `custom_designs?owner=eq.${q(owner)}&select=${COLS}`))[0] ?? null;
+  if (hasSupabase()) {
+    try {
+      return (await rest<CustomDesign[]>("GET", `custom_designs?owner=eq.${q(owner)}&select=${COLS}`))[0] ?? null;
+    } catch (e) {
+      // js_allowed not added yet (schema.sql not run again): read without it, nobody else is allowed JS meanwhile
+      if (!/^SUPABASE_\d+_(42703|PGRST204)_/.test(e instanceof Error ? e.message : "")) throw e;
+      const row = (await rest<CustomDesign[]>("GET", `custom_designs?owner=eq.${q(owner)}&select=${COLS.replace(",js_allowed", "")}`))[0];
+      return row ? { ...row, js_allowed: false } : null;
+    }
+  }
   return (await readLocal<CustomDesign>(FILE)).find((d) => d.owner === owner) ?? null;
 }
 
@@ -40,7 +53,10 @@ export const getCustom = cache(async (owner: string): Promise<CustomDesign | nul
   if (!canStore()) return null;
   try {
     const d = await read(owner);
-    return d && { ...d, scripts: d.scripts && scriptsAllowed(owner), draft_scripts: d.draft_scripts && scriptsAllowed(owner) };
+    if (!d) return null;
+    const ok = mayRunJs(owner, d);
+    // Taking the permission back turns scripts off at once, without touching what was saved
+    return { ...d, js_allowed: d.js_allowed === true, scripts: d.scripts && ok, draft_scripts: d.draft_scripts && ok };
   } catch {
     return null;
   }
@@ -70,10 +86,25 @@ async function upsert(owner: string, patch: Partial<CustomDesign>) {
   await writeLocal(FILE, [...rows.filter((x) => x.owner !== owner), { ...old, ...patch, updated_at: now }]);
 }
 
-export const saveDraft = (owner: string, draft: string, scripts: boolean) => upsert(owner, { draft, draft_scripts: scripts && scriptsAllowed(owner) });
+/** Callers pass scripts already checked with scriptsAllowed() and the JS scan */
+export const saveDraft = (owner: string, draft: string, scripts: boolean) => upsert(owner, { draft, draft_scripts: scripts });
 
 export const saveCustom = (owner: string, d: { html: string; enabled: boolean; scripts: boolean; name: string }) =>
-  upsert(owner, { html: d.html, enabled: d.enabled, scripts: d.scripts && scriptsAllowed(owner), name: d.name.slice(0, 120), draft: "", draft_scripts: false });
+  upsert(owner, { html: d.html, enabled: d.enabled, scripts: d.scripts, name: d.name.slice(0, 120), draft: "", draft_scripts: false });
+
+/** Main admin only (checked by the caller): let a friend keep their file's JavaScript, or take it back */
+export const setJsAllowed = (owner: string, allowed: boolean) => upsert(owner, { js_allowed: allowed && owner !== MAIN_OWNER });
+
+/** js_allowed for every friend who has a design row (for /admin/users) */
+export async function jsAllowedOwners(): Promise<Set<string>> {
+  if (!canStore()) return new Set();
+  try {
+    const rows = hasSupabase() ? await rest<{ owner: string }[]>("GET", "custom_designs?js_allowed=is.true&select=owner") : (await readLocal<CustomDesign>(FILE)).filter((d) => d.js_allowed);
+    return new Set(rows.map((r) => r.owner));
+  } catch {
+    return new Set();
+  }
+}
 
 export const setCustomOn = (owner: string, enabled: boolean) => upsert(owner, { enabled });
 

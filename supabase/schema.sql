@@ -248,5 +248,7 @@ create table if not exists public.custom_designs (
   draft_scripts  boolean not null default false,
   updated_at     timestamptz not null default now()
 );
+-- js_allowed: the main admin let this friend keep their file's JavaScript (/admin/users "Allow JS").
+alter table public.custom_designs add column if not exists js_allowed boolean not null default false;
 alter table public.custom_designs enable row level security;
 grant select, insert, update, delete on public.custom_designs to service_role;

@@ -7,7 +7,7 @@ import { adminText } from "@/lib/admin-dict";
 import { locale, type Lang } from "@/lib/i18n";
 import { cleanUsername, invitePath, USERNAME_MAX, USERNAME_MIN } from "@/lib/owner";
 import type { AccountInfo } from "@/lib/accounts";
-import { addUser, removeUser, resetUserPassword, restoreUser, setUserLocked, signOutDevice, signOutOtherMain, type UserError } from "../../user-actions";
+import { addUser, removeUser, resetUserPassword, restoreUser, setUserJs, setUserLocked, signOutDevice, signOutOtherMain, type UserError } from "../../user-actions";
 import g from "../../generator.module.css";
 import s from "./users.module.css";
 
@@ -19,14 +19,17 @@ export default function Users({
   failed,
   purged = 0,
   mainSessions = null,
+  jsAllowed = [],
 }: {
   lang: Lang;
   initial: AccountInfo[] | null;
   failed: boolean;
   purged?: number;
   mainSessions?: number | null;
+  jsAllowed?: string[];
 }) {
   const [mainCount, setMainCount] = useState(mainSessions);
+  const [jsOn, setJsOn] = useState(() => new Set(jsAllowed));
   const t = adminText[lang].users;
   const [list, setList] = useState<AccountInfo[]>(initial ?? []);
   const [username, setUsername] = useState("");
@@ -85,6 +88,22 @@ export default function Users({
       const r = await setUserLocked(a.username, !a.disabled);
       if (!r.ok) return setError(errorText(r.error));
       setList((l) => l.map((x) => (x.username === a.username ? { ...x, disabled: !a.disabled } : x)));
+    });
+  }
+
+  function js(a: AccountInfo) {
+    const on = !jsOn.has(a.username);
+    if (on && !confirm(t.jsConfirm(a.username))) return;
+    setError("");
+    start(async () => {
+      const r = await setUserJs(a.username, on);
+      if (!r.ok) return setError(errorText(r.error));
+      setJsOn((cur) => {
+        const n = new Set(cur);
+        if (on) n.add(a.username);
+        else n.delete(a.username);
+        return n;
+      });
     });
   }
 
@@ -264,6 +283,9 @@ export default function Users({
                     <button type="button" className={g.sm} onClick={() => reset(a)} disabled={busy}>
                       {t.reset}
                     </button>
+                    <button type="button" className={g.sm} onClick={() => js(a)} disabled={busy} aria-pressed={jsOn.has(a.username)} title={t.jsHint}>
+                      {jsOn.has(a.username) ? t.jsOff : t.jsOn}
+                    </button>
                     <button type="button" className={g.sm} onClick={() => lock(a)} disabled={busy} aria-pressed={a.disabled}>
                       {a.disabled ? t.unlock : t.lock}
                     </button>
@@ -279,6 +301,7 @@ export default function Users({
         {!list.length && <p className={g.hint}>{t.none}</p>}
         <p className={g.hint}>{t.lockNote}</p>
         <p className={g.hint}>{t.deviceNote}</p>
+        <p className={g.hint}>{t.jsNote}</p>
       </section>
     </Frame>
   );

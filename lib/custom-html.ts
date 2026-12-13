@@ -19,6 +19,7 @@
    Server only. */
 import "server-only";
 import sanitizeHtml from "sanitize-html";
+import { scanJs, type JsFinding } from "./js-scan";
 
 export const MAX_CUSTOM_BYTES = 4 * 1024 * 1024; // Vercel's request limit is 4.5 MB
 
@@ -121,11 +122,24 @@ export type CleanResult = {
   removed: Record<string, number>;
   /** Images that won't load (other websites, or files on the owner's computer): the owner can replace them */
   externalImages: string[];
+  /** Whether the result keeps the file's JavaScript (asked for, and the scan found nothing blocking) */
+  scripts: boolean;
+  /** Scan of the JavaScript (lib/js-scan.ts), when scripts mode was asked for */
+  js?: { ok: boolean; findings: JsFinding[] };
 };
 
 /** Clean an uploaded HTML document. Never throws on bad HTML: the parser is lenient. */
 export function cleanCustomHtml(input: string, opts: CleanOptions = {}): CleanResult {
-  const scriptsOn = opts.scripts === true;
+  if (opts.scripts === true) {
+    // Keep the JavaScript only if the scan finds nothing blocking; otherwise the safe version, with the findings
+    const withJs = cleanOnce(input, true);
+    const js = scanJs(withJs.html);
+    return js.ok ? { ...withJs, js } : { ...cleanOnce(input, false), js };
+  }
+  return cleanOnce(input, false);
+}
+
+function cleanOnce(input: string, scriptsOn: boolean): CleanResult {
   const removed: Record<string, number> = {};
   const count = (k: string) => (removed[k] = (removed[k] ?? 0) + 1);
   const external = new Set<string>();
@@ -226,7 +240,7 @@ export function cleanCustomHtml(input: string, opts: CleanOptions = {}): CleanRe
     const v = (m[1] ?? m[2]).replace(/&amp;/g, "&");
     if (!v.startsWith("#") && !v.startsWith("{{") && !DATA_IMAGE.test(v) && !DATA_FONT.test(v) && !FONT_FILE.test(v) && !BLOB_HOST.test(v) && !FONT_CSS.test(v)) external.add(v.slice(0, 500));
   }
-  return { html: styled.trim(), removed, externalImages: [...external].slice(0, 50) };
+  return { html: styled.trim(), removed, externalImages: [...external].slice(0, 50), scripts: scriptsOn };
 }
 
 /** Swap an external image URL for an uploaded one (only Blob URLs are accepted as the new value) */
