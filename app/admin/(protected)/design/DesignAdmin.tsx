@@ -21,6 +21,8 @@ import s from "./design.module.css";
 export type Candidate = { key: PlaceholderKey; texts: string[]; on: boolean };
 type Saved = { html: string; enabled: boolean; scripts: boolean; name: string; updatedAt: string } | null;
 type Report = { removed: Record<string, number>; externalImages: string[] };
+type GalleryItem = { id: string; title: string; author: string; js: boolean; mine: boolean };
+type MyShare = { id: string; title: string; status: "pending" | "approved" | "rejected"; js: boolean; jsApproved: boolean };
 type JsScan = { ok: boolean; findings: { level: "block" | "warn"; code: string; where: string; line?: number }[] } | null;
 
 /* ---------- Text replacement on parsed HTML (text nodes only: never inside tags, attributes or CSS) ---------- */
@@ -129,6 +131,9 @@ export default function DesignAdmin(props: {
   scriptsAllowed: boolean;
   store: Store;
   owner: string;
+  me: string;
+  gallery: GalleryItem[];
+  mine: MyShare[];
 }) {
   const { lang, saved } = props;
   const t = designText[lang];
@@ -224,6 +229,58 @@ export default function DesignAdmin(props: {
     }
   }
 
+  const [sharing, setSharing] = useState(false);
+  const [shareTitle, setShareTitle] = useState(saved?.name ?? "");
+  const [shareAuthor, setShareAuthor] = useState(props.me);
+  const [shareJs, setShareJs] = useState(false);
+
+  async function share() {
+    setBusy(t.saving);
+    setMsg("");
+    try {
+      await call({ op: "share", title: shareTitle, author: shareAuthor, scripts: shareJs });
+      setSharing(false);
+      setMsg(t.shared);
+      router.refresh();
+    } catch (e) {
+      setMsg(errText(e));
+    } finally {
+      setBusy("");
+    }
+  }
+  async function unshare(id: string) {
+    if (!confirm(t.unshareAsk)) return;
+    setBusy(t.saving);
+    try {
+      await call({ op: "unshare", id });
+      router.refresh();
+    } catch (e) {
+      setMsg(errText(e));
+    } finally {
+      setBusy("");
+    }
+  }
+  async function use(item: GalleryItem) {
+    setBusy(t.reading);
+    setMsg("");
+    try {
+      const j = await call({ op: "use", id: item.id });
+      setDraft(j.html);
+      setName(j.title);
+      setScripts(j.scripts === true);
+      setRaw("");
+      setHasScripts(false);
+      setScan(null);
+      setReport(null);
+      setRound((r) => r + 1);
+      setTimeout(() => document.getElementById("h-photos")?.scrollIntoView({ behavior: "smooth" }), 300);
+    } catch (e) {
+      setMsg(errText(e));
+    } finally {
+      setBusy("");
+    }
+  }
+
   const when = saved ? new Intl.DateTimeFormat(lang === "en" ? "en-GB" : "vi-VN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Ho_Chi_Minh" }).format(new Date(saved.updatedAt)) : "";
 
   return (
@@ -249,7 +306,7 @@ export default function DesignAdmin(props: {
                 <button type="button" onClick={() => toggle(!saved.enabled)} disabled={!!busy}>
                   {saved.enabled ? t.turnOff : t.turnOn}
                 </button>
-                <a className={g.sm} href={props.frame} target="_blank" rel="noopener">
+                <a className={g.b} href={props.frame} target="_blank" rel="noopener">
                   {t.view}
                 </a>
                 <button type="button" className={g.sm} onClick={() => { setDraft(saved.html); setName(saved.name); setScripts(saved.scripts); setRaw(""); setHasScripts(false); setScan(null); setReport(null); setRound((r) => r + 1); }} disabled={!!busy}>
@@ -258,10 +315,90 @@ export default function DesignAdmin(props: {
                 <button type="button" className={g.sm} onClick={remove} disabled={!!busy}>
                   {t.remove}
                 </button>
+                <button type="button" className={g.sm} onClick={() => setSharing((x) => !x)} disabled={!!busy} aria-expanded={sharing}>
+                  {t.share}
+                </button>
               </div>
+              {sharing && (
+                <div className={s.mode}>
+                  <p className={g.hint}>{t.shareHint}</p>
+                  <label className={s.field}>
+                    <span>{t.shareTitle}</span>
+                    <input value={shareTitle} onChange={(e) => setShareTitle(e.target.value)} maxLength={80} />
+                  </label>
+                  <label className={s.field}>
+                    <span>{t.shareAuthor}</span>
+                    <input value={shareAuthor} onChange={(e) => setShareAuthor(e.target.value)} maxLength={60} />
+                  </label>
+                  {saved.scripts && (
+                    <label className={s.check}>
+                      <input type="checkbox" checked={shareJs} onChange={(e) => setShareJs(e.target.checked)} />
+                      <span>{t.shareJs}</span>
+                    </label>
+                  )}
+                  <div className={g.btns} style={{ marginTop: 10 }}>
+                    <button type="button" onClick={share} disabled={!!busy || !shareTitle.trim()}>
+                      {t.shareSend}
+                    </button>
+                  </div>
+                </div>
+              )}
             </>
           ) : (
             <p className={g.hint}>{t.none}</p>
+          )}
+        </section>
+
+        {props.mine.length > 0 && (
+          <section className={g.section} aria-labelledby="h-mine">
+            <h2 id="h-mine">{t.mineTitle}</h2>
+            <ul className={s.imgs}>
+              {props.mine.map((m) => (
+                <li key={m.id}>
+                  <span>
+                    <b>{m.title}</b> · {t.status[m.status]}
+                    {m.js ? ` · ${m.jsApproved ? t.jsApprovedTag : t.jsPendingTag}` : ""}
+                  </span>
+                  <a className={g.b} href={`/frame?shared=${m.id}`} target="_blank" rel="noopener">
+                    {t.preview}
+                  </a>
+                  <button type="button" className={g.sm} onClick={() => unshare(m.id)} disabled={!!busy}>
+                    {t.unshare}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        <section className={g.section} aria-labelledby="h-gallery">
+          <h2 id="h-gallery">{t.galleryTitle}</h2>
+          <p className={g.hint}>{t.galleryHint}</p>
+          {props.gallery.length ? (
+            <ul className={s.gallery}>
+              {props.gallery.map((d) => (
+                <li key={d.id}>
+                  <iframe title={d.title} src={`/frame?shared=${d.id}`} sandbox={d.js ? "allow-scripts" : ""} loading="lazy" tabIndex={-1} />
+                  <div>
+                    <b>{d.title}</b>
+                    <small>
+                      {t.by(d.author)}
+                      {d.js ? ` · ${t.withJs}` : ""}
+                    </small>
+                  </div>
+                  <div className={g.btns}>
+                    <button type="button" onClick={() => use(d)} disabled={!!busy || !props.canStore}>
+                      {t.useIt}
+                    </button>
+                    <a className={g.b} href={`/frame?shared=${d.id}`} target="_blank" rel="noopener">
+                      {t.preview}
+                    </a>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className={g.hint}>{t.galleryEmpty}</p>
           )}
         </section>
 
@@ -482,7 +619,7 @@ function Work(props: {
               );
             })}
           </ul>
-        ) : (
+        ) : linked.length ? null : (
           <p className={g.hint}>{t.noImages}</p>
         )}
         {linked.length > 0 && <p className={g.hint}>{t.linked}: {linked.map((k) => PHOTO_FIELDS.find((p) => p.key === k)?.[lang]).join(", ")}</p>}

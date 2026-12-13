@@ -38,7 +38,8 @@ app/
     (protected)/checkins/   /admin/checkins = check-in photos (Photos.tsx), delete; checkin-actions.ts
     api/checkin/[id]/   Admin-only photo route: redirects to a 60-second signed Supabase link, or sends the local file
     (protected)/content/    /admin/content = form to edit content and photos (Editor.tsx)
-    (protected)/design/     /admin/design = import an own HTML invitation (DesignAdmin.tsx), see 03 "Own HTML design"
+    (protected)/design/     /admin/design = import an own HTML invitation (DesignAdmin.tsx), share it, use community templates; see 03
+    (protected)/gallery/    /admin/gallery = main admin reviews shared templates (Review.tsx)
     actions.ts          Server actions: login, logout, save
     guest-actions.ts    Server actions for the guest list: createGuests, loadGuests, removeGuest (login required)
     (the admin menu has its own EN / VI button using the same "lang" cookie)
