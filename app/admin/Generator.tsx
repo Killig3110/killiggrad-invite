@@ -10,7 +10,8 @@ import { adminText } from "@/lib/admin-dict";
 import { common, isLang, type Lang } from "@/lib/i18n";
 import { createGuests, loadGuests, reissueGuest, removeGuest, type GuestError, type GuestLink } from "./guest-actions";
 import s from "./generator.module.css";
-import { BulkExport, GuestExport, type Exp } from "./ExportDialogs";
+import { BulkExport, GuestExport, story, type Exp } from "./ExportDialogs";
+import { encode, slug } from "./export";
 import { useThemePreview } from "./useThemePreview";
 import IntroPreview from "./IntroPreview";
 
@@ -224,19 +225,18 @@ export default function Generator({ path, shareTemplate, shareTemplateEn, lang, 
 
   const copyInvite = () => withCurrent((g) => copy(fill(template, current, linkFor(g)), t.copiedInvite, g.id));
   const copyLinkOnly = () => withCurrent((g) => copy(linkFor(g), t.copiedLink, g.id));
-  /* Share sheet (phones): the card picture, the message and the link in one go. Messenger's encrypted chats show
-     no preview for the link, so the picture carries the guest's name instead. The picture is fetched once per guest
-     and kept: if fetching it outlasts the tap's permission to open the share sheet, the second tap shares at once. */
+  /* Share sheet: the guest's 9:16 card with its QR code (as in Export), the message and the link in one go.
+     Messenger's encrypted chats show no preview for the link, so the picture carries the invitation instead.
+     Drawing the card takes a few seconds, so it is made once per guest and kept: if that outlasts the tap's
+     permission to open the share sheet, the second tap shares at once. */
   const cards = useRef(new Map<string, File>());
   async function cardFile(g: GuestLink): Promise<File | null> {
     const have = cards.current.get(g.token);
     if (have) return have;
     try {
-      const res = await fetch(exp.og(g, 1));
-      if (!res.ok) return null;
-      const blob = await res.blob();
-      const type = blob.type || "image/jpeg";
-      const f = new File([blob], `thiep-${g.id}.${type.includes("png") ? "png" : "jpg"}`, { type });
+      setToast({ text: t.makingCard });
+      const { blob } = await encode(await story(exp, g), "jpg");
+      const f = new File([blob], `thiep-${slug(label(g))}.jpg`, { type: "image/jpeg" });
       cards.current.set(g.token, f);
       return f;
     } catch {
