@@ -252,3 +252,24 @@ create table if not exists public.custom_designs (
 alter table public.custom_designs add column if not exists js_allowed boolean not null default false;
 alter table public.custom_designs enable row level security;
 grant select, insert, update, delete on public.custom_designs to service_role;
+
+-- Shared design gallery: an owner offers their HTML design to everyone ("Chia sẻ mẫu" on /admin/design). The copy is
+-- stripped of their personal info (lib/shared-designs.ts) and waits for the main admin (/admin/gallery). Approved
+-- ones are listed for every account, credited to author. scripts = the copy kept JavaScript, js_approved = the main
+-- admin approved that JavaScript too (js_hash = its fingerprint: others may run exactly that code).
+create table if not exists public.shared_designs (
+  id           text primary key,
+  owner        text not null,
+  author       text not null default '',
+  title        text not null default '',
+  html         text not null check (length(html) <= 4194304),
+  scripts      boolean not null default false,
+  js_hash      text not null default '',
+  js_approved  boolean not null default false,
+  status       text not null default 'pending' check (status in ('pending', 'approved', 'rejected')),
+  created_at   timestamptz not null default now(),
+  reviewed_at  timestamptz
+);
+create index if not exists shared_designs_status_idx on public.shared_designs (status, created_at desc);
+alter table public.shared_designs enable row level security;
+grant select, insert, update, delete on public.shared_designs to service_role;

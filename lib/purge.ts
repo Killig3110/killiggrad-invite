@@ -13,6 +13,7 @@ import { deleteAccountRow, listAccountsWithDelete } from "./accounts";
 import { deleteInvite, getInvite, hasBlob } from "./content";
 import { deleteOwnerData } from "./store";
 import { deleteCustom } from "./custom-store";
+import { deleteSharedOf } from "./shared-designs";
 import { MAIN_OWNER, uploadPrefix } from "./owner";
 import { photosOf } from "./photo-cleanup";
 
@@ -46,6 +47,7 @@ export async function purgeAccount(owner: string) {
   await deletePhotos(owner).catch((e) => console.error("purge photos:", e));
   await deleteInvite(owner);
   await deleteCustom(owner).catch((e) => console.error("purge design:", e));
+  await deleteSharedOf(owner).catch((e) => console.error("purge shared designs:", e));
   await deleteAccountRow(owner);
 }
 

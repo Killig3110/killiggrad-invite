@@ -65,7 +65,7 @@ export default function AdminNav({ lang, name, main, invite, unread, owner, them
       { href: "/admin/day", label: t.day, icon: "pin" },
       { href: "/admin/checkins", label: t.checkins, icon: "camera", n: count("checkins") },
     ] },
-    { label: t.gAccount, items: main ? [{ href: "/admin/users", label: t.users, icon: "users" }, { href: "/admin/setup", label: t.setup, icon: "check" }] : [{ href: "/admin/account", label: t.account, icon: "user" }] },
+    { label: t.gAccount, items: main ? [{ href: "/admin/users", label: t.users, icon: "users" }, { href: "/admin/gallery", label: t.gallery, icon: "palette" }, { href: "/admin/setup", label: t.setup, icon: "check" }] : [{ href: "/admin/account", label: t.account, icon: "user" }] },
   ];
   const total = count("rsvp") + count("book") + count("checkins") + count("chat");
   const [open, setOpen] = useState(false);

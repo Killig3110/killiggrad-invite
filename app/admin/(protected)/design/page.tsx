@@ -7,6 +7,7 @@ import { customValues } from "@/lib/custom-render";
 import { buildView } from "@/lib/view";
 import { invitePath } from "@/lib/owner";
 import { canStore } from "@/lib/store";
+import { listShared } from "@/lib/shared-designs";
 import DesignAdmin, { type Candidate } from "./DesignAdmin";
 
 export const dynamic = "force-dynamic";
@@ -30,8 +31,14 @@ function candidates(owner: string, inv: Awaited<ReturnType<typeof getInvite>>): 
 }
 
 export default async function Page() {
-  const { owner } = await requireAdmin();
-  const [lang, invite, design] = await Promise.all([adminLang(), getInvite(owner), getCustom(owner)]);
+  const { owner, name } = await requireAdmin();
+  const [lang, invite, design, gallery, mine] = await Promise.all([
+    adminLang(),
+    getInvite(owner),
+    getCustom(owner),
+    listShared({ status: "approved" }).catch(() => []),
+    listShared({ owner }).catch(() => []),
+  ]);
   return (
     <DesignAdmin
       lang={lang}
@@ -44,6 +51,9 @@ export default async function Page() {
       canStore={canStore()}
       store={hasBlob() ? "blob" : canSave() ? "local" : "none"}
       owner={owner}
+      me={name}
+      gallery={gallery.map((d) => ({ id: d.id, title: d.title, author: d.author, js: d.js_approved, mine: d.owner === owner }))}
+      mine={mine.map((d) => ({ id: d.id, title: d.title, status: d.status, js: d.scripts, jsApproved: d.js_approved }))}
     />
   );
 }

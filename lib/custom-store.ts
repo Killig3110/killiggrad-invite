@@ -6,6 +6,7 @@ import "server-only";
 import { cache } from "react";
 import { MAIN_OWNER } from "./owner";
 import { canStore, hasSupabase, readLocal, rest, writeLocal } from "./store";
+import { jsApprovedFor } from "./shared-designs";
 
 export type CustomDesign = {
   owner: string;
@@ -55,8 +56,11 @@ export const getCustom = cache(async (owner: string): Promise<CustomDesign | nul
     const d = await read(owner);
     if (!d) return null;
     const ok = mayRunJs(owner, d);
-    // Taking the permission back turns scripts off at once, without touching what was saved
-    return { ...d, js_allowed: d.js_allowed === true, scripts: d.scripts && ok, draft_scripts: d.draft_scripts && ok };
+    // Taking the permission back turns scripts off at once, without touching what was saved. Without the permission,
+    // JavaScript the main admin approved in the shared gallery (exactly that code) still runs.
+    const scripts = d.scripts && (ok || (await jsApprovedFor(d.html)));
+    const draftScripts = d.draft_scripts && (ok || (await jsApprovedFor(d.draft)));
+    return { ...d, js_allowed: d.js_allowed === true, scripts, draft_scripts: draftScripts };
   } catch {
     return null;
   }
