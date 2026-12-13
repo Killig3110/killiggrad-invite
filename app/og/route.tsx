@@ -1,4 +1,5 @@
 import { ImageResponse } from "next/og";
+import sharp from "sharp";
 import { loadFonts, loadPhoto } from "./assets";
 import { capitalize, initials } from "@/lib/invite";
 import { getInvite } from "@/lib/content";
@@ -78,10 +79,15 @@ export async function GET(req: Request) {
         <div style={{ display: "flex", width: 1200, height: 630, transform: `scale(${scale})`, transformOrigin: "top left" }}>{style(ctx)}</div>
       </div>
     );
-  return new ImageResponse(body, {
-    width: 1200 * scale,
-    height: 630 * scale,
-    fonts,
-    headers: { "Cache-Control": admin ? "private, no-store" : "public, max-age=3600, s-maxage=3600, stale-while-revalidate=86400" },
-  });
+  const cache = admin ? "private, no-store" : "public, max-age=3600, s-maxage=3600, stale-while-revalidate=86400";
+  const png = new ImageResponse(body, { width: 1200 * scale, height: 630 * scale, fonts, headers: { "Cache-Control": cache } });
+  if (scale > 1) return png; // the admin export stays a sharp PNG
+  // Chat previews as JPEG: the PNG of a design with a photo runs to 600 KB+, and Zalo and end-to-end encrypted
+  // Messenger chats drop preview images over ~300 KB (the link then shows bare). JPEG keeps it near 100 KB.
+  try {
+    const jpg = await sharp(Buffer.from(await png.arrayBuffer())).jpeg({ quality: 82, mozjpeg: true }).toBuffer();
+    return new Response(new Uint8Array(jpg), { headers: { "Content-Type": "image/jpeg", "Cache-Control": cache } });
+  } catch {
+    return new ImageResponse(body, { width: 1200, height: 630, fonts, headers: { "Cache-Control": cache } });
+  }
 }

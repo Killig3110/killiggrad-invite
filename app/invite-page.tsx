@@ -106,7 +106,7 @@ export async function inviteMetadata(owner: string, p: Params): Promise<Metadata
   return {
     title,
     description,
-    openGraph: { type: "website", locale: lang === "en" ? "en_GB" : "vi_VN", title, description, images: [{ url: image, width: 1200, height: 630 }] },
+    openGraph: { type: "website", locale: lang === "en" ? "en_GB" : "vi_VN", title, description, images: [{ url: image, width: 1200, height: 630, type: "image/jpeg" }] },
     twitter: { card: "summary_large_image", title, description, images: [image] },
   };
 }
