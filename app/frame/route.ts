@@ -16,7 +16,6 @@ import { canStore } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
 
-const dev = process.env.NODE_ENV !== "production";
 /** scripts = the design keeps its own JavaScript (main admin's choice): inline scripts may run, still with no network
     and inside the sandbox (opaque origin: no cookies, storage, or access to the site) */
 const frameCsp = (scripts: boolean) =>
@@ -24,7 +23,8 @@ const frameCsp = (scripts: boolean) =>
     "default-src 'none'",
     "style-src 'unsafe-inline' https://fonts.googleapis.com",
     "font-src https://fonts.gstatic.com data:",
-    `img-src data: blob: https://*.public.blob.vercel-storage.com${dev ? " 'self'" : ""}`,
+    // 'self' = the invite's own photos in public/ (photo fields such as {{anh_chan_dung}})
+    "img-src 'self' data: blob: https://*.public.blob.vercel-storage.com",
     "media-src https://*.public.blob.vercel-storage.com",
     scripts ? "script-src 'unsafe-inline'" : "script-src 'none'",
     "form-action 'none'",
