@@ -105,7 +105,7 @@ export default function Generator({ path, shareTemplate, shareTemplateEn, lang, 
   const [filter, setFilter] = useState<Filter>("all");
   const [old, setOld] = useState<OldSaved[]>([]);
   const [error, setError] = useState<GuestError | null>(null);
-  const [toast, setToast] = useState<{ text: string; markId?: string } | null>(null);
+  const [toast, setToast] = useState<{ text: string; markId?: string; stay?: boolean } | null>(null); // stay: until replaced
   const [canShare, setCanShare] = useState(false); // share sheet, offered on phones
   const [canCopyCard, setCanCopyCard] = useState(false); // card picture to the clipboard, offered on computers
   const [qrFor, setQrFor] = useState<GuestLink | null>(null);
@@ -133,8 +133,8 @@ export default function Generator({ path, shareTemplate, shareTemplateEn, lang, 
   }, []);
 
   useEffect(() => {
-    if (!toast) return;
-    const id = setTimeout(() => setToast(null), toast.markId ? 4000 : 1800);
+    if (!toast || toast.stay) return;
+    const id = setTimeout(() => setToast(null), toast.markId ? 4000 : toast.text.length > 40 ? 5000 : 1800);
     return () => clearTimeout(id);
   }, [toast]);
 
@@ -227,29 +227,43 @@ export default function Generator({ path, shareTemplate, shareTemplateEn, lang, 
   const copyLinkOnly = () => withCurrent((g) => copy(linkFor(g), t.copiedLink, g.id));
   /* Share sheet: the guest's 9:16 card with its QR code (as in Export), the message and the link in one go.
      Messenger's encrypted chats show no preview for the link, so the picture carries the invitation instead.
-     Drawing the card takes a few seconds, so it is made once per guest and kept: if that outlasts the tap's
-     permission to open the share sheet, the second tap shares at once. */
+     Drawing the card takes a few seconds (longer on a phone), by which time the phone no longer lets the page open
+     the share sheet. So the first tap makes the card, with a message that stays until it is done, and the guest's
+     button turns into Send now; that tap shares at once. A card that can't be made is shared as message and link. */
   const cards = useRef(new Map<string, File>());
+  const [cardState, setCardState] = useState<Record<string, "making" | "ready" | "failed">>({});
+  const markCard = (token: string, st: "making" | "ready" | "failed") => setCardState((m) => ({ ...m, [token]: st }));
   async function cardFile(g: GuestLink): Promise<File | null> {
     const have = cards.current.get(g.token);
     if (have) return have;
+    markCard(g.token, "making");
+    setToast({ text: t.makingCard, stay: true });
     try {
-      setToast({ text: t.makingCard });
       const { blob } = await encode(await story(exp, g), "jpg");
       const f = new File([blob], `thiep-${slug(label(g))}.jpg`, { type: "image/jpeg" });
       cards.current.set(g.token, f);
+      markCard(g.token, "ready");
       return f;
     } catch {
+      markCard(g.token, "failed");
       return null;
     }
   }
-  const sharing = useRef(false); // one share sheet at a time: a second tap while the picture loads would open two
+  const sharing = useRef(false); // one share sheet (or one card being made) at a time
   async function shareGuest(g: GuestLink, text: string, l: Lang) {
     if (sharing.current) return;
+    const title = adminText[l].gen.shareTitle;
+    const file = cards.current.get(g.token);
+    if (!file && cardState[g.token] !== "failed") {
+      // First tap: make the card now, share on the next tap
+      sharing.current = true;
+      const made = await cardFile(g);
+      sharing.current = false;
+      setToast({ text: made ? t.shareReady : t.cardFailed });
+      return;
+    }
     sharing.current = true;
     try {
-      const title = adminText[l].gen.shareTitle;
-      const file = await cardFile(g);
       // With a picture, apps often drop the url field, so the link goes in the text
       const withPic = file && navigator.canShare?.({ files: [file] }) ? { title, text, files: [file] } : null;
       // Some apps (Zalo) keep only the picture, so the message is on the clipboard to paste after it
@@ -264,12 +278,15 @@ export default function Generator({ path, shareTemplate, shareTemplateEn, lang, 
         await navigator.share(withPic ?? { title, text: text.replace(linkFor(g), "").trim(), url: linkFor(g) });
         setToast({ text: copied ? t.sharedPasteMsg : t.copied, markId: sent.has(g.id) ? undefined : g.id });
       } catch (e) {
-        if ((e as Error)?.name === "NotAllowedError" && withPic) setToast({ text: t.shareReady });
+        if ((e as Error)?.name !== "AbortError") setToast({ text: t.shareFailed });
       }
     } finally {
       sharing.current = false;
     }
   }
+  /** Label of a guest's Share button: Share, Making…, or Send now once their card is ready */
+  const shareLabel = (g: GuestLink | null, idle: string) =>
+    g && cardState[g.token] === "making" ? t.makingShort : g && cardState[g.token] === "ready" ? t.sendNow : idle;
   /** The card picture to the clipboard as PNG (what browsers accept), to paste into a chat */
   async function copyCard(g: GuestLink) {
     const png = (async () => {
@@ -532,8 +549,8 @@ export default function Generator({ path, shareTemplate, shareTemplateEn, lang, 
                   {busy ? t.making : t.copyInvite}
                 </button>
                 {canShare && (
-                  <button type="button" className={s.main1} disabled={!hasCurrent || busy} onClick={share}>
-                    {t.share}
+                  <button type="button" className={s.main1} disabled={!hasCurrent || busy || (!!existing && cardState[existing.token] === "making")} onClick={share}>
+                    {shareLabel(existing, t.share)}
                   </button>
                 )}
                 {canCopyCard && existing && (
@@ -699,8 +716,8 @@ export default function Generator({ path, shareTemplate, shareTemplateEn, lang, 
                             {t.copy}
                           </button>
                           {canShare && (
-                            <button type="button" className={s.sm} onClick={() => shareGuest(g, msgFor(g), asGuest(g).lang ?? "vi")} aria-label={t.shareOf(label(g))}>
-                              {t.shareRow}
+                            <button type="button" className={s.sm} disabled={cardState[g.token] === "making"} onClick={() => shareGuest(g, msgFor(g), asGuest(g).lang ?? "vi")} aria-label={t.shareOf(label(g))}>
+                              {shareLabel(g, t.shareRow)}
                             </button>
                           )}
                           {canCopyCard && (
@@ -766,7 +783,7 @@ export default function Generator({ path, shareTemplate, shareTemplateEn, lang, 
             {busy ? t.making : t.copyInvite}
           </button>
           {canShare && (
-            <button type="button" disabled={!hasCurrent || busy} onClick={share} aria-label={t.share}>
+            <button type="button" disabled={!hasCurrent || busy || (!!existing && cardState[existing.token] === "making")} onClick={share} aria-label={shareLabel(existing, t.share)}>
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
                 <path d="M12 3v13M7 8l5-5 5 5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5" />
               </svg>
