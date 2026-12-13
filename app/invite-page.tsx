@@ -11,7 +11,7 @@ import { canStore, getRsvp, listCheckins, listMessages } from "@/lib/store";
 import { contactLinks } from "@/lib/contact";
 import { checkinOpen } from "@/lib/checkin";
 import { isOwner } from "@/lib/auth";
-import { MAIN_OWNER } from "@/lib/owner";
+import { MAIN_OWNER, invitePath } from "@/lib/owner";
 import { requestOrigin } from "@/lib/site";
 import { buildView } from "@/lib/view";
 import { common, LANG_COOKIE, pickLang, type Lang } from "@/lib/i18n";
@@ -103,11 +103,14 @@ export async function inviteMetadata(owner: string, p: Params): Promise<Metadata
   if (guest && to) q.set("to", to);
   if (lang !== "vi") q.set("lang", lang);
   if (owner !== MAIN_OWNER) q.set("u", owner);
-  const image = `${await requestOrigin()}/og?${q}`; // same domain as the link, see requestOrigin
+  const origin = await requestOrigin(); // same domain as the link, see requestOrigin
+  const image = `${origin}/og?${q}`;
+  // og:url = this guest's link as sent (Facebook's debugger asks for it)
+  const url = `${origin}${invitePath(owner)}${guest && to ? `?${new URLSearchParams({ to })}` : ""}`;
   return {
     title,
     description,
-    openGraph: { type: "website", locale: lang === "en" ? "en_GB" : "vi_VN", title, description, images: [{ url: image, width: 1200, height: 630, type: "image/jpeg" }] },
+    openGraph: { type: "website", url, locale: lang === "en" ? "en_GB" : "vi_VN", title, description, images: [{ url: image, width: 1200, height: 630, type: "image/jpeg" }] },
     twitter: { card: "summary_large_image", title, description, images: [image] },
   };
 }
