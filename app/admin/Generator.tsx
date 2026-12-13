@@ -64,6 +64,10 @@ type Props = {
   english: boolean;
   /** The graduate's short name: the sender on printed QR cards */
   host: string;
+  /** The owner's own HTML design is on: guests see it, so the 9:16 export uses it */
+  ownDesign?: boolean;
+  /** Date line for the 9:16 export of the own design, per language */
+  when?: { vi: string; en: string };
 };
 
 /** A stored guest as the Guest shape used by the rest of the page */
@@ -76,7 +80,7 @@ const asGuest = (g: GuestLink): Guest => ({
 const sameGuest = (a: Guest, b: Guest) =>
   a.prefix === b.prefix && a.name === b.name && (a.template ?? "") === (b.template ?? "") && (a.lang ?? "vi") === (b.lang ?? "vi");
 
-export default function Generator({ path, shareTemplate, shareTemplateEn, lang, problems, monogram, ready, english, host }: Props) {
+export default function Generator({ path, shareTemplate, shareTemplateEn, lang, problems, monogram, ready, english, host, ownDesign = false, when = { vi: "", en: "" } }: Props) {
   const t = adminText[lang].gen;
   const tplName = (id?: string) => {
     const o = templateOptions.find((x) => x.id === id);
@@ -322,7 +326,9 @@ export default function Generator({ path, shareTemplate, shareTemplateEn, lang, 
     link: linkFor,
     og: (g, scale) =>
       `/og?${new URLSearchParams({ ...(g.template ? { t: g.template } : {}), to: g.token, ...(asGuest(g).lang === "en" ? { lang: "en" } : {}), ...site, ...(scale > 1 ? { scale: String(scale) } : {}) })}`,
-    story: (g) => `/og/story?${new URLSearchParams({ ...(g.template ? { t: g.template } : {}), to: g.token, ...(asGuest(g).lang === "en" ? { lang: "en" } : {}), ...site })}`,
+    story: (g) => `/og/poster?${new URLSearchParams({ ...(g.template ? { t: g.template } : {}), to: g.token, ...(asGuest(g).lang === "en" ? { lang: "en" } : {}), ...site })}`,
+    frame: (g) => (ownDesign ? `/frame?${new URLSearchParams({ to: g.token, ...site })}` : null),
+    when: (g) => (asGuest(g).lang === "en" ? when.en : when.vi),
   };
   const ogSrc = existing
     ? `/og?${new URLSearchParams({ t: tpl || existing.template || "", to: existing.token, ...(cardLang === "en" ? { lang: "en" } : {}), ...site })}`

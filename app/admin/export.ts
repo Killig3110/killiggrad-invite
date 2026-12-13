@@ -1,7 +1,9 @@
 /* Export from the Send invites page, made in the browser:
    - a printable QR card: site logo, a QR code with the logo in its middle, the guest's name and the sender's name;
    - the guest's card image (the /og preview in their template, drawn at 2x = 2400 × 1260);
-   - a compact 9:16 invitation (1080 × 1920, drawn by /og/story) with the date, venue and a QR code to their link;
+   - a compact 9:16 invitation (1080 × 1920) with the date, venue and a QR code to their link: the template's poster
+     (/og/poster, real HTML in a hidden iframe), or, when the owner's own HTML design is on, the first screen of that
+     design with a card holding the guest's name and QR code;
    as PNG, JPG or PDF, one guest at a time or many at once (PNG/JPG in a ZIP, PDF with one page per file).
    pdf-lib and fflate are loaded only when an export starts. */
 import QRCode from "qrcode";
@@ -149,7 +151,7 @@ export async function qrCard(link: string, text: QrText): Promise<HTMLCanvasElem
   return c;
 }
 
-/** An image drawn on the server: the guest's card from /og at 2x, or their 9:16 invitation from /og/story */
+/** The guest's card image from /og at 2x */
 export async function cardImage(ogUrl: string): Promise<HTMLImageElement> {
   const r = await fetch(ogUrl, { cache: "no-store" });
   if (!r.ok) throw new Error(`og ${r.status}`);
@@ -161,16 +163,14 @@ export async function cardImage(ogUrl: string): Promise<HTMLImageElement> {
   }
 }
 
-/** The whole card as the guest sees it on a phone (430px wide, drawn at up to 3x), envelope already open.
-    Loads the guest's link with ?shot=1 in a hidden iframe; app/ShotHelper.tsx inside it draws the page. */
-export function fullCard(link: string, width = 430): Promise<HTMLImageElement> {
+/** Draw a same-origin page that runs app/ShotHelper.tsx: loaded in a hidden iframe of the given size, it draws itself
+    at `scale` and posts the image back. */
+function shotPage(url: string, width: number, height: number, scale: number): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const f = document.createElement("iframe");
     f.setAttribute("aria-hidden", "true");
     f.tabIndex = -1;
-    Object.assign(f.style, { position: "fixed", left: "0", top: "0", width: `${width}px`, height: "900px", opacity: "0", pointerEvents: "none", zIndex: "-1", border: "0" });
-    const u = new URL(link, location.href);
-    u.searchParams.set("shot", "1");
+    Object.assign(f.style, { position: "fixed", left: "0", top: "0", width: `${width}px`, height: `${height}px`, opacity: "0", pointerEvents: "none", zIndex: "-1", border: "0" });
     const done = (err?: Error, img?: HTMLImageElement) => {
       clearTimeout(timer);
       window.removeEventListener("message", onMsg);
@@ -182,20 +182,134 @@ export function fullCard(link: string, width = 430): Promise<HTMLImageElement> {
     const onMsg = (e: MessageEvent) => {
       if (e.origin !== location.origin || e.source !== f.contentWindow) return;
       const m = e.data as { kg?: string; blob?: Blob; error?: string };
-      if (m.kg === "shot-ready") f.contentWindow?.postMessage({ kg: "shot", scale: 3 }, location.origin);
+      if (m.kg === "shot-ready") f.contentWindow?.postMessage({ kg: "shot", scale }, location.origin);
       else if (m.kg === "shot-fail") done(new Error(m.error));
       else if (m.kg === "shot-done" && m.blob) {
-        const url = URL.createObjectURL(m.blob);
-        loadImage(url)
+        const u = URL.createObjectURL(m.blob);
+        loadImage(u)
           .then((img) => done(undefined, img))
           .catch((er) => done(er))
-          .finally(() => setTimeout(() => URL.revokeObjectURL(url), 5000));
+          .finally(() => setTimeout(() => URL.revokeObjectURL(u), 5000));
       }
     };
     window.addEventListener("message", onMsg);
-    f.src = u.toString();
+    f.src = url;
     document.body.appendChild(f);
   });
+}
+
+/** The whole card as the guest sees it on a phone (430px wide, drawn at up to 3x), envelope already open.
+    Loads the guest's link with ?shot=1 in a hidden iframe; app/ShotHelper.tsx inside it draws the page. */
+export function fullCard(link: string, width = 430): Promise<HTMLImageElement> {
+  const u = new URL(link, location.href);
+  u.searchParams.set("shot", "1");
+  return shotPage(u.toString(), width, 900, 3);
+}
+
+/** The template's 9:16 poster (/og/poster, 540 × 960 drawn at 2x = 1080 × 1920) */
+export const poster = (url: string) => shotPage(url, 540, 960, 2);
+
+export type CustomText = { dear: string; to: string; when: string; scan: string };
+
+/** 9:16 image of the owner's own HTML design: its first screen (432 × 768, drawn at 2.5x = 1080 × 1920) as the guest
+    sees it (/frame fills in their name), with a card at the bottom holding the guest's name, the date and a QR code
+    to their link. The design is put in an iframe with sandbox="allow-same-origin" and NO allow-scripts, so its HTML
+    (already cleaned by the server) can be read and drawn here but nothing in it can run. */
+export async function customPoster(frameUrl: string, link: string, text: CustomText): Promise<HTMLCanvasElement> {
+  const r = await fetch(frameUrl, { cache: "no-store" });
+  if (!r.ok) throw new Error(`frame ${r.status}`);
+  const html = await r.text();
+  const VW = 432;
+  const VH = 768;
+  const f = document.createElement("iframe");
+  f.setAttribute("sandbox", "allow-same-origin");
+  f.setAttribute("aria-hidden", "true");
+  Object.assign(f.style, { position: "fixed", left: "0", top: "0", width: `${VW}px`, height: `${VH}px`, opacity: "0", pointerEvents: "none", zIndex: "-1", border: "0" });
+  try {
+    await new Promise<void>((ok) => {
+      f.onload = () => ok();
+      f.srcdoc = html;
+      document.body.appendChild(f);
+    });
+    const doc = f.contentDocument!;
+    const imgs = [...doc.images];
+    await Promise.all(imgs.map((img) => (img.complete ? img.decode().catch(() => {}) : new Promise((r2) => ((img.onload = r2), (img.onerror = r2))))));
+    await doc.fonts?.ready;
+    await new Promise((r2) => setTimeout(r2, 600));
+    const { domToCanvas } = await import("modern-screenshot");
+    const bg = getComputedStyle(doc.body).backgroundColor;
+    const shot = await domToCanvas(doc.documentElement, {
+      width: VW,
+      height: VH,
+      scale: 2.5,
+      backgroundColor: bg && bg !== "rgba(0, 0, 0, 0)" ? bg : "#ffffff",
+    });
+    return await withGuestCard(shot, link, text);
+  } finally {
+    f.remove();
+  }
+}
+
+/** Puts a white card with the guest's name, the date and the QR code at the bottom of a 1080 × 1920 image */
+async function withGuestCard(shot: HTMLCanvasElement, link: string, text: CustomText) {
+  const W = 1080;
+  const H = 1920;
+  const c = document.createElement("canvas");
+  c.width = W;
+  c.height = H;
+  const ctx = c.getContext("2d")!;
+  ctx.drawImage(shot, 0, 0, W, H);
+  await document.fonts?.ready;
+  const fam = fontFamily();
+  // soft shade so the card reads on any design
+  const g = ctx.createLinearGradient(0, H - 560, 0, H);
+  g.addColorStop(0, "rgba(0,0,0,0)");
+  g.addColorStop(1, "rgba(0,0,0,.45)");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, H - 560, W, 560);
+  const x = 56;
+  const y = H - 56 - 340;
+  const w = W - 112;
+  const h = 340;
+  ctx.save();
+  ctx.shadowColor = "rgba(0,0,0,.25)";
+  ctx.shadowBlur = 40;
+  ctx.shadowOffsetY = 12;
+  ctx.fillStyle = "#ffffff";
+  roundRect(ctx, x, y, w, h, 40);
+  ctx.fill();
+  ctx.restore();
+  const Q = 280;
+  const qr = document.createElement("canvas");
+  await QRCode.toCanvas(qr, link, { errorCorrectionLevel: "H", margin: 1, width: Q, color: { dark: "#000000", light: "#ffffff" } });
+  const qx = x + w - Q - 30;
+  const qy = y + 30;
+  ctx.drawImage(qr, qx, qy, Q, Q);
+  const img = await siteLogo().catch(() => null);
+  if (img) {
+    const L = 56;
+    ctx.fillStyle = "#ffffff";
+    roundRect(ctx, qx + Q / 2 - L / 2 - 6, qy + Q / 2 - L / 2 - 6, L + 12, L + 12, 14);
+    ctx.fill();
+    ctx.drawImage(img, qx + Q / 2 - L / 2, qy + Q / 2 - L / 2, L, L);
+  }
+  const tx = x + 44;
+  const maxW = qx - tx - 30;
+  ctx.textAlign = "left";
+  ctx.textBaseline = "alphabetic";
+  ctx.fillStyle = "#6b5b4d";
+  ctx.font = `500 36px ${fam}`;
+  ctx.fillText(text.dear, tx, y + 84);
+  ctx.fillStyle = "#1a1512";
+  fit(ctx, text.to, 800, 76, 36, maxW, fam);
+  ctx.fillText(text.to, tx, y + 170);
+  ctx.fillStyle = "#3a3029";
+  fit(ctx, text.when, 600, 34, 22, maxW, fam);
+  ctx.fillText(text.when, tx, y + 232);
+  ctx.fillStyle = "#8a7b6c";
+  fit(ctx, text.scan, 500, 30, 20, maxW, fam);
+  ctx.fillText(text.scan, tx, y + 292);
+  return c;
 }
 
 /** Draw a source on a canvas and encode it (JPG gets a white background) */

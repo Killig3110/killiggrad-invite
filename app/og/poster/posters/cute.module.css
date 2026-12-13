@@ -1,0 +1,19 @@
+.root{position:relative;width:540px;height:960px;overflow:hidden;background:linear-gradient(180deg,#ffd6e3 0%,#fff0f5 55%,#e6fff4 100%);color:#6b2c48}
+.root::before{content:"";position:absolute;inset:0;background-image:radial-gradient(#ffb3c7 3px,transparent 3.5px),radial-gradient(#a8e6cf 3px,transparent 3.5px);background-size:46px 46px;background-position:0 0,23px 23px;opacity:.55}
+.bubble{position:absolute;left:60px;right:60px;top:26px;background:#fff;border-radius:24px;padding:10px 16px;text-align:center;box-shadow:0 8px 20px rgba(255,122,168,.25)}
+.bubble::after{content:"";position:absolute;left:50%;bottom:-14px;margin-left:-14px;border:14px solid transparent;border-top-color:#fff;border-bottom:0}
+.bubble b{display:block;font-size:30px;color:#ff5c93;line-height:1.1}
+.bubble span{font-size:15px}
+.chick{position:absolute;left:50%;top:112px;width:100px;margin-left:-50px}
+.title{position:absolute;left:10px;right:10px;top:216px;margin:0;text-align:center;font-weight:800;font-size:50px;line-height:1;text-shadow:0 3px 0 #fff,0 6px 0 rgba(107,44,72,.15)}
+.sub{position:absolute;left:0;right:0;top:278px;text-align:center;font-size:14px;font-weight:700;color:#9a5a75}
+.oval{position:absolute;left:120px;top:306px;width:300px;height:330px;border-radius:50%;overflow:hidden;border:10px solid #ff9ec0;box-shadow:0 0 0 8px #fff,0 18px 30px rgba(255,122,168,.35);background:#fff}
+.heart{position:absolute;right:104px;top:590px;font-size:40px;color:#ff5c93;transform:rotate(14deg)}
+.pills{position:absolute;left:28px;top:660px;width:300px;display:grid;gap:8px}
+.pills>div{border-radius:20px;padding:8px 14px;line-height:1.15}
+.pills small{display:block;font-size:12px;font-weight:700;opacity:.75}
+.pills b{display:block;font-size:22px;line-height:1.1}
+.pills span{font-size:12.5px}
+.p1{background:#ffe0ec}.p2{background:#fff1b8}.p3{background:#d7f5e8}
+.qrCard{position:absolute;right:28px;top:680px;width:166px;background:#fff;border-radius:28px;border:5px solid #a8e6cf;padding:14px 8px 12px;box-sizing:border-box;box-shadow:0 10px 24px rgba(92,214,163,.3)}
+.scan{font-size:13px;font-weight:700;text-align:center;margin-top:6px}

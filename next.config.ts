@@ -15,8 +15,8 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
-  // Make sure the image fonts (and the logo of the 9:16 image) are bundled with the /og routes on deploy
-  outputFileTracingIncludes: { "/og": ["./assets/**/*"], "/og/story": ["./assets/**/*", "./app/icon.png"] },
+  // Make sure the preview image fonts are bundled with the /og route on deploy
+  outputFileTracingIncludes: { "/og": ["./assets/**/*"] },
   // Photos uploaded on the admin page live on Vercel Blob
   images: { remotePatterns: [{ protocol: "https", hostname: "*.public.blob.vercel-storage.com" }] },
   poweredByHeader: false,

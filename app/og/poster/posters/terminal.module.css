@@ -1,0 +1,31 @@
+.root{position:relative;width:540px;height:960px;overflow:hidden;background:#0b0f14;color:#e6edf3;padding:22px;box-sizing:border-box}
+.root::before{content:"";position:absolute;inset:22px;border-radius:14px;background:#11161d;border:1px solid #2b3542;box-shadow:0 0 60px rgba(90,247,142,.08)}
+.bar{position:relative;display:flex;align-items:center;gap:8px;height:40px;padding:0 16px;border-bottom:1px solid #2b3542}
+.bar i{width:13px;height:13px;border-radius:50%}
+.bar span{margin-left:auto;margin-right:auto;font-size:13px;color:#8b98a5;transform:translateX(-30px)}
+.body{position:relative;padding:18px 20px;font-size:15px;line-height:1.5}
+.comment{color:#6b7785;font-size:13px}
+.title{margin:0 0 8px;font-weight:800;font-size:46px;line-height:1.05;color:#5af78e;text-shadow:0 0 18px rgba(90,247,142,.45);text-transform:uppercase}
+.cmd{color:#e6edf3;margin-top:8px}
+.p{color:#57c7ff}
+.out{padding-left:2px}
+.yellow{color:#f3f99d;font-size:20px}
+.dim{color:#8b98a5;font-size:12px}
+.row{display:flex;gap:14px;margin-top:10px}
+.pic{position:relative;width:210px;height:290px;border:1px solid #2b3542;border-radius:6px;overflow:hidden;background:#fff;flex:none}
+.lines{position:absolute;inset:0;background:repeating-linear-gradient(180deg,rgba(0,0,0,.08) 0 2px,transparent 2px 4px)}
+.picName{position:absolute;left:0;right:0;bottom:0;background:rgba(17,22,29,.85);font-size:11px;color:#8b98a5;padding:3px 8px}
+.right{flex:1;min-width:0}
+.right .cmd{margin-top:0}
+.box{margin-top:8px;border:1px dashed #5af78e;border-radius:6px;padding:8px 10px;background:rgba(90,247,142,.06)}
+.box small{display:block;color:#8b98a5;font-size:11px;letter-spacing:1px}
+.box b{display:block;color:#5af78e;font-size:30px;line-height:1.1;text-shadow:0 0 14px rgba(90,247,142,.5);word-break:break-word}
+.ok{color:#5af78e;font-size:12px;margin-top:6px}
+.kv{display:grid;grid-template-columns:82px 1fr;gap:3px 8px;margin-top:4px}
+.kv span{color:#ff6ac1}
+.kv b{font-weight:400}
+.kv small{display:block;color:#8b98a5;font-size:12px}
+.qrRow{display:flex;gap:16px;align-items:center;margin-top:16px;padding-top:14px;border-top:1px solid #2b3542}
+.qr{padding:8px;background:#fff;border-radius:8px}
+.green{color:#5af78e;margin-top:4px}
+.cursor i{display:inline-block;width:10px;height:18px;background:#5af78e;vertical-align:middle}
