@@ -105,7 +105,7 @@ export const landingText = {
           title: "Chia sẻ và an toàn",
           items: [
             ["poster", "Poster 9:16, PDF, mã QR", "Xuất ảnh đăng story, ảnh toàn bộ thiệp, thẻ QR có tên khách; tải hàng loạt thành PDF hoặc ZIP."],
-            ["album", "Trang tổng kết sau buổi lễ", "Sau ngày lễ, thiệp tự chuyển thành trang kỷ niệm: ảnh buổi lễ, lời chúc, con số, và video 9:16 để đăng story."],
+            ["album", "Trang tổng kết sau buổi lễ", "Sau ngày lễ, thiệp tự chuyển thành trang kỷ niệm: ảnh buổi lễ, lời chúc, con số, và video 9:16 dựng theo nhịp nhạc kiểu CapCut, có nhạc nền riêng, để đăng story."],
             ["shield", "Bảo mật cẩn thận", "Mật khẩu băm scrypt, giới hạn số lần thử, chính sách CSP chặt; HTML tải lên được làm sạch và chạy trong khung cách ly."],
           ],
         },
@@ -207,7 +207,7 @@ export const landingText = {
           title: "Sharing and safety",
           items: [
             ["poster", "9:16 poster, PDF, QR code", "Export a story image, the whole card as one image, or a QR card with the guest's name; bulk download as PDF or ZIP."],
-            ["album", "After-ceremony recap", "After the day, the card turns into a keepsake page: ceremony photos, wishes, numbers and a 9:16 video for stories."],
+            ["album", "After-ceremony recap", "After the day, the card turns into a keepsake page: ceremony photos, wishes, numbers and a 9:16 video cut to the beat like a CapCut edit, with its own music, for stories."],
             ["shield", "Security done carefully", "scrypt-hashed passwords, login throttling, a strict CSP; uploaded HTML is cleaned and runs in an isolated frame."],
           ],
         },
