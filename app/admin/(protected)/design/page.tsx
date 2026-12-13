@@ -38,7 +38,7 @@ export default async function Page() {
       path={invitePath(owner)}
       frame={`/frame${owner === "main" ? "" : `?u=${owner}`}`}
       saved={design?.html ? { html: design.html, enabled: design.enabled, scripts: design.scripts, name: design.name, updatedAt: design.updated_at } : null}
-      scriptsAllowed={scriptsAllowed(owner)}
+      scriptsAllowed={await scriptsAllowed(owner)}
       sample={customValues({ prefix: "anh", name: "Tuấn" }, invite, owner)}
       candidates={candidates(owner, invite)}
       canStore={canStore()}

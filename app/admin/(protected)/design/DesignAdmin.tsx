@@ -21,6 +21,7 @@ import s from "./design.module.css";
 export type Candidate = { key: PlaceholderKey; texts: string[]; on: boolean };
 type Saved = { html: string; enabled: boolean; scripts: boolean; name: string; updatedAt: string } | null;
 type Report = { removed: Record<string, number>; externalImages: string[] };
+type JsScan = { ok: boolean; findings: { level: "block" | "warn"; code: string; where: string; line?: number }[] } | null;
 
 /* ---------- Text replacement on parsed HTML (text nodes only: never inside tags, attributes or CSS) ---------- */
 function parse(html: string) {
@@ -121,6 +122,7 @@ export default function DesignAdmin(props: {
   const [raw, setRaw] = useState(""); // the file as picked, to clean it again if the scripts choice changes
   const [scripts, setScripts] = useState(false);
   const [hasScripts, setHasScripts] = useState(false);
+  const [scan, setScan] = useState<JsScan>(null);
   const [busy, setBusy] = useState("");
   const [msg, setMsg] = useState("");
   const [round, setRound] = useState(0); // a new file or "Keep editing" starts the steps below afresh
@@ -139,6 +141,8 @@ export default function DesignAdmin(props: {
     try {
       const j = await call({ op: "check", html: text, scripts: keep });
       setDraft(j.html);
+      setScan(j.js ?? null);
+      setScripts(j.scripts === true); // asked, allowed and passed the scan
       setReport({ removed: j.removed, externalImages: j.externalImages });
       setRound((r) => r + 1);
     } catch (e) {
@@ -231,7 +235,7 @@ export default function DesignAdmin(props: {
                 <a className={g.sm} href={props.frame} target="_blank" rel="noopener">
                   {t.view}
                 </a>
-                <button type="button" className={g.sm} onClick={() => { setDraft(saved.html); setName(saved.name); setScripts(saved.scripts); setRaw(""); setHasScripts(false); setReport(null); setRound((r) => r + 1); }} disabled={!!busy}>
+                <button type="button" className={g.sm} onClick={() => { setDraft(saved.html); setName(saved.name); setScripts(saved.scripts); setRaw(""); setHasScripts(false); setScan(null); setReport(null); setRound((r) => r + 1); }} disabled={!!busy}>
                   {t.edit}
                 </button>
                 <button type="button" className={g.sm} onClick={remove} disabled={!!busy}>
@@ -275,6 +279,23 @@ export default function DesignAdmin(props: {
                 </label>
               ) : (
                 <p className={g.hint}>{t.jsFriends}</p>
+              )}
+              {scan && (
+                <div className={s.scan} data-ok={scan.ok ? "1" : "0"}>
+                  <p>
+                    <b>{scan.ok ? t.scanOk : t.scanBlocked}</b>
+                  </p>
+                  {scan.findings.length > 0 && (
+                    <ul className={s.list}>
+                      {scan.findings.map((f, i) => (
+                        <li key={i} data-level={f.level}>
+                          {f.level === "block" ? "⛔ " : "⚠️ "}
+                          {t.jsCodes[f.code] ?? f.code} <small>({f.where}{f.line ? `, ${t.line} ${f.line}` : ""})</small>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
               )}
             </div>
           )}
