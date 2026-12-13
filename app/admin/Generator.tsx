@@ -105,7 +105,8 @@ export default function Generator({ path, shareTemplate, shareTemplateEn, lang, 
   const [old, setOld] = useState<OldSaved[]>([]);
   const [error, setError] = useState<GuestError | null>(null);
   const [toast, setToast] = useState<{ text: string; markId?: string } | null>(null);
-  const [canShare, setCanShare] = useState(false);
+  const [canShare, setCanShare] = useState(false); // share sheet, offered on phones
+  const [canCopyCard, setCanCopyCard] = useState(false); // card picture to the clipboard, offered on computers
   const [qrFor, setQrFor] = useState<GuestLink | null>(null);
   const [bulkOpen, setBulkOpen] = useState(false);
   // Admin look follows the template picked for this guest ("" = the invite's default)
@@ -116,7 +117,11 @@ export default function Generator({ path, shareTemplate, shareTemplateEn, lang, 
     setOrigin(location.origin);
     if (path === "/") setOld(loadOld()); // links from the old browser history were all for the main invite
     setSent(loadSent());
-    setCanShare(typeof navigator.share === "function");
+    // On a computer the share sheet's own Copy puts the picture (twice, on a Mac) over the copied message, so
+    // computers get "Copy picture" instead: paste the picture, then the message
+    const phone = matchMedia("(pointer: coarse)").matches;
+    setCanShare(phone && typeof navigator.share === "function");
+    setCanCopyCard(!phone && typeof ClipboardItem !== "undefined" && typeof navigator.clipboard?.write === "function");
     loadGuests().then((r) => {
       if (r.ok) setList(r.guests);
       else {
@@ -263,6 +268,26 @@ export default function Generator({ path, shareTemplate, shareTemplateEn, lang, 
       }
     } finally {
       sharing.current = false;
+    }
+  }
+  /** The card picture to the clipboard as PNG (what browsers accept), to paste into a chat */
+  async function copyCard(g: GuestLink) {
+    const png = (async () => {
+      const f = await cardFile(g);
+      if (!f) throw new Error("no picture");
+      const bmp = await createImageBitmap(f);
+      const c = document.createElement("canvas");
+      c.width = bmp.width;
+      c.height = bmp.height;
+      c.getContext("2d")!.drawImage(bmp, 0, 0);
+      return await new Promise<Blob>((ok, no) => c.toBlob((b) => (b ? ok(b) : no(new Error("no png"))), "image/png"));
+    })();
+    try {
+      // The promise goes straight into the clipboard item, so the copy still counts as part of the click
+      await navigator.clipboard.write([new ClipboardItem({ "image/png": png })]);
+      setToast({ text: t.copiedCard });
+    } catch {
+      setToast({ text: t.copyFailed });
     }
   }
   const share = () => withCurrent((g) => shareGuest(g, fill(template, current, linkFor(g)), cardLang));
@@ -511,6 +536,11 @@ export default function Generator({ path, shareTemplate, shareTemplateEn, lang, 
                     {t.share}
                   </button>
                 )}
+                {canCopyCard && existing && (
+                  <button type="button" className={s.sm} disabled={busy} onClick={() => copyCard(existing)}>
+                    {t.copyCard}
+                  </button>
+                )}
                 <button type="button" className={s.sm} disabled={!hasCurrent || busy} onClick={copyLinkOnly}>
                   {t.copyLink}
                 </button>
@@ -671,6 +701,11 @@ export default function Generator({ path, shareTemplate, shareTemplateEn, lang, 
                           {canShare && (
                             <button type="button" className={s.sm} onClick={() => shareGuest(g, msgFor(g), asGuest(g).lang ?? "vi")} aria-label={t.shareOf(label(g))}>
                               {t.shareRow}
+                            </button>
+                          )}
+                          {canCopyCard && (
+                            <button type="button" className={s.sm} onClick={() => copyCard(g)} aria-label={t.copyCardOf(label(g))}>
+                              {t.copyCard}
                             </button>
                           )}
                           <button type="button" className={s.sm} onClick={() => setQrFor(g)} aria-label={t.expOf(label(g))}>
