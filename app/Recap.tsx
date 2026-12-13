@@ -9,7 +9,8 @@ import type { RecapData, RecapPic } from "@/lib/recap-data";
 import type { GuestTheme } from "@/lib/guest-theme";
 import type { Lang } from "@/lib/i18n";
 import { recapText } from "@/lib/recap-text";
-import { makeRecapVideo, videoType } from "./recap-video";
+import { MOODS, type Mood } from "./recap-music";
+import { makeRecapVideo, previewMood, videoType, type Music } from "./recap-video";
 import s from "./recap.module.css";
 
 export type RecapProps = {
@@ -310,14 +311,44 @@ function Video(p: RecapProps & { viewers: number }) {
   const [out, setOut] = useState<{ url: string; ext: string } | null>(null);
   const [supported, setSupported] = useState(true);
   const fontRef = useRef<HTMLSpanElement>(null);
+  // Music: a mood composed to the video's beat, the guest's own file, or none
+  const [mood, setMood] = useState<Mood | "own" | "none">("upbeat");
+  const [own, setOwn] = useState<File | null>(null);
+  const [muted, setMuted] = useState(false);
+  const [playing, setPlaying] = useState<Mood | null>(null);
+  const stopRef = useRef<(() => void) | null>(null);
 
   useEffect(() => setSupported(!!videoType()), []);
+  useEffect(() => () => stopRef.current?.(), []);
+  const stopListen = useCallback(() => {
+    stopRef.current?.();
+    stopRef.current = null;
+    setPlaying(null);
+  }, []);
+  const listen = useCallback(
+    async (m: Mood) => {
+      stopListen();
+      setPlaying(m);
+      try {
+        const stop = await previewMood(m);
+        stopRef.current = () => {
+          stop();
+        };
+        setTimeout(() => setPlaying((x) => (x === m ? null : x)), 13000);
+      } catch {
+        setPlaying(null);
+      }
+    },
+    [stopListen],
+  );
   useEffect(() => () => {
     if (out) URL.revokeObjectURL(out.url);
   }, [out]);
 
   const make = useCallback(async () => {
+    stopListen();
     setState("making");
+    setMuted(false);
     setPct(0);
     try {
       const st = p.data.stats;
@@ -328,9 +359,12 @@ function Video(p: RecapProps & { viewers: number }) {
             { n: st.wishes, label: t.stats.wishes },
             { n: st.photos, label: t.stats.photos },
           ]
-        : [{ n: p.data.photos.length, label: t.stats.photos }];
+        : [];
+      // nothing counted yet (e.g. the owner's preview): show how many moments the video holds
+      if (!stats.some((x) => x.n > 0)) stats.splice(0, stats.length, { n: Math.min(p.data.photos.length, 16), label: t.stats.photos });
       const headFont = fontRef.current ? getComputedStyle(fontRef.current).fontFamily : "serif";
-      const { blob, type } = await makeRecapVideo(
+      const music: Music = mood === "none" ? { kind: "none" } : mood === "own" ? (own ? { kind: "file", file: own } : { kind: "none" }) : { kind: "mood", mood };
+      const { blob, type, sound } = await makeRecapVideo(
         {
           photos: p.data.photos,
           wishes: p.data.wishes,
@@ -344,6 +378,7 @@ function Video(p: RecapProps & { viewers: number }) {
           colors: { paper: p.colors.paper, ink: p.colors.ink, accent: p.colors.accent, onAccent: p.colors.onAccent },
           headFont,
           style: p.style,
+          music,
         },
         setPct,
       );
@@ -351,11 +386,12 @@ function Video(p: RecapProps & { viewers: number }) {
         if (old) URL.revokeObjectURL(old.url);
         return { url: URL.createObjectURL(blob), ext: type.includes("mp4") ? "mp4" : "webm" };
       });
+      setMuted(music.kind !== "none" && !sound);
       setState("done");
     } catch {
       setState("fail");
     }
-  }, [p, t]);
+  }, [p, t, mood, own, stopListen]);
 
   return (
     <section className={`${s.card} ${s.video}`} aria-labelledby="rc-video">
@@ -372,6 +408,40 @@ function Video(p: RecapProps & { viewers: number }) {
           </p>
         </>
       ) : null}
+      {supported && state !== "making" && (
+        <fieldset className={s.music}>
+          <legend>{t.music}</legend>
+          <div className={s.musicOpts}>
+            {MOODS.map((m) => (
+              <span key={m} className={s.musicOpt}>
+                <label>
+                  <input type="radio" name="rc-music" checked={mood === m} onChange={() => setMood(m)} />
+                  {t.moods[m]}
+                </label>
+                <button type="button" className={s.musicPlay} onClick={() => (playing === m ? stopListen() : listen(m))} aria-label={`${playing === m ? t.musicStop : t.musicListen}: ${t.moods[m]}`}>
+                  {playing === m ? "■" : "▶"}
+                </button>
+              </span>
+            ))}
+            <label className={s.musicOpt}>
+              <input type="radio" name="rc-music" checked={mood === "own"} onChange={() => setMood("own")} />
+              {t.musicOwn}
+            </label>
+            <label className={s.musicOpt}>
+              <input type="radio" name="rc-music" checked={mood === "none"} onChange={() => setMood("none")} />
+              {t.musicNone}
+            </label>
+          </div>
+          {mood === "own" && (
+            <label className={s.musicFile}>
+              {t.musicPick}
+              <input type="file" accept="audio/*" onChange={(e) => setOwn(e.target.files?.[0] ?? null)} />
+            </label>
+          )}
+          <p className={s.musicHint}>{t.musicHint}</p>
+        </fieldset>
+      )}
+      {state === "done" && muted && <p role="status">{t.videoMute}</p>}
       {state === "done" && out && <video className={s.videoOut} src={out.url} controls playsInline />}
       <div className={s.videoBtns}>
         {state === "done" && out && (

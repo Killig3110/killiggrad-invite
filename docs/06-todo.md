@@ -21,7 +21,7 @@
 
 ## Possible next work (recap)
 - A recap HTML import for owners with their own HTML design (placeholders for photos, wishes, numbers), like the invite design.
-- Let guests add their own photos after the ceremony; music for the video (needs licence-free tracks).
+- Let guests add their own photos after the ceremony; detect the tempo of a guest's own music so the cuts land on its beat (it now uses a fixed 110 BPM grid).
 
 ## Possible next work (notifications)
 - Email as a second channel for owners who never turn on push.

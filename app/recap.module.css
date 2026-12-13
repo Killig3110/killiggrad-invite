@@ -645,3 +645,32 @@
 .page[data-style="timetable"] .slide[data-on="true"],
 .page[data-style="terminal"] .slide[data-on="true"] { transform: none }
 .page[data-style="film"] .slide, .page[data-style="diary"] .slide, .page[data-style="timetable"] .slide, .page[data-style="terminal"] .slide { transform: none }
+/* Music picker of the video */
+.music { margin: 0 0 14px; padding: 12px 14px; border: 1px solid var(--r-line); border-radius: 14px }
+.music legend { padding: 0 6px; font-weight: 700 }
+.musicOpts { display: flex; flex-wrap: wrap; gap: 8px }
+.musicOpt {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 6px 0 12px;
+  border: 1px solid var(--r-line);
+  border-radius: 999px;
+  cursor: pointer;
+}
+.musicOpt label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer }
+.musicOpt input { accent-color: var(--r-accent) }
+label.musicOpt { padding-right: 14px }
+.musicPlay {
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--r-accent);
+  color: var(--r-on);
+  font-size: 12px;
+  cursor: pointer;
+}
+.musicFile { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; font-size: 14px }
+.musicHint { margin: 10px 0 0; font-size: 13px; opacity: 0.75 }
