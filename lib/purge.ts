@@ -1,5 +1,6 @@
 /* Deleting a friend's account for good, DELETE_AFTER_DAYS after the main admin pressed Delete (lib/accounts.ts).
    Removes everything the account stored, to keep the free storage tiers light:
+   - recap photos from after the ceremony (lib/recap.ts);
    - guests and, through them, RSVPs, wishes, opens, chats and check-in photos (lib/store.ts deleteOwnerData);
    - photos uploaded to Vercel Blob: the account's folder (photos/u/<username>/) and any older upload its invite
      still points to, unless the main invite uses it too;
@@ -11,7 +12,7 @@ import { rm } from "node:fs/promises";
 import path from "node:path";
 import { deleteAccountRow, listAccountsWithDelete } from "./accounts";
 import { deleteInvite, getInvite, hasBlob } from "./content";
-import { deleteOwnerData } from "./store";
+import { deleteOwnerData, deleteRecapFiles } from "./store";
 import { deleteCustom } from "./custom-store";
 import { deleteSharedOf } from "./shared-designs";
 import { MAIN_OWNER, uploadPrefix } from "./owner";
@@ -45,6 +46,8 @@ async function deletePhotos(owner: string) {
 export async function purgeAccount(owner: string) {
   if (owner === MAIN_OWNER) return;
   await deleteOwnerData(owner);
+  // Recap photos (private bucket, listed in the invite content): before the content goes
+  await deleteRecapFiles((await getInvite(owner)).recap.photos.map((p) => p.path)).catch((e) => console.error("purge recap:", e));
   await deletePhotos(owner).catch((e) => console.error("purge photos:", e));
   await deleteInvite(owner);
   await deleteCustom(owner).catch((e) => console.error("purge design:", e));

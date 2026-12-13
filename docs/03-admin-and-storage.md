@@ -96,6 +96,9 @@ Photos guests sent, newest first, with the guest's name and time. Images load th
 - **Photo wall**: guests tick "share on the photo wall" when sending a check-in photo (columns `caption`, `shared`, `approved` on `checkins`). Nothing appears until the host approves it at `/admin/checkins`. Wall photos load through `/api/photo/<id>` with the guest's signed link.
 - **Chat**: table `chats (guest_id, owner, from_owner, body, seen)`, max 500 characters per message and 300 per guest. Guests poll every 5 seconds; the inbox shows unread counts.
 
+## After the ceremony (`/admin/recap`)
+Turns guests' links into the recap page (see 02, "Recap after the ceremony"): when it shows, recap style, thank-you note (VI/EN), privacy switches (names of who came, guests' shared check-in photos), and up to 60 ceremony photos (caption, order, cover, hide, delete). Changes apply on Save; uploads save themselves.
+
 ## Send invites page (`/admin`)
 Layout follows the mockup in `ux/link-generator`: three tabs on the left, a live preview on the right (below on phones, with a fixed Copy bar).
 - **One guest**: title chips (or type another), big name field, template and language, message tone (Casual / Polite, picked from the title; polite for thầy, cô, chú, bác, ông, bà...), editable message with `{guest}`, `{call}`, `{link}`. **Copy invitation** makes the signed link the first time (reusing the stored guest if the same name, template and language already exist) and copies message + link. The toast offers **Mark as sent**.

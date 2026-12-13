@@ -2,7 +2,7 @@
 export const adminText = {
   vi: {
     meta: "Admin · Thiệp tốt nghiệp",
-    nav: { aria: "Khu admin", brand: "KilligGrad", links: "Tạo link", content: "Thông tin thiệp", stats: "Thống kê", book: "Lưu bút", checkins: "Ảnh check-in", view: "Xem thiệp", logout: "Đăng xuất", users: "Người dùng", account: "Tài khoản", setup: "Kiểm tra cài đặt", theme: "Giao diện admin", themeHint: "Giao diện trang admin. Theo mẫu thiệp: đổi theo mẫu mặc định của thiệp bạn.", themeAuto: "Giao diện theo mẫu thiệp", themeDefault: "Giao diện mặc định", day: "Ngày lễ", chat: "Tin nhắn", design: "Thiệp HTML riêng", gallery: "Duyệt mẫu chung",
+    nav: { aria: "Khu admin", brand: "KilligGrad", links: "Tạo link", content: "Thông tin thiệp", stats: "Thống kê", book: "Lưu bút", checkins: "Ảnh check-in", view: "Xem thiệp", logout: "Đăng xuất", users: "Người dùng", account: "Tài khoản", setup: "Kiểm tra cài đặt", theme: "Giao diện admin", themeHint: "Giao diện trang admin. Theo mẫu thiệp: đổi theo mẫu mặc định của thiệp bạn.", themeAuto: "Giao diện theo mẫu thiệp", themeDefault: "Giao diện mặc định", day: "Ngày lễ", chat: "Tin nhắn", design: "Thiệp HTML riêng", gallery: "Duyệt mẫu chung", recap: "Sau lễ · Recap",
       gInvite: "Thiệp mời",
       gReplies: "Khách phản hồi",
       gDay: "Ngày lễ",
@@ -536,7 +536,7 @@ export const adminText = {
   },
   en: {
     meta: "Admin · Graduation invite",
-    nav: { aria: "Admin area", brand: "KilligGrad", links: "Make links", content: "Invite content", stats: "Stats", book: "Guestbook", checkins: "Check-in photos", view: "View invite", logout: "Log out", users: "Users", account: "Account", setup: "Setup check", theme: "Admin look", themeHint: "How the admin looks. Match the invite: follows your invite's default template.", themeAuto: "Look: match the invite", themeDefault: "Look: default", day: "Ceremony day", chat: "Messages", design: "Own HTML design", gallery: "Review templates",
+    nav: { aria: "Admin area", brand: "KilligGrad", links: "Make links", content: "Invite content", stats: "Stats", book: "Guestbook", checkins: "Check-in photos", view: "View invite", logout: "Log out", users: "Users", account: "Account", setup: "Setup check", theme: "Admin look", themeHint: "How the admin looks. Match the invite: follows your invite's default template.", themeAuto: "Look: match the invite", themeDefault: "Look: default", day: "Ceremony day", chat: "Messages", design: "Own HTML design", gallery: "Review templates", recap: "After · Recap",
       gInvite: "Invite",
       gReplies: "Guest replies",
       gDay: "Ceremony day",

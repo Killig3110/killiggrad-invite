@@ -13,10 +13,15 @@
 - [ ] After the account deletion PR: run `supabase/schema.sql` again (adds `accounts.delete_at`) and set `CRON_SECRET` on Vercel (see 04) so overdue deleted accounts are purged daily.
 - [ ] After the own HTML design PR: run `supabase/schema.sql` again (adds the `custom_designs` table, its `js_allowed` column and the `shared_designs` table). Then upload a design at `/admin/design`; allow JS for trusted friends at `/admin/users`.
 - [ ] After the account requests PR: run `supabase/schema.sql` again (adds the `account_requests` table). The home page's "Xin tài khoản" button now opens a form; requests show at the top of `/admin/users` and send a push to the main admin.
+- [ ] After the ceremony: upload ceremony photos at `/admin/recap` (no schema change). Recap turns on by itself the day after the ceremony once a photo is up, or switch it on there.
 - [ ] Review the mockup of the new link generator page (https://claude.ai/artifact/C6jibXJk59izBPBQGxSNmf).
 
 ## Possible next work
 - Done so far: push notifications for the admin (Web Push), live updates through Supabase Realtime (chat, wishes, photos, admin menu), signed links and guest list, RSVP and moderated guestbook, open tracking, Zalo/Messenger/phone buttons, private check-in photos, admin stats page, per-template preview images, live preview in admin, redesigned Send invites page with a sent tracker, unused Blob photos deleted on save, burst limits on what guests send.
+
+## Possible next work (recap)
+- A recap HTML import for owners with their own HTML design (placeholders for photos, wishes, numbers), like the invite design.
+- Let guests add their own photos after the ceremony; music for the video (needs licence-free tracks).
 
 ## Possible next work (notifications)
 - Email as a second channel for owners who never turn on push.

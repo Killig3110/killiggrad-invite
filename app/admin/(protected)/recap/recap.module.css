@@ -1,0 +1,17 @@
+.modes { display: grid; gap: 8px; margin: 10px 0 12px }
+.mode, .check { display: flex !important; gap: 10px; align-items: flex-start; font-size: 15px !important; color: var(--ink) !important; font-weight: 400 !important; cursor: pointer }
+.mode input, .check input { width: 18px !important; height: 18px; min-height: 0 !important; margin-top: 3px; flex: none; accent-color: var(--accent) }
+.check { margin-bottom: 10px }
+.thanks { min-height: 110px !important }
+.en { margin-top: 12px }
+.addRow { display: flex; align-items: center; gap: 12px; margin: 10px 0 16px; color: var(--soft); font-size: 14px }
+.grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px }
+.grid li { display: grid; gap: 8px; align-content: start }
+.grid li[data-hidden="true"] .thumb img { opacity: .4 }
+.thumb { position: relative }
+.thumb img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 10px; display: block; background: var(--tint) }
+.badge { position: absolute; top: 8px; left: 8px; padding: 2px 8px; border-radius: 99px; background: var(--accent); color: var(--on-accent); font-size: 12px; font-weight: 600 }
+.badge + .badge { left: auto; right: 8px; background: var(--ink); color: var(--panel) }
+.tools { display: flex; flex-wrap: wrap; gap: 6px }
+.saveBar { position: sticky; bottom: 0; display: flex; align-items: center; gap: 12px; padding: 12px 0; background: linear-gradient(transparent, var(--bg) 30%); font-size: 14px; color: var(--soft) }
+.bad { color: var(--red) }

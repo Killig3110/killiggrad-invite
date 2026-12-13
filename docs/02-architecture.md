@@ -85,6 +85,15 @@ scripts/build-icons.py  Regenerates the site icons with Pillow (python3 scripts/
 
 `/` and `/og` are dynamic (they read the latest content on every request). `/og` is CDN-cached for 1 hour.
 
+## Recap after the ceremony (`lib/recap.ts`)
+- `invite.recap` (part of the invite content, edited at `/admin/recap`): mode (`off` / `auto` / `on`), thank-you note (`{guest}` filled in), recap style, show names, include wall photos, cover, photos `{id, path, caption, hidden}`.
+- When it is on (`recapActive`: `on`, or `auto` from midnight Vietnam time after the ceremony day once at least one photo is shown), the invite page renders `app/Recap.tsx` instead of the template. `?invite=1` shows the invitation again; the owner previews with `?recap=1` any time.
+- Data (`lib/recap-data.ts`): numbers (invited, opened, said yes, people incl. companions, checked in, wishes, photos), the owner's photos, guests' check-in photos only if `shared && approved` (and the owner left "wall" on), approved wishes, names of guests who said yes or checked in (only with "show names"), and the guest's own wishes and check-in photos.
+- Photos: the owner's ceremony photos are shrunk in the browser (2000px JPEG, no EXIF/GPS), uploaded one at a time to `/admin/api/recap`, stored in the private `checkins` bucket under `_recap/<owner>/` (guest ids never start with `_`) and served by `/api/recap/<id>?to=&u=`: guests only while the recap is on and never hidden photos, as a Supabase link that expires after an hour. `/api/photo/<id>` now also serves a guest their own check-in photos. `&raw=1` on these routes sends the bytes so the video canvas isn't tainted.
+- One look per template: `[data-style=<template>]` rules in `app/recap.module.css` (film perforations, polaroid with tape, VHS, terminal window, ticket notches, schoolyard sun, notebook page, candy frame, letterbox, viewfinder brackets, neon glow) on top of the theme tokens of `app/themes.css`. `recap.style` overrides it; owners with an imported HTML design pick it there.
+- Video (`app/recap-video.ts`): a 1080x1920 canvas recorded in real time with `MediaRecorder` (MP4/H.264 where the browser can, else WebM): intro, each photo (max 16) in the template's frame with wishes rising like live comments, the numbers, a thank-you card. About 30-55 s; nothing leaves the device. No music (licensing).
+- Deleting: removed photos are deleted from the bucket after the save; a purged account's recap photos go with it; a friend renaming their graduate (which wipes guests) also drops recap photos.
+
 ## Guest link format
 - `?to=<payload>.<sig>`. The payload is base64url(UTF-8 `"honorific|name|template|lang|id"`), e.g. `anh|Tuấn|film||7ab8fwTK`. Empty fields at the end are dropped; the language is only added for English. `id` is the guest's id in the guest list.
 - `sig` is the first 12 characters of base64url(HMAC-SHA256(`GUEST_LINK_SECRET`, `"kg-guest-v1|" + payload`)), compared in constant time. Tokens without an id are rejected.
