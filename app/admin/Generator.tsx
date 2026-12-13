@@ -14,6 +14,7 @@ import { BulkExport, GuestExport, story, type Exp } from "./ExportDialogs";
 import { encode, slug } from "./export";
 import { useThemePreview } from "./useThemePreview";
 import IntroPreview from "./IntroPreview";
+import { linkOrigin } from "@/lib/link-origin";
 
 /* Old history (from before signed links) lives in localStorage. Only read to offer remaking signed links. */
 type OldSaved = Guest & { t: number };
@@ -115,7 +116,7 @@ export default function Generator({ path, shareTemplate, shareTemplateEn, lang, 
   const [busy, startBusy] = useTransition();
 
   useEffect(() => {
-    setOrigin(location.origin);
+    setOrigin(linkOrigin());
     if (path === "/") setOld(loadOld()); // links from the old browser history were all for the main invite
     setSent(loadSent());
     // On a computer the share sheet's own Copy puts the picture (twice, on a Mac) over the copied message, so

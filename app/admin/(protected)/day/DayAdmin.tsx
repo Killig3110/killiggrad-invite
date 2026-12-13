@@ -14,6 +14,7 @@ import { loadBoard, saveDay, setMySpot, type Board } from "../../day-actions";
 import { FileButton, sendPhoto, type Store } from "../content/Editor";
 import g from "../../generator.module.css";
 import s from "./day.module.css";
+import { linkOrigin } from "@/lib/link-origin";
 
 
 export type RemindGuest = { id: string; label: string; call: string; coming: boolean | null; token: string };
@@ -60,7 +61,7 @@ function Remind({ lang, path, guests }: { lang: Lang; path: string; guests: Remi
   const [who, setWho] = useState<"coming" | "all">("coming");
   const [copied, setCopied] = useState("");
   const [origin, setOrigin] = useState("");
-  useEffect(() => setOrigin(location.origin), []);
+  useEffect(() => setOrigin(linkOrigin()), []);
 
   const list = (guests ?? []).filter((x) => (who === "coming" ? x.coming === true : x.coming !== false));
   const msg = (x: RemindGuest) => template.replaceAll("{guest}", x.call).replaceAll("{link}", `${origin}${path}?to=${x.token}`);

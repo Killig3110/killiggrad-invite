@@ -11,6 +11,7 @@ import type { AccountRequest } from "@/lib/account-requests";
 import { addUser, updateRequest, removeUser, resetUserPassword, restoreUser, setUserJs, setUserLocked, signOutDevice, signOutOtherMain, type UserError } from "../../user-actions";
 import g from "../../generator.module.css";
 import s from "./users.module.css";
+import { linkOrigin } from "@/lib/link-origin";
 
 type Shown = { username: string; password: string; fresh: boolean };
 
@@ -49,7 +50,7 @@ export default function Users({
   const [busy, start] = useTransition();
   const fmt = new Intl.DateTimeFormat(locale(lang), { dateStyle: "medium", timeZone: "Asia/Ho_Chi_Minh" });
 
-  useEffect(() => setOrigin(location.origin), []);
+  useEffect(() => setOrigin(linkOrigin()), []);
 
   const errorText = (e: UserError) => (e === "failed" ? t.failed : t.errors[e]);
 
