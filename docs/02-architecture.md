@@ -22,6 +22,7 @@ app/
   api/checkin/route.ts  Check-in photo upload (signed link, ceremony day only, JPEG/PNG/WebP up to 4 MB)
   reply-actions.ts      Public server actions: sendRsvp, sendMessage, markOpened (each verifies the signed token)
   LanguageSwitcher.tsx  "EN / VI" button (only when invite.en.on): saves the choice in the "lang" cookie and renders the page again
+  frame/route.ts        An owner's imported HTML design for one guest, own strict CSP (shown by CustomFrame.tsx in a sandboxed iframe)
   og/route.tsx          1200x630 preview image with the guest's name; one design per template in og/styles.tsx
   admin-preview/        Live preview iframe for /admin/content (login required, outside /admin so admin styles don't leak)
   calendar.ics/route.ts .ics calendar file (iPhone Calendar, Outlook...) built from the saved admin content
@@ -37,6 +38,7 @@ app/
     (protected)/checkins/   /admin/checkins = check-in photos (Photos.tsx), delete; checkin-actions.ts
     api/checkin/[id]/   Admin-only photo route: redirects to a 60-second signed Supabase link, or sends the local file
     (protected)/content/    /admin/content = form to edit content and photos (Editor.tsx)
+    (protected)/design/     /admin/design = import an own HTML invitation (DesignAdmin.tsx), see 03 "Own HTML design"
     actions.ts          Server actions: login, logout, save
     guest-actions.ts    Server actions for the guest list: createGuests, loadGuests, removeGuest (login required)
     (the admin menu has its own EN / VI button using the same "lang" cookie)

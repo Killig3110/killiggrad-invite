@@ -233,3 +233,20 @@ begin
     execute 'revoke execute on function public.rls_auto_enable() from public, anon, authenticated';
   end if;
 end $$;
+
+-- ---------- Imported HTML designs ----------
+-- One per owner: an HTML invitation made elsewhere, cleaned on import (lib/custom-html.ts) and shown to guests in a
+-- sandboxed iframe (app/frame/route.ts). enabled = guests see it instead of the built-in template. scripts = keep
+-- the file's own JavaScript (main admin only). draft = the version being edited on /admin/design, for its preview.
+create table if not exists public.custom_designs (
+  owner          text primary key,
+  html           text not null default '' check (length(html) <= 4194304),
+  enabled        boolean not null default false,
+  scripts        boolean not null default false,
+  name           text not null default '',
+  draft          text not null default '' check (length(draft) <= 4194304),
+  draft_scripts  boolean not null default false,
+  updated_at     timestamptz not null default now()
+);
+alter table public.custom_designs enable row level security;
+grant select, insert, update, delete on public.custom_designs to service_role;

@@ -10,6 +10,8 @@ import { listAccounts } from "./accounts";
 import { getInvite, hasBlob } from "./content";
 import type { Invite } from "./invite";
 import { MAIN_OWNER, uploadPrefix } from "./owner";
+import { allCustomHtml } from "./custom-store";
+import { blobUrlsIn } from "./custom-html";
 
 const FRIENDS_DIR = uploadPrefix("x").replace(/x\/$/, ""); // "photos/u/"
 const GRACE_MS = 3 * 24 * 60 * 60 * 1000; // unsaved uploads younger than this are kept
@@ -34,7 +36,9 @@ export const inOwnFolder = (owner: string, p: string) =>
 async function pathsInUse(owner: string, saved: Invite) {
   const owners = [MAIN_OWNER, ...(await listAccounts()).map((a) => a.username)].filter((o) => o !== owner);
   const invites = [saved, ...(await Promise.all(owners.map((o) => getInvite(o))))];
-  return new Set(invites.flatMap(photosOf).map(pathOf).filter((p): p is string => !!p));
+  // Images uploaded for an imported HTML design (lib/custom-html.ts) count as used too
+  const designs = (await allCustomHtml()).flatMap(blobUrlsIn);
+  return new Set([...invites.flatMap(photosOf), ...designs].map(pathOf).filter((p): p is string => !!p));
 }
 
 /** Delete the owner's photos that `before` used and `saved` no longer does, plus old unused uploads. Returns how many. */

@@ -24,6 +24,8 @@ import type { Replies } from "./ReplySheet";
 import GuestLayer from "./GuestLayer";
 import ShotHelper from "./ShotHelper";
 import Landing from "./Landing";
+import CustomFrame from "./CustomFrame";
+import { getCustom } from "@/lib/custom-store";
 import { landingText } from "@/lib/landing";
 import r from "./reply.module.css";
 
@@ -38,6 +40,17 @@ async function pickTemplate(owner: string, invite: Invite, p: Params, guestTempl
   if (tryOut && (await isOwner(owner))) return getTemplate(tryOut, invite.template);
   const id = normalizeTemplateId(guestTemplate);
   return getTemplate(id && !gapsFor(invite, id).length ? id : undefined, invite.template);
+}
+
+/** The owner's imported HTML design, when it is turned on and the owner isn't trying a built-in style with ?m= */
+async function customSrc(owner: string, p: Params, token: string) {
+  if ((one(p.m) || one(p.mau)) && (await isOwner(owner))) return null;
+  const design = await getCustom(owner);
+  if (!design?.enabled || !design.html) return null;
+  const q = new URLSearchParams();
+  if (owner !== MAIN_OWNER) q.set("u", owner);
+  if (token) q.set("to", token);
+  return { src: `/frame${q.size ? `?${q}` : ""}`, scripts: design.scripts };
 }
 
 /** Language: ?lang= > the switch's cookie > language stored in the guest's link > Vietnamese.
@@ -141,7 +154,8 @@ export async function InvitePage({ owner, p }: { owner: string; p: Params }) {
       </>
     );
   const token = guestId ? ((Array.isArray(p.to) ? p.to[0] : p.to) ?? "") : "";
-  const [replies, day, mineWishes] = await Promise.all([
+  const [custom, replies, day, mineWishes] = await Promise.all([
+    customSrc(owner, p, guest ? ((Array.isArray(p.to) ? p.to[0] : p.to) ?? "") : ""),
     loadReplies(owner, guestId, lang),
     loadDay(owner, guestId, invite.event.start),
     guestId ? null : ownerWishes(owner, lang),
@@ -153,8 +167,8 @@ export async function InvitePage({ owner, p }: { owner: string; p: Params }) {
   const wishes = replies ? replies.messages : mineWishes;
   return (
     <>
-      <tpl.Component view={view} />
-      {replies && token && <p className={r.foot}>{common[lang].reply.openNote(host)}</p>}
+      {custom ? <CustomFrame src={custom.src} scripts={custom.scripts} title={invite.event.title} /> : <tpl.Component view={view} />}
+      {!custom && replies && token && <p className={r.foot}>{common[lang].reply.openNote(host)}</p>}
       <GuestLayer
         token={token}
         site={owner}

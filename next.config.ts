@@ -32,8 +32,9 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },
-      // Everything but /admin (proxy.ts sends the admin CSP with its nonce)
-      { source: "/:path*", missing: [{ type: "header", key: "x-nonce" }], headers: [{ key: "Content-Security-Policy", value: csp }] },
+      // Everything but /admin (proxy.ts sends the admin CSP with its nonce) and /frame (imported HTML designs send
+      // their own, stricter CSP from app/frame/route.ts)
+      { source: "/:path((?!frame$).*)", missing: [{ type: "header", key: "x-nonce" }], headers: [{ key: "Content-Security-Policy", value: csp }] },
     ];
   },
 };
