@@ -24,7 +24,7 @@ app/
   LanguageSwitcher.tsx  "EN / VI" button (only when invite.en.on): saves the choice in the "lang" cookie and renders the page again
   frame/route.ts        An owner's imported HTML design for one guest, own strict CSP (shown by CustomFrame.tsx in a sandboxed iframe)
   og/route.tsx          1200x630 preview image with the guest's name; one design per template in og/styles.tsx
-  admin-preview/        Live preview iframe for /admin/content (login required, outside /admin so admin styles don't leak)
+  admin-preview/        Live preview iframes for /admin/content and /admin/recap (recap/), login required, outside /admin so admin styles don't leak
   calendar.ics/route.ts .ics calendar file (iPhone Calendar, Outlook...) built from the saved admin content
   favicon.ico, icon.png, apple-icon.png  Site icon (gold-leaf wax seal with "Killig"), picked up by Next.js automatically
   admin/

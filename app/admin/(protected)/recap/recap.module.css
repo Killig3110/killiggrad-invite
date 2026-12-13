@@ -15,3 +15,7 @@
 .tools { display: flex; flex-wrap: wrap; gap: 6px }
 .saveBar { position: sticky; bottom: 0; display: flex; align-items: center; gap: 12px; padding: 12px 0; background: linear-gradient(transparent, var(--bg) 30%); font-size: 14px; color: var(--soft) }
 .bad { color: var(--red) }
+.col { display: grid; gap: 16px; min-width: 0; align-content: start }
+.side { position: sticky; top: 16px; align-self: start }
+.stage { margin-top: 12px }
+.full { margin-top: 12px; width: 100%; box-sizing: border-box }

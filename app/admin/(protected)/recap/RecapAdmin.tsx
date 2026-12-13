@@ -11,6 +11,7 @@ import { saveRecap } from "../../recap-actions";
 import { optionText, templateOptions } from "@/lib/templates-meta";
 import g from "../../generator.module.css";
 import s from "./recap.module.css";
+import RecapPreview from "./RecapPreview";
 
 type Props = { lang: Lang; owner: string; initial: Recap; path: string; english: boolean; autoFrom: number | null; activeNow: boolean; store: boolean; template: string };
 
@@ -99,6 +100,7 @@ export default function RecapAdmin({ lang, owner, initial, path, english, autoFr
     if (fileRef.current) fileRef.current.value = "";
   }
 
+  const [pvLang, setPvLang] = useState<Lang>(lang === "en" && english ? "en" : "vi");
   const coverId = recap.cover || recap.photos.find((p) => !p.hidden)?.id || "";
 
   return (
@@ -109,7 +111,8 @@ export default function RecapAdmin({ lang, owner, initial, path, english, autoFr
           <p>{t.intro}</p>
         </div>
       </header>
-      <main className={g.main}>
+      <main className={`${g.main} ${g.wide}`}>
+        <div className={s.col}>
         <section className={g.section} aria-labelledby="h-mode">
           <h2 id="h-mode">{t.modeTitle}</h2>
           <div className={s.modes} role="radiogroup">
@@ -235,6 +238,32 @@ export default function RecapAdmin({ lang, owner, initial, path, english, autoFr
             dirty && <span>{t.unsaved}</span>
           )}
         </div>
+        </div>
+
+        <aside className={`${g.aside} ${s.side}`}>
+          <section className={`${g.section} ${g.pv}`} aria-label={t.pvTitle}>
+            <div className={g.pvh}>
+              <h2>{t.pvTitle}</h2>
+              <span>{t.pvLive}</span>
+            </div>
+            {english && (
+              <div className={g.seg} role="group" aria-label="Language">
+                {(["vi", "en"] as const).map((l) => (
+                  <button key={l} type="button" aria-pressed={pvLang === l} onClick={() => setPvLang(l)}>
+                    {l === "vi" ? "Tiếng Việt" : "English"}
+                  </button>
+                ))}
+              </div>
+            )}
+            <div className={`${g.stage} ${s.stage}`}>
+              <RecapPreview recap={recap} lang={pvLang} title={t.pvTitle} />
+              <p>{t.pvNote}</p>
+            </div>
+            <a className={`${g.b} ${s.full}`} href={previewHref} target="_blank" rel="noopener">
+              {t.pvOpen}
+            </a>
+          </section>
+        </aside>
       </main>
     </>
   );
