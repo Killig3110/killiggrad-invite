@@ -33,3 +33,4 @@
 .scan[data-ok="0"]{border-color:#d9534f}
 .scan p{margin:0 0 4px}
 .scan small{color:var(--soft)}
+.imgs select{width:auto;max-width:180px}

@@ -11,7 +11,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { adminText } from "@/lib/admin-dict";
-import { PLACEHOLDERS, usedPlaceholders, type FillValues, type PlaceholderKey } from "@/lib/custom-fill";
+import { PHOTO_FIELDS, PLACEHOLDERS, usedPlaceholders, type FillValues, type PlaceholderKey } from "@/lib/custom-fill";
 import type { Lang } from "@/lib/i18n";
 import { FileButton, sendPhoto, type Store } from "../content/Editor";
 import { designText } from "./text";
@@ -93,6 +93,23 @@ function replaceText(html: string, pairs: [string, string][]) {
   }
   return { html: "<!doctype html>\n" + doc.documentElement.outerHTML, n };
 }
+/** Images in the design: <img src> and CSS url(), without fonts, in-page refs, fields and tiny inline icons */
+function imagesIn(html: string) {
+  const out: string[] = [];
+  const add = (raw: string) => {
+    const v = raw.replace(/&amp;/g, "&");
+    if (!v || v.startsWith("#") || v.startsWith("{{") || /fonts\.(gstatic|googleapis)\.com/.test(v)) return;
+    if (/^data:/i.test(v) && (!/^data:image\//i.test(v) || v.length < 3000)) return;
+    if (!out.includes(v)) out.push(v);
+  };
+  for (const m of html.matchAll(/<img\b[^>]*?\ssrc="([^"]*)"/gi)) add(m[1]);
+  for (const m of html.matchAll(/url\((?:"([^"]+)"|&quot;(.+?)&quot;)\)/gi)) add(m[1] ?? m[2]);
+  return out.slice(0, 60);
+}
+const BLOB = /^https:\/\/[a-z0-9-]+\.public\.blob\.vercel-storage\.com\//i;
+const imageLabel = (src: string, i: number, t: (typeof designText)["vi"]) =>
+  /^data:/i.test(src) ? t.inlineImage(i + 1, Math.round((src.length * 3) / 4 / 1024)) : src.length > 70 ? src.slice(0, 40) + "…" + src.slice(-25) : src;
+
 /** The words after "mời", "gửi", "Dear"... in the file (up to "đến", "tới", "dự"...): probably the sample guest */
 function guessGuest(html: string) {
   const text = textNodes(parse(html)).map((t) => t.data).join("\n");
@@ -398,12 +415,11 @@ function Work(props: {
     setDraft(r.html);
     setNote(t.applied(r.n));
   }
+  const swap = (src: string, to: string) => setDraft(draft.split(src).join(to).split(src.replace(/&/g, "&amp;")).join(to));
   async function replaceImage(src: string, file: File) {
     setUploading(src);
     try {
-      const url = await sendPhoto(file, props.store, te, props.owner);
-      const escaped = src.replace(/&/g, "&amp;");
-      setDraft(draft.split(src).join(url).split(escaped).join(url));
+      swap(src, await sendPhoto(file, props.store, te, props.owner));
       if (report) props.setReport({ ...report, externalImages: report.externalImages.filter((x) => x !== src) });
     } catch (e) {
       setNote(e instanceof Error ? e.message : te.uploadFail);
@@ -419,6 +435,8 @@ function Work(props: {
     } catch {}
   }
 
+  const images = useMemo(() => imagesIn(draft), [draft]);
+  const linked = usedPlaceholders(draft).filter((k) => k.startsWith("anh_"));
   const removed = report ? Object.entries(report.removed).filter(([k, n]) => n > 0 && t.removed[k]) : [];
 
   return (
@@ -435,21 +453,41 @@ function Work(props: {
           ) : (
             <p className={g.hint}>{t.clean}</p>
           )}
-          {report.externalImages.length > 0 && (
-            <>
-              <p className={g.hint}>{t.external}</p>
-              <ul className={s.imgs}>
-                {report.externalImages.map((src) => (
-                  <li key={src}>
-                    <code title={src}>{src}</code>
-                    {uploading === src ? <span>{t.uploading}</span> : <FileButton label={t.replace} onFiles={(f) => replaceImage(src, f[0])} />}
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
         </section>
       )}
+
+      <section className={g.section} aria-labelledby="h-photos">
+        <h2 id="h-photos">{t.photos}</h2>
+        <p className={g.hint}>{t.photosHint}</p>
+        {images.length ? (
+          <ul className={s.imgs}>
+            {images.map((src, i) => {
+              const loads = /^data:image\//i.test(src) || BLOB.test(src);
+              return (
+                <li key={src}>
+                  <code title={src.slice(0, 300)}>
+                    {loads ? "" : "⚠️ "}
+                    {imageLabel(src, i, t)}
+                  </code>
+                  <select aria-label={t.linkPhoto} value="" onChange={(e) => e.target.value && swap(src, `{{${e.target.value}}}`)}>
+                    <option value="">{t.linkPhoto}</option>
+                    {PHOTO_FIELDS.map((p) => (
+                      <option key={p.key} value={p.key}>
+                        {p[lang]}
+                      </option>
+                    ))}
+                  </select>
+                  {uploading === src ? <span>{t.uploading}</span> : <FileButton label={t.replace} onFiles={(f) => replaceImage(src, f[0])} />}
+                </li>
+              );
+            })}
+          </ul>
+        ) : (
+          <p className={g.hint}>{t.noImages}</p>
+        )}
+        {linked.length > 0 && <p className={g.hint}>{t.linked}: {linked.map((k) => PHOTO_FIELDS.find((p) => p.key === k)?.[lang]).join(", ")}</p>}
+        {report && report.externalImages.some((x) => !/^data:/i.test(x)) && <p className={g.hint}>⚠️ {t.external}</p>}
+      </section>
 
       <section className={g.section} aria-labelledby="h-fields">
         <h2 id="h-fields">{t.step2}</h2>
@@ -511,7 +549,7 @@ function Work(props: {
         <details className={s.manual}>
           <summary>{t.manual}</summary>
           <ul className={s.chips}>
-            {PLACEHOLDERS.map((p) => (
+            {[...PLACEHOLDERS, ...PHOTO_FIELDS].map((p) => (
               <li key={p.key}>
                 <button type="button" className={g.sm} onClick={() => copy(p.key)} title={t.copy}>
                   <code>{`{{${p.key}}}`}</code> {copied === p.key ? t.copied : p[lang]}

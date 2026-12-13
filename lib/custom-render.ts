@@ -8,17 +8,27 @@ import type { Invite } from "./invite";
 import { capitalize } from "./invite";
 import { buildView } from "./view";
 import { cleanCustomHtml } from "./custom-html";
-import { fillCustom, qrImg, type FillValues } from "./custom-fill";
+import { EMPTY_PHOTO, fillCustom, qrImg, type FillValues } from "./custom-fill";
 import { invitePath } from "./owner";
 import { siteUrl } from "./site";
 import { common } from "./i18n";
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
+/** A photo from Invite content: our Blob, or a path on this site ("/photos/..."), which the frame loads from its own
+    address ('self' in its CSP), so it works on preview deployments too */
+const photoUrl = (src: string) => src || EMPTY_PHOTO;
+
 export function customValues(guest: Guest | null, invite: Invite, owner: string): FillValues {
   const v = buildView(guest, invite, "vi", owner);
   const label = guestLabel(guest) || invite.fallbackGuest;
+  const photos: FillValues = { anh_chan_dung: photoUrl(invite.photos.portrait.src), anh_tem: photoUrl(invite.photos.stamp) };
+  for (let i = 0; i < 16; i++) photos[`anh_${i + 1}`] = photoUrl(invite.photos.gallery[i]?.src ?? "");
   return {
+    ...photos,
+    khoa: invite.graduate.classOf,
+    loi_moi: v.message,
+    thu_ngo: v.letter,
     khach: label,
     Khach: capitalize(label),
     ten_khach: guest?.name || invite.fallbackGuest,
