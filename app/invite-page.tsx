@@ -12,6 +12,7 @@ import { contactLinks } from "@/lib/contact";
 import { checkinOpen } from "@/lib/checkin";
 import { isOwner } from "@/lib/auth";
 import { MAIN_OWNER } from "@/lib/owner";
+import { requestOrigin } from "@/lib/site";
 import { buildView } from "@/lib/view";
 import { common, LANG_COOKIE, pickLang, type Lang } from "@/lib/i18n";
 import { getTemplate } from "@/templates";
@@ -102,7 +103,7 @@ export async function inviteMetadata(owner: string, p: Params): Promise<Metadata
   if (guest && to) q.set("to", to);
   if (lang !== "vi") q.set("lang", lang);
   if (owner !== MAIN_OWNER) q.set("u", owner);
-  const image = `/og?${q}`;
+  const image = `${await requestOrigin()}/og?${q}`; // same domain as the link, see requestOrigin
   return {
     title,
     description,
