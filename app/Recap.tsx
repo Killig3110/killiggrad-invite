@@ -64,7 +64,7 @@ export default function Recap(p: RecapProps) {
 
         <Show photos={data.photos} wishes={data.wishes} lang={p.lang} viewers={viewers} host={p.host} date={p.date} />
 
-        {data.stats && (
+        {data.stats && Object.values(data.stats).some((n) => n > 0) && (
           <section className={s.section} aria-labelledby="rc-stats">
             <h2 id="rc-stats">{t.statsTitle}</h2>
             <ul className={s.stats}>
