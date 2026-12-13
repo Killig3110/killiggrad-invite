@@ -1,12 +1,13 @@
 /* Export from the Send invites page, made in the browser:
    - a printable QR card: site logo, a QR code with the logo in its middle, the guest's name and the sender's name;
    - the guest's card image (the /og preview in their template, drawn at 2x = 2400 × 1260);
+   - a compact 9:16 invitation (1080 × 1920, drawn by /og/story) with the date, venue and a QR code to their link;
    as PNG, JPG or PDF, one guest at a time or many at once (PNG/JPG in a ZIP, PDF with one page per file).
    pdf-lib and fflate are loaded only when an export starts. */
 import QRCode from "qrcode";
 
 export type Format = "png" | "jpg" | "pdf";
-export type Kind = "card" | "qr" | "full";
+export type Kind = "story" | "card" | "qr" | "full";
 export type Item = { name: string; blob: Blob; w: number; h: number };
 
 export const BRAND = "KilligGrad";
@@ -148,7 +149,7 @@ export async function qrCard(link: string, text: QrText): Promise<HTMLCanvasElem
   return c;
 }
 
-/** The guest's card image from /og at 2x */
+/** An image drawn on the server: the guest's card from /og at 2x, or their 9:16 invitation from /og/story */
 export async function cardImage(ogUrl: string): Promise<HTMLImageElement> {
   const r = await fetch(ogUrl, { cache: "no-store" });
   if (!r.ok) throw new Error(`og ${r.status}`);

@@ -240,6 +240,9 @@
 .exprevoke p{flex:1;min-width:200px;margin:0;font-size:13px;color:var(--soft)}
 .expset{border:1px solid var(--line);border-radius:12px;padding:8px 12px 10px;margin:0;display:flex;flex-wrap:wrap;gap:6px 16px}
 .expset legend{font-size:13px;color:var(--soft);padding:0 4px}
-.root .expset label{display:inline-flex;align-items:center;gap:6px;font-size:14px}
-.expfull{background:var(--accent-soft)!important;border-color:color-mix(in srgb,var(--accent) 35%,var(--line))!important}
+.root .expset label{display:inline-flex;align-items:center;gap:6px;font-size:14px;white-space:nowrap}
+.expstory{grid-template-columns:auto 1fr;align-items:center;gap:14px;background:var(--accent-soft)!important;border-color:color-mix(in srgb,var(--accent) 35%,var(--line))!important}
+.expstory>div:last-child{display:grid;gap:8px}
+.expstoryimg{display:flex;width:108px;aspect-ratio:9/16;border-radius:8px;overflow:hidden;background:var(--tint);box-shadow:0 2px 10px rgba(0,0,0,.15)}
+.expstoryimg img{display:block;width:100%;height:100%;object-fit:cover}
 .pushNote{margin:2px 10px 6px;color:var(--soft);font-size:12.5px;line-height:1.45}
