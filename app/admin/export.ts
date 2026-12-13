@@ -201,7 +201,9 @@ function shotPage(url: string, width: number, height: number, scale: number): Pr
 /** The whole card as the guest sees it on a phone (430px wide, drawn at up to 3x), envelope already open.
     Loads the guest's link with ?shot=1 in a hidden iframe; app/ShotHelper.tsx inside it draws the page. */
 export function fullCard(link: string, width = 430): Promise<HTMLImageElement> {
-  const u = new URL(link, location.href);
+  // Drawn on the admin's own address: the link may be on the custom domain, and the hidden frame must be same-origin
+  const l = new URL(link, location.href);
+  const u = new URL(l.pathname + l.search, location.origin);
   u.searchParams.set("shot", "1");
   return shotPage(u.toString(), width, 900, 3);
 }

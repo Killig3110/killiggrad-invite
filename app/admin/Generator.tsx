@@ -3,16 +3,18 @@
 /* "Send invites" page: make a signed link per guest, copy the message with the link, and keep track of who has been sent theirs.
    Layout follows the link generator mockup (ux/link-generator): tabs on the left, a live preview of the envelope and the chat
    message on the right (below on phones, with a fixed action bar). */
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { PREFIXES, clean, guestNameEn, parseGuestLine, type Guest } from "@/lib/guest";
 import { templateOptions, optionText } from "@/lib/templates-meta";
 import { adminText } from "@/lib/admin-dict";
 import { common, isLang, type Lang } from "@/lib/i18n";
 import { createGuests, loadGuests, reissueGuest, removeGuest, type GuestError, type GuestLink } from "./guest-actions";
 import s from "./generator.module.css";
-import { BulkExport, GuestExport, type Exp } from "./ExportDialogs";
+import { BulkExport, GuestExport, story, type Exp } from "./ExportDialogs";
+import { encode, slug } from "./export";
 import { useThemePreview } from "./useThemePreview";
 import IntroPreview from "./IntroPreview";
+import { linkOrigin } from "@/lib/link-origin";
 
 /* Old history (from before signed links) lives in localStorage. Only read to offer remaking signed links. */
 type OldSaved = Guest & { t: number };
@@ -104,8 +106,9 @@ export default function Generator({ path, shareTemplate, shareTemplateEn, lang, 
   const [filter, setFilter] = useState<Filter>("all");
   const [old, setOld] = useState<OldSaved[]>([]);
   const [error, setError] = useState<GuestError | null>(null);
-  const [toast, setToast] = useState<{ text: string; markId?: string } | null>(null);
-  const [canShare, setCanShare] = useState(false);
+  const [toast, setToast] = useState<{ text: string; markId?: string; stay?: boolean } | null>(null); // stay: until replaced
+  const [canShare, setCanShare] = useState(false); // share sheet, offered on phones
+  const [canCopyCard, setCanCopyCard] = useState(false); // card picture to the clipboard, offered on computers
   const [qrFor, setQrFor] = useState<GuestLink | null>(null);
   const [bulkOpen, setBulkOpen] = useState(false);
   // Admin look follows the template picked for this guest ("" = the invite's default)
@@ -113,10 +116,14 @@ export default function Generator({ path, shareTemplate, shareTemplateEn, lang, 
   const [busy, startBusy] = useTransition();
 
   useEffect(() => {
-    setOrigin(location.origin);
+    setOrigin(linkOrigin());
     if (path === "/") setOld(loadOld()); // links from the old browser history were all for the main invite
     setSent(loadSent());
-    setCanShare(typeof navigator.share === "function");
+    // On a computer the share sheet's own Copy puts the picture (twice, on a Mac) over the copied message, so
+    // computers get "Copy picture" instead: paste the picture, then the message
+    const phone = matchMedia("(pointer: coarse)").matches;
+    setCanShare(phone && typeof navigator.share === "function");
+    setCanCopyCard(!phone && typeof ClipboardItem !== "undefined" && typeof navigator.clipboard?.write === "function");
     loadGuests().then((r) => {
       if (r.ok) setList(r.guests);
       else {
@@ -127,8 +134,8 @@ export default function Generator({ path, shareTemplate, shareTemplateEn, lang, 
   }, []);
 
   useEffect(() => {
-    if (!toast) return;
-    const id = setTimeout(() => setToast(null), toast.markId ? 4000 : 1800);
+    if (!toast || toast.stay) return;
+    const id = setTimeout(() => setToast(null), toast.markId ? 4000 : toast.text.length > 40 ? 5000 : 1800);
     return () => clearTimeout(id);
   }, [toast]);
 
@@ -219,13 +226,89 @@ export default function Generator({ path, shareTemplate, shareTemplateEn, lang, 
 
   const copyInvite = () => withCurrent((g) => copy(fill(template, current, linkFor(g)), t.copiedInvite, g.id));
   const copyLinkOnly = () => withCurrent((g) => copy(linkFor(g), t.copiedLink, g.id));
-  const share = () =>
-    withCurrent(async (g) => {
+  /* Share sheet: the guest's 9:16 card with its QR code (as in Export), the message and the link in one go.
+     Messenger's encrypted chats show no preview for the link, so the picture carries the invitation instead.
+     Drawing the card takes a few seconds (longer on a phone), by which time the phone no longer lets the page open
+     the share sheet. So the first tap makes the card, with a message that stays until it is done, and the guest's
+     button turns into Send now; that tap shares at once. A card that can't be made is shared as message and link. */
+  const cards = useRef(new Map<string, File>());
+  const [cardState, setCardState] = useState<Record<string, "making" | "ready" | "failed">>({});
+  const markCard = (token: string, st: "making" | "ready" | "failed") => setCardState((m) => ({ ...m, [token]: st }));
+  async function cardFile(g: GuestLink): Promise<File | null> {
+    const have = cards.current.get(g.token);
+    if (have) return have;
+    markCard(g.token, "making");
+    setToast({ text: t.makingCard, stay: true });
+    try {
+      const { blob } = await encode(await story(exp, g), "jpg");
+      const f = new File([blob], `thiep-${slug(label(g))}.jpg`, { type: "image/jpeg" });
+      cards.current.set(g.token, f);
+      markCard(g.token, "ready");
+      return f;
+    } catch {
+      markCard(g.token, "failed");
+      return null;
+    }
+  }
+  const sharing = useRef(false); // one share sheet (or one card being made) at a time
+  async function shareGuest(g: GuestLink, text: string, l: Lang) {
+    if (sharing.current) return;
+    const title = adminText[l].gen.shareTitle;
+    const file = cards.current.get(g.token);
+    if (!file && cardState[g.token] !== "failed") {
+      // First tap: make the card now, share on the next tap
+      sharing.current = true;
+      const made = await cardFile(g);
+      sharing.current = false;
+      setToast({ text: made ? t.shareReady : t.cardFailed });
+      return;
+    }
+    sharing.current = true;
+    try {
+      // With a picture, apps often drop the url field, so the link goes in the text
+      const withPic = file && navigator.canShare?.({ files: [file] }) ? { title, text, files: [file] } : null;
+      // Some apps (Zalo) keep only the picture, so the message is on the clipboard to paste after it
+      let copied = false;
+      if (withPic) {
+        try {
+          await navigator.clipboard.writeText(text);
+          copied = true;
+        } catch {}
+      }
       try {
-        await navigator.share({ title: adminText[cardLang].gen.shareTitle, text: fill(template, current, "").trim(), url: linkFor(g) });
-        setToast({ text: t.copied, markId: sent.has(g.id) ? undefined : g.id });
-      } catch {}
-    });
+        await navigator.share(withPic ?? { title, text: text.replace(linkFor(g), "").trim(), url: linkFor(g) });
+        setToast({ text: copied ? t.sharedPasteMsg : t.copied, markId: sent.has(g.id) ? undefined : g.id });
+      } catch (e) {
+        if ((e as Error)?.name !== "AbortError") setToast({ text: t.shareFailed });
+      }
+    } finally {
+      sharing.current = false;
+    }
+  }
+  /** Label of a guest's Share button: Share, Making…, or Send now once their card is ready */
+  const shareLabel = (g: GuestLink | null, idle: string) =>
+    g && cardState[g.token] === "making" ? t.makingShort : g && cardState[g.token] === "ready" ? t.sendNow : idle;
+  /** The card picture to the clipboard as PNG (what browsers accept), to paste into a chat */
+  async function copyCard(g: GuestLink) {
+    const png = (async () => {
+      const f = await cardFile(g);
+      if (!f) throw new Error("no picture");
+      const bmp = await createImageBitmap(f);
+      const c = document.createElement("canvas");
+      c.width = bmp.width;
+      c.height = bmp.height;
+      c.getContext("2d")!.drawImage(bmp, 0, 0);
+      return await new Promise<Blob>((ok, no) => c.toBlob((b) => (b ? ok(b) : no(new Error("no png"))), "image/png"));
+    })();
+    try {
+      // The promise goes straight into the clipboard item, so the copy still counts as part of the click
+      await navigator.clipboard.write([new ClipboardItem({ "image/png": png })]);
+      setToast({ text: t.copiedCard });
+    } catch {
+      setToast({ text: t.copyFailed });
+    }
+  }
+  const share = () => withCurrent((g) => shareGuest(g, fill(template, current, linkFor(g)), cardLang));
   const openCard = () => withCurrent((g) => window.open(linkFor(g), "_blank", "noopener"));
 
   function remakeOld() {
@@ -467,8 +550,13 @@ export default function Generator({ path, shareTemplate, shareTemplateEn, lang, 
                   {busy ? t.making : t.copyInvite}
                 </button>
                 {canShare && (
-                  <button type="button" className={s.main1} disabled={!hasCurrent || busy} onClick={share}>
-                    {t.share}
+                  <button type="button" className={s.main1} disabled={!hasCurrent || busy || (!!existing && cardState[existing.token] === "making")} onClick={share}>
+                    {shareLabel(existing, t.share)}
+                  </button>
+                )}
+                {canCopyCard && existing && (
+                  <button type="button" className={s.sm} disabled={busy} onClick={() => copyCard(existing)}>
+                    {t.copyCard}
                   </button>
                 )}
                 <button type="button" className={s.sm} disabled={!hasCurrent || busy} onClick={copyLinkOnly}>
@@ -628,6 +716,16 @@ export default function Generator({ path, shareTemplate, shareTemplateEn, lang, 
                           <button type="button" className={s.sm} onClick={() => copy(msgFor(g), t.copiedWithMsg, g.id)}>
                             {t.copy}
                           </button>
+                          {canShare && (
+                            <button type="button" className={s.sm} disabled={cardState[g.token] === "making"} onClick={() => shareGuest(g, msgFor(g), asGuest(g).lang ?? "vi")} aria-label={t.shareOf(label(g))}>
+                              {shareLabel(g, t.shareRow)}
+                            </button>
+                          )}
+                          {canCopyCard && (
+                            <button type="button" className={s.sm} onClick={() => copyCard(g)} aria-label={t.copyCardOf(label(g))}>
+                              {t.copyCard}
+                            </button>
+                          )}
                           <button type="button" className={s.sm} onClick={() => setQrFor(g)} aria-label={t.expOf(label(g))}>
                             {t.exp}
                           </button>
@@ -686,7 +784,7 @@ export default function Generator({ path, shareTemplate, shareTemplateEn, lang, 
             {busy ? t.making : t.copyInvite}
           </button>
           {canShare && (
-            <button type="button" disabled={!hasCurrent || busy} onClick={share} aria-label={t.share}>
+            <button type="button" disabled={!hasCurrent || busy || (!!existing && cardState[existing.token] === "making")} onClick={share} aria-label={shareLabel(existing, t.share)}>
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
                 <path d="M12 3v13M7 8l5-5 5 5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5" />
               </svg>

@@ -5,13 +5,14 @@ import { adminText } from "@/lib/admin-dict";
 import type { Lang } from "@/lib/i18n";
 import { changeMyPassword } from "../../user-actions";
 import g from "../../generator.module.css";
+import { linkOrigin } from "@/lib/link-origin";
 
 export default function AccountForm({ lang, name, main, path }: { lang: Lang; name: string; main: boolean; path: string }) {
   const t = adminText[lang].account;
   const [origin, setOrigin] = useState("");
   const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, start] = useTransition();
-  useEffect(() => setOrigin(location.origin), []);
+  useEffect(() => setOrigin(linkOrigin()), []);
 
   function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
