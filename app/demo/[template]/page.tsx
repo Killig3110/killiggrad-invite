@@ -6,7 +6,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { buildView } from "@/lib/view";
 import { demoGuestName, demoInvite } from "@/lib/demo";
-import { landingText, requestMailto } from "@/lib/landing";
+import { landingText, REQUEST_HASH } from "@/lib/landing";
 import { isLang, type Lang } from "@/lib/i18n";
 import { normalizeTemplateId, optionText, templateOptions } from "@/lib/templates-meta";
 import { getTemplate } from "@/templates";
@@ -45,7 +45,7 @@ export default async function Page(p: Props) {
           <span>
             {t.demoBadge}: <b>{optionText(option, lang).label}</b>
           </span>
-          <a className={s.go} href={requestMailto(lang)}>
+          <a className={s.go} href={`/${lang === "en" ? "?lang=en" : ""}#${REQUEST_HASH}`}>
             {t.request}
           </a>
         </div>

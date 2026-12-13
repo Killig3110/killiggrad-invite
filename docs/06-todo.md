@@ -12,6 +12,7 @@
 - [ ] After the guest UI PR: no schema change. Wishes written earlier that were never approved stay hidden; show them at `/admin/guestbook` if you want them on the invite. If a friend's invite has no English, turn English off (or on) in the English section of `/admin/content`.
 - [ ] After the account deletion PR: run `supabase/schema.sql` again (adds `accounts.delete_at`) and set `CRON_SECRET` on Vercel (see 04) so overdue deleted accounts are purged daily.
 - [ ] After the own HTML design PR: run `supabase/schema.sql` again (adds the `custom_designs` table, its `js_allowed` column and the `shared_designs` table). Then upload a design at `/admin/design`; allow JS for trusted friends at `/admin/users`.
+- [ ] After the account requests PR: run `supabase/schema.sql` again (adds the `account_requests` table). The home page's "Xin tài khoản" button now opens a form; requests show at the top of `/admin/users` and send a push to the main admin.
 - [ ] Review the mockup of the new link generator page (https://claude.ai/artifact/C6jibXJk59izBPBQGxSNmf).
 
 ## Possible next work
