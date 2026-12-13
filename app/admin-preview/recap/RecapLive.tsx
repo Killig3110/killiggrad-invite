@@ -11,6 +11,12 @@ import { recapStyle, shownPhotos, type Recap as RecapSettings } from "@/lib/reca
 import type { RecapData, RecapPic } from "@/lib/recap-data";
 import { recapText } from "@/lib/recap-text";
 
+/** Sample photos (public/photos/test/) shown while there is nothing to show yet, so the preview isn't empty */
+const SAMPLES = ["p0361", "p0336", "p0279", "p0281", "p0414", "p0278", "p0327", "p0282"].map((f): RecapPic => {
+  const src = `/photos/test/${f}.jpg`;
+  return { src, raw: src, caption: "", who: "" };
+});
+
 export type RecapDraftMessage = { type: "kg-recap"; recap: RecapSettings; lang: Lang };
 
 type Props = {
@@ -47,16 +53,18 @@ export default function RecapLive({ owner, initial, template, host, dates, data,
       const src = `/api/recap/${p.id}${q}`;
       return { src, raw: `${src}${q ? "&" : "?"}raw=1`, caption: p.caption, who: "" };
     });
-    const photos = [...own, ...(recap.wall ? base.photos : [])];
+    const real = [...own, ...(recap.wall ? base.photos : [])];
+    const photos = real.length ? real : SAMPLES;
     return {
       ...base,
       photos,
-      stats: base.stats && { ...base.stats, photos: photos.length },
+      stats: base.stats && { ...base.stats, photos: real.length },
       came: recap.showNames ? base.came : [],
     };
   }, [recap, base, owner]);
 
   const t = recapText[lang];
+  const sample = view.photos === SAMPLES;
   const style = recapStyle(recap, template);
   const thanks = lang === "en" && recap.thanksEn.trim() ? recap.thanksEn : recap.thanks;
   // Remount the photo show when the photos change, so it starts again from the cover
@@ -64,6 +72,11 @@ export default function RecapLive({ owner, initial, template, host, dates, data,
 
   return (
     <div className={fonts} data-theme-root data-admin-theme={style}>
+      {sample && (
+        <p style={{ position: "sticky", top: 0, zIndex: 50, margin: 0, padding: "8px 14px", background: "#111827", color: "#fff", font: "500 13px/1.4 system-ui, sans-serif", textAlign: "center" }}>
+          {lang === "en" ? "Sample photos: upload ceremony photos to see yours here." : "Ảnh mẫu: tải ảnh lễ lên để thấy ảnh của bạn ở đây."}
+        </p>
+      )}
       <Recap
         key={key}
         lang={lang}
