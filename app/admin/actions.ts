@@ -8,7 +8,7 @@ import { checkPassword, endSession, requireAdmin, startAccountSession, startSess
 import { clearFailures, loginBlocked, recordFailure } from "@/lib/login-guard";
 import { checkAccount } from "@/lib/accounts";
 import { cleanUsername, isNewName, MAIN_LOGIN, MAIN_OWNER, nameKey } from "@/lib/owner";
-import { deleteOwnerData, listGuests } from "@/lib/store";
+import { deleteOwnerData, deleteRecapFiles, listGuests } from "@/lib/store";
 import { defaultsFor, getInvite, normalize, saveInvite } from "@/lib/content";
 import { gapsFor } from "@/lib/requirements";
 import { adminLang } from "@/lib/admin-lang";
@@ -65,9 +65,10 @@ export type SaveResult =
 export async function save(data: unknown, confirmName?: string): Promise<SaveResult> {
   const { owner } = await requireAdmin();
   try {
-    // The ceremony-day plan is edited at /admin/day: keep the saved one, not the copy this page loaded
+    // The ceremony-day plan (/admin/day) and the recap (/admin/recap) are edited elsewhere: keep the saved ones,
+    // not the copies this page loaded
     const current = await getInvite(owner);
-    const draft = normalize({ ...(data && typeof data === "object" ? data : {}), day: current.day }, defaultsFor(owner));
+    const draft = normalize({ ...(data && typeof data === "object" ? data : {}), day: current.day, recap: current.recap }, defaultsFor(owner), owner);
     // Nothing half-filled goes live: the default style must show without empty spots
     const gaps = gapsFor(draft, draft.template);
     if (gaps.length) return { ok: false, error: adminText[await adminLang()].editor.saveMissing(gaps.length) };
@@ -80,6 +81,9 @@ export async function save(data: unknown, confirmName?: string): Promise<SaveRes
           return { ok: false, error: t.renameAsk, rename: { from: current.graduate.name, to: draft.graduate.name, guests } };
         }
         await deleteOwnerData(owner);
+        // A new graduate: the old one's recap photos go too
+        await deleteRecapFiles(current.recap.photos.map((p) => p.path)).catch(() => {});
+        draft.recap = { ...draft.recap, photos: [], cover: "" };
         wiped = guests;
       }
     }

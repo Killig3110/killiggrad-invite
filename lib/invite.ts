@@ -3,6 +3,7 @@
    The date and time below are still PLACEHOLDERS. Photos use the test set (public/photos/test/).
    ========================================================= */
 import type { DayPlan } from "./day";
+import { defaultRecap } from "./recap";
 
 export const invite = {
   // Default template: an id from lib/templates-meta.ts, e.g. "film", "diary", "schoolyard".
@@ -63,6 +64,8 @@ export const invite = {
   contacts: { zalo: "", messenger: "", phone: "" },
   // Ceremony day: meeting spots, a map picture of the venue with pins, a short note (edited at /admin/day)
   day: { mapImage: "", welcome: "", spots: [] } as DayPlan,
+  // After the ceremony: the recap page that replaces the invite (photos, wishes, numbers). Edited at /admin/recap
+  recap: defaultRecap(),
   // How to address the guest when the link has no name
   fallbackGuest: "bạn",
   // Suggested message on the link generator page. {guest} = honorific + name, {call} = honorific (or name), {link} = the link
@@ -112,6 +115,10 @@ export const blankInvite: Invite = {
   contactLabel: "Báo mình biết",
   contacts: { zalo: "", messenger: "", phone: "" },
   day: { mapImage: "", welcome: "", spots: [] },
+  recap: {
+    ...defaultRecap(),
+    thanks: "Cảm ơn {guest} đã đến chung vui trong ngày tốt nghiệp của mình. Đây là những khoảnh khắc của ngày hôm đó, cùng những lời chúc mọi người đã gửi.",
+  },
   fallbackGuest: "bạn",
   shareTemplate: "Gửi {guest}, mời {call} đến chung vui ngày tốt nghiệp của mình nha 🎓 {link}",
   en: {

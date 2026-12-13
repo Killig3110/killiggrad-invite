@@ -11,6 +11,7 @@ import { blankInvite, invite as mainDefaults, type Invite } from "./invite";
 import { normalizeTemplateId, templateOptions } from "./templates-meta";
 import { normalizeContacts } from "./contact";
 import { normalizeDay } from "./day";
+import { normalizeRecap } from "./recap";
 import { MAIN_OWNER } from "./owner";
 
 const safeOwner = (owner: string) => {
@@ -42,7 +43,7 @@ async function readStored(owner: string): Promise<unknown> {
 }
 
 /** An owner's current invite content. Multiple calls in one request read it only once. */
-export const getInvite = cache(async (owner: string = MAIN_OWNER): Promise<Invite> => normalize(await readStored(owner), defaultsFor(owner)));
+export const getInvite = cache(async (owner: string = MAIN_OWNER): Promise<Invite> => normalize(await readStored(owner), defaultsFor(owner), owner));
 
 /** Remove a friend's saved content (when their account is deleted) */
 export async function deleteInvite(owner: string) {
@@ -55,7 +56,7 @@ export async function deleteInvite(owner: string) {
 }
 
 export async function saveInvite(owner: string, data: unknown): Promise<Invite> {
-  const clean = normalize(data, defaultsFor(owner));
+  const clean = normalize(data, defaultsFor(owner), owner);
   const json = JSON.stringify(clean, null, 2);
   if (hasBlob()) {
     await put(blobPath(owner), json, {
@@ -111,7 +112,7 @@ const position = (v: unknown, fallback?: string) => {
   return /^\d{1,3}% \d{1,3}%$/.test(s) ? s : fallback;
 };
 
-export function normalize(input: unknown, d: Invite = mainDefaults): Invite {
+export function normalize(input: unknown, d: Invite = mainDefaults, owner: string = MAIN_OWNER): Invite {
   const i = obj(input);
   const g = obj(i.graduate);
   const e = obj(i.event);
@@ -174,6 +175,7 @@ export function normalize(input: unknown, d: Invite = mainDefaults): Invite {
     contactLabel: str(i.contactLabel, d.contactLabel, 40) || d.contactLabel,
     contacts: i.contacts === undefined ? d.contacts : normalizeContacts(i.contacts),
     day: i.day === undefined ? d.day : normalizeDay(i.day, isPhotoSrc),
+    recap: normalizeRecap(i.recap, owner, d.recap),
     fallbackGuest: str(i.fallbackGuest, d.fallbackGuest, 20) || d.fallbackGuest,
     shareTemplate: str(i.shareTemplate, d.shareTemplate, 500) || d.shareTemplate,
   };

@@ -64,6 +64,7 @@ export default function AdminNav({ lang, name, main, invite, unread, owner, them
     { label: t.gDay, items: [
       { href: "/admin/day", label: t.day, icon: "pin" },
       { href: "/admin/checkins", label: t.checkins, icon: "camera", n: count("checkins") },
+      { href: "/admin/recap", label: t.recap, icon: "film" },
     ] },
     { label: t.gAccount, items: main ? [{ href: "/admin/users", label: t.users, icon: "users" }, { href: "/admin/gallery", label: t.gallery, icon: "palette" }, { href: "/admin/setup", label: t.setup, icon: "check" }] : [{ href: "/admin/account", label: t.account, icon: "user" }] },
   ];
@@ -304,6 +305,7 @@ const ICON = {
   globe: <path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3c2.5 2.6 3.7 5.6 3.7 9s-1.2 6.4-3.7 9c-2.5-2.6-3.7-5.6-3.7-9S9.5 5.6 12 3z" />,
   out: <path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10" />,
   code: <path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16" />,
+  film: <path d="M4 4h16v16H4zM8 4v16M16 4v16M4 8h4M4 12h4M4 16h4M16 8h4M16 12h4M16 16h4" />,
 };
 
 function Svg({ d }: { d: React.ReactNode }) {

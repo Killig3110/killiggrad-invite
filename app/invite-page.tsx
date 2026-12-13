@@ -28,6 +28,15 @@ import CustomFrame from "./CustomFrame";
 import { getCustom } from "@/lib/custom-store";
 import { landingText } from "@/lib/landing";
 import r from "./reply.module.css";
+import { Inter } from "next/font/google";
+import { recapActive, recapStyle } from "@/lib/recap";
+import { loadRecap } from "@/lib/recap-data";
+import { recapText } from "@/lib/recap-text";
+import Recap from "./Recap";
+import { themeFonts } from "./theme-fonts";
+import "./themes.css";
+
+const sans = Inter({ subsets: ["latin", "vietnamese"], weight: ["400", "500", "600", "700"], variable: "--font-sans", preload: false });
 
 export type Params = Record<string, string | string[] | undefined>;
 
@@ -84,7 +93,8 @@ export async function inviteMetadata(owner: string, p: Params): Promise<Metadata
   const g = invite.graduate;
   const label = lang === "en" ? guestNameEn(guest) : guestLabel(guest);
   const tpl = await pickTemplate(owner, invite, p, guest?.template);
-  const title = label ? m.titleGuest(label, g.shortName) : m.title(g.shortName);
+  const plain = label ? m.titleGuest(label, g.shortName) : m.title(g.shortName);
+  const title = (await showRecap(owner, invite, p)).on ? `Recap · ${recapText[lang].title(g.shortName)}` : plain;
   const description = label ? m.descGuest(capitalize(label), g.shortName, guestCall(guest, invite.fallbackGuest)) : m.desc(g.shortName);
   const q = new URLSearchParams({ t: tpl.id });
   // The preview image reuses the guest's signed token; an invalid token gets the generic greeting
@@ -136,6 +146,15 @@ async function ownerWishes(owner: string, lang: Lang): Promise<ShownMessage[] | 
   }
 }
 
+/** After the ceremony: the recap instead of the invite, unless the guest asked for the invite (?invite=1).
+    The owner can preview it any time with ?recap=1. */
+async function showRecap(owner: string, invite: Invite, p: Params) {
+  if (one(p.invite) === "1" || p.shot === "1") return { on: false, preview: false };
+  if (recapActive(invite.recap, invite.event.start)) return { on: true, preview: false };
+  const preview = one(p.recap) === "1" && (await isOwner(owner));
+  return { on: preview, preview };
+}
+
 export async function InvitePage({ owner, p }: { owner: string; p: Params }) {
   const guest = await liveGuest(guestFromParams(p, owner), owner);
   if (await showLanding(owner, guest)) return <Landing lang={await landingLang(p)} />;
@@ -144,6 +163,35 @@ export async function InvitePage({ owner, p }: { owner: string; p: Params }) {
   const tpl = await pickTemplate(owner, invite, p, guest?.template);
   const view = buildView(guest, invite, lang, owner);
   const guestId = guest && "id" in guest ? guest.id : undefined;
+  const recap = await showRecap(owner, invite, p);
+  if (recap.on) {
+    const token = guestId ? ((Array.isArray(p.to) ? p.to[0] : p.to) ?? "") : "";
+    const data = await loadRecap(owner, invite, lang, guestId, token);
+    // Each template has its own recap look; an imported HTML design uses the one picked in admin (or its default template)
+    const style = recapStyle(invite.recap, tpl.id);
+    const who = view.guest.personal ? view.guest.raw : "";
+    const text = lang === "en" && invite.recap.thanksEn.trim() ? invite.recap.thanksEn : invite.recap.thanks;
+    const q = new URLSearchParams();
+    if (token) q.set("to", token);
+    q.set("invite", "1");
+    const base = owner === MAIN_OWNER ? "/" : `/${owner}`;
+    return (
+      <div className={`${sans.variable} ${themeFonts}`} data-theme-root data-admin-theme={style}>
+        <Recap
+          lang={lang}
+          style={style}
+          colors={guestTheme(style)}
+          host={invite.graduate.shortName}
+          guest={who}
+          date={view.date.short}
+          thanks={text.replaceAll("{guest}", who || recapText[lang].everyone)}
+          data={data}
+          inviteHref={`${base}?${q}`}
+          preview={recap.preview}
+        />
+      </div>
+    );
+  }
   // ?shot=1: the admin exporting the whole card (app/ShotHelper.tsx). Envelope open, no guest bar. Owner only.
   if (p.shot === "1" && (await isOwner(owner)))
     return (

@@ -1,0 +1,647 @@
+/* Recap page (app/Recap.tsx). Colours come from the template's theme tokens (app/themes.css: --bg, --panel, --ink,
+   --soft, --line, --accent, --on-accent, --theme-head), set on the wrapper in app/invite-page.tsx. */
+.page {
+  --r-bg: var(--bg, #f5efe4);
+  --r-panel: var(--panel, #fffaf2);
+  --r-ink: var(--ink, #2a211b);
+  --r-soft: var(--soft, #6b5a4a);
+  --r-line: var(--line, #e3d6c2);
+  --r-accent: var(--accent, #a8402c);
+  --r-on: var(--on-accent, #fff);
+  min-height: 100svh;
+  background: var(--r-bg);
+  color: var(--r-ink);
+  font-family: var(--font-sans), system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.55;
+}
+.page h1,
+.page h2 {
+  font-family: var(--theme-head, var(--font-sans)), system-ui, sans-serif;
+  line-height: 1.15;
+  margin: 0;
+}
+.previewNote {
+  margin: 0;
+  padding: 10px 16px;
+  background: var(--r-accent);
+  color: var(--r-on);
+  font-size: 14px;
+  text-align: center;
+}
+
+/* Cover */
+.hero {
+  position: relative;
+  min-height: min(88svh, 760px);
+  display: flex;
+  align-items: flex-end;
+  overflow: hidden;
+  background: var(--stage, #2b221c);
+  color: #fff;
+}
+.heroImg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  animation: kb 18s ease-in-out infinite alternate;
+}
+.hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0) 35%, rgba(0, 0, 0, 0.72));
+}
+.heroText {
+  position: relative;
+  z-index: 1;
+  width: min(760px, 100%);
+  margin: 0 auto;
+  padding: 0 22px 44px;
+}
+.kicker {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--r-accent);
+  color: var(--r-on);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.hero h1 {
+  margin-top: 14px;
+  font-size: clamp(34px, 8vw, 60px);
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.35);
+}
+.hello {
+  margin: 8px 0 0;
+  font-size: 18px;
+  opacity: 0.92;
+}
+@keyframes kb {
+  from { transform: scale(1) }
+  to { transform: scale(1.08) translateY(-1.5%) }
+}
+
+.main {
+  width: min(760px, 100%);
+  margin: 0 auto;
+  padding: 24px 16px 64px;
+  display: grid;
+  gap: 28px;
+}
+.card {
+  background: var(--r-panel);
+  border: 1px solid var(--r-line);
+  border-radius: 18px;
+  padding: 20px;
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.06);
+}
+.letter {
+  margin-top: -64px;
+  position: relative;
+  z-index: 2;
+  font-size: 17px;
+}
+.letter p {
+  margin: 0 0 10px;
+  white-space: pre-line;
+}
+.sign {
+  display: block;
+  text-align: right;
+  font-family: var(--theme-head, inherit), cursive;
+  font-size: 20px;
+  color: var(--r-accent);
+}
+.section h2,
+.card h2 {
+  font-size: 24px;
+  margin-bottom: 14px;
+}
+.empty {
+  text-align: center;
+  color: var(--r-soft);
+}
+
+/* Live photo show */
+.show {
+  position: relative;
+  aspect-ratio: 4 / 5;
+  max-height: 82svh;
+  width: 100%;
+  border-radius: 22px;
+  overflow: hidden;
+  background: #111;
+  color: #fff;
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.22);
+}
+.slide {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transform: scale(1.04);
+  transition: opacity 0.9s ease, transform 5s ease-out;
+}
+.slide[data-on="true"] {
+  opacity: 1;
+  transform: scale(1.12);
+}
+.show::before,
+.show::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+.show::before { top: 0; height: 120px; background: linear-gradient(rgba(0, 0, 0, 0.55), transparent) }
+.show::after { bottom: 0; height: 55%; background: linear-gradient(transparent, rgba(0, 0, 0, 0.7)) }
+.showTop {
+  position: absolute;
+  z-index: 2;
+  top: 14px;
+  left: 14px;
+  right: 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+}
+.liveBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 6px;
+  background: #e5283b;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  font-size: 12px;
+}
+.liveBadge i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #fff;
+  animation: blink 1.2s infinite;
+}
+@keyframes blink { 50% { opacity: 0.3 } }
+.showHost { font-weight: 700 }
+.viewers {
+  margin-left: auto;
+  padding: 3px 10px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.45);
+}
+.caption {
+  position: absolute;
+  z-index: 2;
+  top: 52px;
+  left: 14px;
+  right: 14px;
+  margin: 0;
+  font-size: 14px;
+  opacity: 0.9;
+}
+.stream {
+  position: absolute;
+  z-index: 2;
+  left: 12px;
+  right: 72px;
+  bottom: 70px;
+  height: 58%;
+  overflow: hidden;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(transparent, #000 30%);
+  mask-image: linear-gradient(transparent, #000 30%);
+}
+.bubble {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  max-width: 100%;
+  padding: 7px 12px 7px 7px;
+  border-radius: 18px;
+  background: rgba(0, 0, 0, 0.42);
+  backdrop-filter: blur(4px);
+  animation: rise 7s linear forwards;
+}
+.bubble b { font-size: 13px }
+.bubble p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.35;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.av {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--r-accent);
+  color: var(--r-on);
+  font-weight: 800;
+  font-size: 13px;
+}
+@keyframes rise {
+  0% { transform: translateY(20px); opacity: 0 }
+  8% { transform: translateY(0); opacity: 1 }
+  70% { opacity: 1 }
+  100% { transform: translateY(-480px); opacity: 0 }
+}
+.hearts {
+  position: absolute;
+  z-index: 2;
+  right: 18px;
+  bottom: 70px;
+  width: 60px;
+  height: 60%;
+  pointer-events: none;
+}
+.hearts span {
+  position: absolute;
+  bottom: 0;
+  color: #ff4f7b;
+  font-size: 26px;
+  animation: float 1.6s ease-out forwards;
+}
+@keyframes float {
+  from { transform: translateY(0) scale(0.6); opacity: 1 }
+  to { transform: translateY(-260px) scale(1.2); opacity: 0 }
+}
+.controls {
+  position: absolute;
+  z-index: 3;
+  left: 12px;
+  right: 12px;
+  bottom: 18px;
+  display: flex;
+  gap: 8px;
+}
+.controls button {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 0;
+  background: rgba(255, 255, 255, 0.18);
+  color: #fff;
+  font-size: 18px;
+  cursor: pointer;
+  backdrop-filter: blur(4px);
+}
+.controls button:focus-visible { outline: 2px solid #fff; outline-offset: 2px }
+.heartBtn {
+  margin-left: auto;
+  color: #ff4f7b !important;
+}
+.dots {
+  position: absolute;
+  z-index: 2;
+  top: 6px;
+  left: 14px;
+  right: 14px;
+  display: flex;
+  gap: 3px;
+}
+.dots span {
+  flex: 1;
+  height: 3px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.35);
+}
+.dots span[data-on="true"] { background: #fff }
+
+/* Numbers */
+.stats {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 12px;
+}
+.stats li {
+  background: var(--r-panel);
+  border: 1px solid var(--r-line);
+  border-radius: 16px;
+  padding: 16px;
+  display: grid;
+}
+.stats b {
+  font-family: var(--theme-head, inherit), system-ui, sans-serif;
+  font-size: 40px;
+  line-height: 1.1;
+  color: var(--r-accent);
+}
+.stats span { color: var(--r-soft); font-size: 14px }
+
+/* The guest's own part */
+.mine h3 {
+  margin: 14px 0 6px;
+  font-size: 15px;
+  color: var(--r-soft);
+}
+.mineCame {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--r-accent);
+}
+.mine blockquote {
+  margin: 0 0 8px;
+  padding: 10px 14px;
+  border-left: 4px solid var(--r-accent);
+  background: color-mix(in srgb, var(--r-accent) 8%, transparent);
+  border-radius: 0 10px 10px 0;
+}
+.mineGrid,
+.album {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+.mineGrid img,
+.album img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 10px;
+  display: block;
+  background: var(--r-line);
+}
+.album button {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: zoom-in;
+}
+.album li:first-child { grid-column: span 2; grid-row: span 2 }
+
+/* Wishes */
+.wishes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  columns: 2 240px;
+  column-gap: 12px;
+}
+.wishes li {
+  break-inside: avoid;
+  margin-bottom: 12px;
+  padding: 14px 16px;
+}
+.wishes p { margin: 0 0 6px; white-space: pre-line }
+.wishes b { font-size: 14px; color: var(--r-accent) }
+
+.came {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.came li {
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--r-panel);
+  border: 1px solid var(--r-line);
+  font-size: 14px;
+}
+
+/* Video */
+.video p { margin: 0 0 12px; color: var(--r-soft) }
+.video progress { width: 100%; accent-color: var(--r-accent) }
+.videoOut {
+  display: block;
+  width: min(320px, 100%);
+  aspect-ratio: 9 / 16;
+  margin: 0 auto 14px;
+  border-radius: 14px;
+  background: #000;
+}
+.videoBtns { display: flex; flex-wrap: wrap; gap: 10px }
+.btn,
+.btnGhost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  padding: 0 20px;
+  border-radius: 999px;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+.btn { border: 0; background: var(--r-accent); color: var(--r-on) }
+.btnGhost { border: 1px solid var(--r-line); background: transparent; color: var(--r-ink) }
+.fontProbe { position: absolute; font-family: var(--theme-head, serif); visibility: hidden }
+
+.back { text-align: center; margin: 0 }
+.back a { color: var(--r-accent); font-weight: 700 }
+
+/* Lightbox */
+.lightbox {
+  width: 100vw;
+  height: 100svh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: rgba(0, 0, 0, 0.92);
+  color: #fff;
+}
+.lightbox[open] { display: grid; place-items: center }
+.lightbox img { max-width: 100%; max-height: 86svh; object-fit: contain }
+.lightbox p { position: absolute; bottom: 16px; left: 16px; right: 16px; margin: 0; text-align: center }
+.lbClose,
+.lbPrev,
+.lbNext {
+  position: absolute;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  border: 0;
+  background: rgba(255, 255, 255, 0.15);
+  color: #fff;
+  font-size: 28px;
+  cursor: pointer;
+}
+.lbClose { top: 14px; right: 14px }
+.lbPrev { left: 10px; top: 50% }
+.lbNext { right: 10px; top: 50% }
+
+@media (prefers-reduced-motion: reduce) {
+  .heroImg, .slide, .bubble, .hearts span { animation: none !important; transition: none !important }
+}
+
+/* ======================================================================
+   One recap look per template ([data-style] = template id). The photo show gets the template's own frame (.deco),
+   the cover and cards pick up its details. Colours and heading font already come from app/themes.css.
+   ====================================================================== */
+.deco {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+.deco::before,
+.deco::after {
+  content: "";
+  position: absolute;
+}
+
+/* Film roll: perforated film edges, frame number, warm grain */
+.page[data-style="film"] .show { border-radius: 6px; background: #181412 }
+.page[data-style="film"] .slide { inset: 0 30px; width: calc(100% - 60px) }
+.page[data-style="film"] .deco::before,
+.page[data-style="film"] .deco::after {
+  top: 0;
+  bottom: 0;
+  width: 30px;
+  background-color: #181412;
+  background-image: repeating-linear-gradient(180deg, transparent 0 9px, #efe5d3 9px 21px, transparent 21px 30px);
+  background-size: 12px 100%;
+  background-repeat: no-repeat;
+  background-position: center;
+}
+.page[data-style="film"] .deco::before { left: 0 }
+.page[data-style="film"] .deco::after { right: 0; content: attr(data-frame) "A"; color: #e9a23b; font: 700 11px/1 ui-monospace, Menlo, monospace; writing-mode: vertical-rl; padding-top: 70px; text-align: center }
+.page[data-style="film"] .showTop, .page[data-style="film"] .controls, .page[data-style="film"] .dots, .page[data-style="film"] .caption { margin-inline: 30px }
+.page[data-style="film"] .stream { left: 42px }
+.page[data-style="film"] .stats li { border-style: dashed; border-radius: 6px }
+.page[data-style="film"] .hero::before { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; opacity: .18; background: repeating-radial-gradient(circle at 30% 20%, rgba(0, 0, 0, .25) 0 1px, transparent 1px 3px) }
+
+/* Diary: a polaroid taped on the page */
+.page[data-style="diary"] .show { background: #fff; padding: 0; border-radius: 4px; transform: rotate(-1.2deg); box-shadow: 0 16px 34px rgba(31, 42, 68, .22) }
+.page[data-style="diary"] .slide { inset: 14px 14px 64px; width: calc(100% - 28px); height: calc(100% - 78px) }
+.page[data-style="diary"] .show::before, .page[data-style="diary"] .show::after { display: none }
+.page[data-style="diary"] .deco::before { top: -12px; left: 50%; width: 130px; height: 32px; transform: translateX(-50%) rotate(3deg); background: rgba(255, 226, 122, .85); box-shadow: 0 1px 3px rgba(0, 0, 0, .15) }
+.page[data-style="diary"] .deco::after { left: 0; right: 0; bottom: 18px; content: attr(data-date); text-align: center; color: #1f2a44; font: 400 22px/1 var(--th-diary), cursive }
+.page[data-style="diary"] .showTop { top: 24px; left: 26px; right: 26px }
+.page[data-style="diary"] .caption { top: 60px; left: 26px; right: 26px }
+.page[data-style="diary"] .stream { left: 24px; bottom: 120px }
+.page[data-style="diary"] .controls { bottom: 74px; left: 24px; right: 24px }
+.page[data-style="diary"] .dots { display: none }
+.page[data-style="diary"] .wishes li:nth-child(odd) { transform: rotate(-.8deg); background: #fffbe0 }
+.page[data-style="diary"] .wishes li:nth-child(even) { transform: rotate(.6deg) }
+
+/* Mixtape: a VHS tape playing */
+.page[data-style="mixtape"] .show { border-radius: 14px; border: 6px solid #1f6f6b }
+.page[data-style="mixtape"] .deco::before { inset: 0; background: repeating-linear-gradient(0deg, rgba(0, 0, 0, .14) 0 1px, transparent 1px 3px); mix-blend-mode: multiply }
+.page[data-style="mixtape"] .deco::after { top: 14px; right: 16px; content: "PLAY ▶  SP"; color: #fff; font: 700 15px/1 ui-monospace, Menlo, monospace; text-shadow: 2px 0 #e8692c, -2px 0 #3ad6c8 }
+.page[data-style="mixtape"] .viewers { display: none }
+.page[data-style="mixtape"] .slide[data-on="true"] { filter: saturate(1.25) contrast(1.05) }
+.page[data-style="mixtape"] .stats li { border-radius: 10px; border-width: 2px; border-color: #e8692c }
+
+/* Terminal: a command-line window */
+.page[data-style="terminal"] .show { border-radius: 10px; border: 1px solid #2b3a4a; background: #0f141b }
+.page[data-style="terminal"] .slide { top: 34px; height: calc(100% - 34px) }
+.page[data-style="terminal"] .deco::before { top: 0; left: 0; right: 0; height: 34px; background: #19212c radial-gradient(circle at 18px 17px, #ff5f56 5px, transparent 6px), radial-gradient(circle at 36px 17px, #ffbd2e 5px, transparent 6px), radial-gradient(circle at 54px 17px, #27c93f 5px, transparent 6px); background-color: #19212c }
+.page[data-style="terminal"] .deco::after { top: 9px; left: 76px; content: "~/graduation $ ./recap --live"; color: #5af78e; font: 13px/1 ui-monospace, Menlo, monospace }
+.page[data-style="terminal"] .showTop { top: 46px }
+.page[data-style="terminal"] .caption { top: 84px }
+.page[data-style="terminal"] .dots { top: 36px }
+.page[data-style="terminal"] .bubble { font-family: ui-monospace, Menlo, monospace; border-radius: 4px; border-left: 3px solid #5af78e }
+.page[data-style="terminal"] .stats b::before { content: "> "; color: var(--r-soft) }
+.page[data-style="terminal"] .hero h1::before { content: "$ "; color: #5af78e }
+
+/* Boarding pass: a ticket with notches */
+.page[data-style="boarding"] .show { border-radius: 18px; border-bottom: 3px dashed #fffdf8 }
+.page[data-style="boarding"] .deco::before,
+.page[data-style="boarding"] .deco::after { top: 62%; width: 28px; height: 28px; border-radius: 50%; background: var(--r-bg) }
+.page[data-style="boarding"] .deco::before { left: -14px }
+.page[data-style="boarding"] .deco::after { right: -14px }
+.page[data-style="boarding"] .kicker::before { content: "✈ " }
+.page[data-style="boarding"] .stats li { border-radius: 14px; border-left: 6px solid var(--r-accent) }
+
+/* Schoolyard: summer sun and flame-tree red */
+.page[data-style="schoolyard"] .show { border: 10px solid #ffc531; border-radius: 26px }
+.page[data-style="schoolyard"] .deco::before { top: -30px; right: -30px; width: 110px; height: 110px; border-radius: 50%; background: radial-gradient(circle, #ffe27a 40%, rgba(255, 197, 49, .0) 70%) }
+.page[data-style="schoolyard"] .deco::after { bottom: 10px; right: 64px; content: "✿ ✿"; color: #ef4a2b; font-size: 26px; letter-spacing: 6px }
+.page[data-style="schoolyard"] .wishes li { border: 2px solid #ffc531 }
+
+/* Timetable: a page of the notebook */
+.page[data-style="timetable"] .show { background: #fbfaff repeating-linear-gradient(180deg, transparent 0 27px, rgba(58, 111, 247, .18) 27px 28px); border-radius: 6px; padding: 0; box-shadow: 0 10px 30px rgba(29, 33, 72, .18) }
+.page[data-style="timetable"] .slide { inset: 16px 16px 16px 44px; width: calc(100% - 60px); height: calc(100% - 32px) }
+.page[data-style="timetable"] .show::before, .page[data-style="timetable"] .show::after { display: none }
+.page[data-style="timetable"] .deco::before { top: 0; bottom: 0; left: 30px; width: 2px; background: #e63946 }
+.page[data-style="timetable"] .showTop { left: 54px; top: 26px }
+.page[data-style="timetable"] .caption { left: 54px; top: 62px }
+.page[data-style="timetable"] .stream { left: 52px; bottom: 80px }
+.page[data-style="timetable"] .controls { left: 52px; bottom: 26px }
+.page[data-style="timetable"] .dots { left: 54px; top: 18px; right: 26px }
+.page[data-style="timetable"] .stats li { border-radius: 4px; background-image: linear-gradient(90deg, transparent 22px, rgba(230, 57, 70, .5) 22px 24px, transparent 24px) }
+
+/* Cute: candy colours and hearts */
+.page[data-style="cute"] .show { border: 8px solid #ffd6e3; border-radius: 34px }
+.page[data-style="cute"] .deco::before { top: 10px; right: 14px; content: "♡ ✿"; color: #fff; font-size: 22px; text-shadow: 0 1px 4px rgba(255, 111, 156, .8) }
+.page[data-style="cute"] .deco::after { bottom: 66px; right: 14px; content: "🐥"; font-size: 34px }
+.page[data-style="cute"] .bubble { border-radius: 22px; background: rgba(255, 111, 156, .55) }
+.page[data-style="cute"] .stats li, .page[data-style="cute"] .card { border-radius: 26px }
+
+/* Movie trailer: black-and-white, letterbox, subtitles */
+.page[data-style="trailer"] .show { border-radius: 4px; background: #000 }
+.page[data-style="trailer"] .slide, .page[data-style="trailer"] .heroImg { filter: grayscale(1) contrast(1.12) }
+.page[data-style="trailer"] .deco::before { top: 0; left: 0; right: 0; height: 9%; background: #000 }
+.page[data-style="trailer"] .deco::after { bottom: 0; left: 0; right: 0; height: 9%; background: #000 }
+.page[data-style="trailer"] .showTop { top: 11% }
+.page[data-style="trailer"] .dots { top: 2.5% }
+.page[data-style="trailer"] .caption { top: auto; bottom: 13%; text-align: center; color: #e9c46a; font-size: 16px; z-index: 3 }
+.page[data-style="trailer"] .controls { bottom: 1.5% }
+.page[data-style="trailer"] .hero h1 { text-transform: uppercase; letter-spacing: .04em }
+
+/* Viewfinder: corner brackets, REC, shot settings */
+.page[data-style="viewfinder"] .show { border-radius: 8px }
+.page[data-style="viewfinder"] .deco::before {
+  inset: 16px;
+  background:
+    linear-gradient(#fff, #fff) top left / 34px 3px, linear-gradient(#fff, #fff) top left / 3px 34px,
+    linear-gradient(#fff, #fff) top right / 34px 3px, linear-gradient(#fff, #fff) top right / 3px 34px,
+    linear-gradient(#fff, #fff) bottom left / 34px 3px, linear-gradient(#fff, #fff) bottom left / 3px 34px,
+    linear-gradient(#fff, #fff) bottom right / 34px 3px, linear-gradient(#fff, #fff) bottom right / 3px 34px;
+  background-repeat: no-repeat;
+  opacity: .9;
+}
+.page[data-style="viewfinder"] .deco::after { bottom: 70px; right: 26px; content: "ISO 400  1/125  f2.8"; color: #b6ff3b; font: 600 12px/1 ui-monospace, Menlo, monospace }
+.page[data-style="viewfinder"] .liveBadge { background: transparent; color: #ff3b30 }
+.page[data-style="viewfinder"] .liveBadge i { background: #ff3b30 }
+.page[data-style="viewfinder"] .showTop { top: 28px; left: 30px; right: 30px }
+
+/* Neon night: glowing frame */
+.page[data-style="neon"] .show { box-shadow: 0 0 0 2px #ff4fb8, 0 0 22px #ff4fb8, 0 0 60px rgba(56, 242, 255, .55) }
+.page[data-style="neon"] .bubble { box-shadow: 0 0 0 1px rgba(56, 242, 255, .7), 0 0 14px rgba(56, 242, 255, .35) }
+.page[data-style="neon"] .hero h1 { text-shadow: 0 0 8px #ff4fb8, 0 0 26px #ff4fb8 }
+.page[data-style="neon"] .stats b { text-shadow: 0 0 12px currentColor }
+.page[data-style="neon"] .card, .page[data-style="neon"] .stats li { box-shadow: 0 0 0 1px rgba(255, 79, 184, .35), 0 0 22px rgba(255, 79, 184, .12) }
+
+/* Framed looks: no zoom, so the photo stays inside its frame */
+.page[data-style="film"] .slide[data-on="true"],
+.page[data-style="diary"] .slide[data-on="true"],
+.page[data-style="timetable"] .slide[data-on="true"],
+.page[data-style="terminal"] .slide[data-on="true"] { transform: none }
+.page[data-style="film"] .slide, .page[data-style="diary"] .slide, .page[data-style="timetable"] .slide, .page[data-style="terminal"] .slide { transform: none }

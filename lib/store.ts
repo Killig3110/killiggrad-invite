@@ -505,19 +505,72 @@ async function findCheckin(owner: string, id: number): Promise<Checkin | null> {
   return c ? withCheckinDefaults(c) : null;
 }
 
-/** For the admin (any of their photos) or for guests (only photos on the shared wall): a short-lived link to the
-    photo (Supabase), or the file itself (local dev) */
-export async function checkinPhoto(owner: string, id: number, wallOnly = false): Promise<{ url: string } | { bytes: Buffer; type: string } | null> {
+/** Who may see a check-in photo: the admin (any of their photos), or a guest (photos on the shared wall, and
+    the guest's own photos). raw = the bytes themselves instead of a short-lived link (the recap video draws them on
+    a canvas, which needs a same-origin image). */
+export type CheckinAccess = { wallOnly?: boolean; guestId?: string; raw?: boolean };
+
+/** A short-lived link to the photo (Supabase), or the file itself (local dev, or raw) */
+export async function checkinPhoto(owner: string, id: number, access: CheckinAccess | boolean = {}): Promise<{ url: string } | { bytes: Buffer; type: string } | null> {
+  const a: CheckinAccess = typeof access === "boolean" ? { wallOnly: access } : access;
   const c = await findCheckin(owner, id);
-  if (!c || (wallOnly && !(c.shared && c.approved))) return null;
+  if (!c) return null;
+  const mine = !!a.guestId && c.guest_id === a.guestId;
+  if (a.wallOnly && !(c.shared && c.approved) && !mine) return null;
+  return bucketFile(c.path, 60, a.raw);
+}
+
+/** A file of the private bucket: a link that expires after `seconds` (Supabase) or the bytes */
+async function bucketFile(file: string, seconds: number, raw = false): Promise<{ url: string } | { bytes: Buffer; type: string } | null> {
+  const ext = file.split(".").pop() ?? "";
+  const type = Object.keys(PHOTO_TYPES).find((k) => PHOTO_TYPES[k] === ext) ?? "application/octet-stream";
   if (hasSupabase()) {
-    const r = await storage("POST", `object/sign/${BUCKET}/${c.path}`, JSON.stringify({ expiresIn: 60 }));
+    if (raw) {
+      const r = await storage("GET", `object/authenticated/${BUCKET}/${file}`);
+      return { bytes: Buffer.from(await r.arrayBuffer()), type };
+    }
+    const r = await storage("POST", `object/sign/${BUCKET}/${file}`, JSON.stringify({ expiresIn: seconds }));
     const { signedURL } = (await r.json()) as { signedURL?: string };
     return signedURL ? { url: `${url()}/storage/v1${signedURL}` } : null;
   }
-  const ext = c.path.split(".").pop() ?? "";
-  const type = Object.keys(PHOTO_TYPES).find((k) => PHOTO_TYPES[k] === ext) ?? "application/octet-stream";
-  return { bytes: await readFile(path.join(LOCAL_DIR, "checkins", c.path)), type };
+  if (isProd() || file.includes("..")) return null;
+  return { bytes: await readFile(path.join(LOCAL_DIR, "checkins", file)), type };
+}
+
+/* ---------- Recap photos (after the ceremony) ----------
+   The owner's own ceremony photos, in the same private bucket under _recap/<owner>/ (lib/recap.ts). The list of
+   photos lives in the invite content; this only stores, serves and deletes the files. */
+
+/** Store one recap photo (type and size already checked); returns its path */
+export async function saveRecapFile(owner: string, bytes: Uint8Array, type: string): Promise<string> {
+  assertStore();
+  const ext = PHOTO_TYPES[type];
+  if (!ext) throw new Error("BAD_PHOTO");
+  if (bytes.byteLength > MAX_CHECKIN_BYTES) throw new Error("TOO_BIG");
+  const file = `_recap/${ownerQ(owner)}/${Date.now()}-${newId(8)}.${ext}`;
+  if (hasSupabase()) {
+    await storage("POST", `object/${BUCKET}/${file}`, new Blob([bytes as BlobPart], { type }), type);
+    return file;
+  }
+  await mkdir(path.dirname(path.join(LOCAL_DIR, "checkins", file)), { recursive: true });
+  await writeFile(path.join(LOCAL_DIR, "checkins", file), bytes);
+  return file;
+}
+
+/** A recap photo of this owner: a link valid for an hour (so the page can keep showing it), or the bytes */
+export async function recapFile(owner: string, file: string, raw = false) {
+  if (!file.startsWith(`_recap/${ownerQ(owner)}/`)) return null;
+  return bucketFile(file, 3600, raw);
+}
+
+export async function deleteRecapFiles(files: string[]) {
+  const list = files.filter((f) => f.startsWith("_recap/") && !f.includes(".."));
+  if (!list.length) return;
+  if (hasSupabase()) {
+    for (let i = 0; i < list.length; i += 100) await storage("DELETE", `object/${BUCKET}`, JSON.stringify({ prefixes: list.slice(i, i + 100) }));
+    return;
+  }
+  for (const f of list) await rm(path.join(LOCAL_DIR, "checkins", f), { force: true });
 }
 
 export async function deleteCheckin(owner: string, id: number) {
