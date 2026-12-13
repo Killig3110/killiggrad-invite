@@ -1,0 +1,6 @@
+.photo{display:block;width:100%;height:100%;object-fit:cover}
+.blank{background:repeating-linear-gradient(45deg,#d8cbb4 0 10px,#cdbfa6 10px 20px)}
+.qrWrap{display:flex;flex-direction:column;align-items:center}
+.qr{position:relative;background:#fff;padding:0;flex:none}
+.qr>img:first-child{display:block;width:100%;height:100%;image-rendering:pixelated}
+.logo{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:22%;background:#fff;padding:3px;box-sizing:content-box}

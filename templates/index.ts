@@ -1,6 +1,7 @@
 /* Template registry. To add a template:
    1. Create templates/<id>/ with a component that accepts { view: InviteView } (see lib/view.ts).
    2. Register the component here and add its name, description and colour to lib/templates-meta.ts.
+   3. Add its 9:16 export poster in app/og/poster/posters/<id>.tsx and list it in app/og/poster/Poster.tsx.
    The id is used in links (?m=<id>) and in lib/invite.ts (template). */
 import type { ComponentType } from "react";
 import dynamic from "next/dynamic";

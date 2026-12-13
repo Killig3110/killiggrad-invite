@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { adminText } from "@/lib/admin-dict";
 import type { Lang } from "@/lib/i18n";
 import type { GuestLink } from "./guest-actions";
-import { cardImage, download, encode, fullCard, qrCard, slug, toPdf, toZip, type Format, type Item, type Kind, type QrText } from "./export";
+import { cardImage, customPoster, download, encode, fullCard, poster, qrCard, slug, toPdf, toZip, type Format, type Item, type Kind, type QrText } from "./export";
 import s from "./generator.module.css";
 
 export type Exp = {
@@ -17,8 +17,19 @@ export type Exp = {
   cardLang: (g: GuestLink) => Lang;
   link: (g: GuestLink) => string;
   og: (g: GuestLink, scale: number) => string;
-  story: (g: GuestLink) => string; // 9:16 invitation image with a QR code (/og/story)
+  story: (g: GuestLink) => string; // 9:16 poster page of the guest's template (/og/poster)
+  frame: (g: GuestLink) => string | null; // the owner's own HTML design for this guest (/frame), when it is turned on
+  when: (g: GuestLink) => string; // "Thứ Sáu, 08/01/2027 · 08:00 sáng" for the own design's guest card
 };
+
+/** The 9:16 image: the owner's own design when it is on (that is what guests see), otherwise the template's poster */
+async function story(e: Exp, g: GuestLink) {
+  const frame = e.frame(g);
+  if (!frame) return poster(e.story(g));
+  const en = e.cardLang(g) === "en";
+  const who = e.who(g);
+  return customPoster(frame, e.link(g), { dear: en ? "Dear" : "Thân mời", to: who.charAt(0).toUpperCase() + who.slice(1), when: e.when(g), scan: adminText[e.cardLang(g)].qr.scan });
+}
 
 const qrText = (e: Exp, g: GuestLink): QrText => {
   const en = e.cardLang(g) === "en";
@@ -36,7 +47,7 @@ async function makeItems(e: Exp, guests: GuestLink[], kinds: Kind[], format: For
     for (const k of kinds) {
       progress(++i, n);
       const src =
-        k === "qr" ? await qrCard(e.link(g), qrText(e, g)) : k === "full" ? await fullCard(e.link(g)) : await cardImage(k === "story" ? e.story(g) : e.og(g, 2));
+        k === "qr" ? await qrCard(e.link(g), qrText(e, g)) : k === "full" ? await fullCard(e.link(g)) : k === "story" ? await story(e, g) : await cardImage(e.og(g, 2));
       const { blob, w, h } = await encode(src, format === "pdf" ? "pdf-page" : format);
       items.push({ name: `${PREFIX[k]}-${slug(e.label(g))}.${format === "png" ? "png" : "jpg"}`, blob, w, h });
     }
@@ -110,8 +121,11 @@ export function GuestExport({ e, g, onClose, onRevoke, revoking }: { e: Exp; g: 
         <h2 id="exp-h">{t.expTitle(e.label(g))}</h2>
         <section className={`${s.expbox} ${s.expstory}`}>
           <div className={s.expstoryimg}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={e.story(g)} alt="" width={1080} height={1920} />
+            {e.frame(g) ? (
+              <iframe src={e.frame(g)!} title="" sandbox="" tabIndex={-1} className={s.expstoryframe} style={{ width: 432, height: 768, transform: "scale(.25)" }} />
+            ) : (
+              <iframe src={e.story(g)} title="" tabIndex={-1} className={s.expstoryframe} style={{ width: 540, height: 960, transform: "scale(.2)" }} />
+            )}
           </div>
           <div>
             <h3>{t.expStory}</h3>

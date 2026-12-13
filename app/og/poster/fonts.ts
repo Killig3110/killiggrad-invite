@@ -1,0 +1,51 @@
+/* Fonts of the 9:16 posters: the same families the templates use, so a poster looks like its card.
+   Not preloaded: only the fonts of the poster being drawn are downloaded. */
+import {
+  Anton,
+  Baloo_2,
+  Be_Vietnam_Pro,
+  Bungee,
+  Chakra_Petch,
+  Dancing_Script,
+  Fraunces,
+  Inter,
+  Itim,
+  JetBrains_Mono,
+  Lexend,
+  Mali,
+  Manrope,
+  Nunito,
+  Pangolin,
+  Patrick_Hand,
+  Playfair_Display,
+  Quicksand,
+  Space_Mono,
+  Tilt_Neon,
+  Unbounded,
+  VT323,
+} from "next/font/google";
+
+const vietnam = Be_Vietnam_Pro({ subsets: ["latin", "vietnamese"], preload: false, weight: ["400", "500", "700", "800"] });
+const fraunces = Fraunces({ subsets: ["latin", "vietnamese"], preload: false, weight: ["500", "700", "900"] });
+const dancing = Dancing_Script({ subsets: ["latin", "vietnamese"], preload: false, weight: ["700"] });
+const spaceMono = Space_Mono({ subsets: ["latin", "vietnamese"], preload: false, weight: ["400", "700"] });
+const patrick = Patrick_Hand({ subsets: ["latin", "vietnamese"], preload: false, weight: "400" });
+const baloo = Baloo_2({ subsets: ["latin", "vietnamese"], preload: false, weight: ["600", "700", "800"] });
+const bungee = Bungee({ subsets: ["latin", "vietnamese"], preload: false, weight: "400" });
+const vt323 = VT323({ subsets: ["latin", "vietnamese"], preload: false, weight: "400" });
+const jetbrains = JetBrains_Mono({ subsets: ["latin", "vietnamese"], preload: false, weight: ["400", "700", "800"] });
+const pangolin = Pangolin({ subsets: ["latin", "vietnamese"], preload: false, weight: "400" });
+const nunito = Nunito({ subsets: ["latin", "vietnamese"], preload: false, weight: ["600", "800", "900"] });
+const lexend = Lexend({ subsets: ["latin", "vietnamese"], preload: false, weight: ["400", "600", "800"] });
+const itim = Itim({ subsets: ["latin", "vietnamese"], preload: false, weight: "400" });
+const mali = Mali({ subsets: ["latin", "vietnamese"], preload: false, weight: ["500", "700"] });
+const quicksand = Quicksand({ subsets: ["latin", "vietnamese"], preload: false, weight: ["500", "700"] });
+const anton = Anton({ subsets: ["latin", "vietnamese"], preload: false, weight: "400" });
+const playfair = Playfair_Display({ subsets: ["latin", "vietnamese"], preload: false, weight: ["400", "700"], style: ["normal", "italic"] });
+const inter = Inter({ subsets: ["latin", "vietnamese"], preload: false, weight: ["400", "600", "800"] });
+const chakra = Chakra_Petch({ subsets: ["latin", "vietnamese"], preload: false, weight: ["500", "700"] });
+const manrope = Manrope({ subsets: ["latin", "vietnamese"], preload: false, weight: ["500", "700", "800"] });
+const tiltNeon = Tilt_Neon({ subsets: ["latin", "vietnamese"], preload: false, weight: "400" });
+const unbounded = Unbounded({ subsets: ["latin", "vietnamese"], preload: false, weight: ["600", "800"] });
+
+export const f = { vietnam, fraunces, dancing, spaceMono, patrick, baloo, bungee, vt323, jetbrains, pangolin, nunito, lexend, itim, mali, quicksand, anton, playfair, inter, chakra, manrope, tiltNeon, unbounded };

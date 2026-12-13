@@ -1,0 +1,23 @@
+.root{position:relative;width:540px;height:960px;overflow:hidden;background:radial-gradient(ellipse at 50% 20%,#2a0f4a 0%,#130a2b 50%,#0d0820 100%);color:#f6eaff}
+.root::after{content:"";position:absolute;left:0;right:0;bottom:0;height:160px;background:linear-gradient(180deg,transparent,rgba(56,242,255,.08));pointer-events:none}
+.glowA{position:absolute;left:-120px;top:280px;width:300px;height:300px;border-radius:50%;background:rgba(255,79,184,.25);filter:blur(60px)}
+.glowB{position:absolute;right:-120px;top:520px;width:300px;height:300px;border-radius:50%;background:rgba(56,242,255,.2);filter:blur(60px)}
+.open{position:absolute;left:50%;top:28px;transform:translateX(-50%);display:flex;align-items:center;gap:10px;border:3px solid #38f2ff;border-radius:12px;padding:4px 16px;box-shadow:0 0 12px #38f2ff,inset 0 0 12px rgba(56,242,255,.5);white-space:nowrap}
+.open small{font-size:12px;font-weight:800;color:#0d0820;background:#38f2ff;padding:2px 8px;border-radius:6px}
+.open b{font-weight:400;font-size:28px;color:#e9fdff;text-shadow:0 0 8px #38f2ff,0 0 20px #38f2ff}
+.sign{position:absolute;left:10px;right:10px;top:92px;margin:0;text-align:center;font-weight:400;font-size:66px;line-height:1.05;color:#ffe3f4;text-shadow:0 0 6px #ff4fb8,0 0 16px #ff4fb8,0 0 36px #ff4fb8,0 0 60px #ff2fa0}
+.dim{color:#7a3a62;text-shadow:none}
+.who{position:absolute;left:0;right:0;top:252px;text-align:center}
+.who b{display:block;font-weight:800;font-size:19px}
+.who span{font-size:13px;color:#b9a6d6}
+.frame{position:absolute;left:105px;top:312px;width:330px;height:360px;border-radius:26px;overflow:hidden;border:5px solid #ff4fb8;box-shadow:0 0 14px #ff4fb8,0 0 40px rgba(255,79,184,.7),inset 0 0 18px rgba(255,79,184,.6);background:#fff}
+.boxes{position:absolute;left:28px;top:700px;width:300px;display:grid;gap:8px}
+.boxes>div{border:2px solid;border-radius:12px;padding:6px 12px;background:rgba(13,8,32,.6)}
+.boxes small{display:block;font-size:11px;letter-spacing:2px;text-transform:uppercase;font-weight:800}
+.boxes b{display:block;font-size:15px}
+.boxes span{display:block;font-size:12px;color:#b9a6d6}
+.b1{border-color:#ff4fb8!important;box-shadow:0 0 10px rgba(255,79,184,.6)}.b1 small{color:#ff4fb8}
+.b2{border-color:#38f2ff!important;box-shadow:0 0 10px rgba(56,242,255,.6)}.b2 small{color:#38f2ff}
+.b3{border-color:#ffe066!important;box-shadow:0 0 10px rgba(255,224,102,.6)}.b3 small{color:#ffe066}
+.qr{position:absolute;right:28px;top:712px;width:164px;padding:12px 8px;box-sizing:border-box;border-radius:18px;border:3px solid #ff4fb8;box-shadow:0 0 14px #ff4fb8,0 0 34px rgba(255,79,184,.6);background:rgba(13,8,32,.7)}
+.scan{font-size:12px;text-align:center;margin-top:8px;color:#ffd1ec;font-weight:700}

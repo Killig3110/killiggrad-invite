@@ -1,0 +1,18 @@
+.root{position:relative;width:540px;height:960px;overflow:hidden;background:#0b0b0b;color:#f2efe6}
+.photo{position:absolute;left:0;right:0;top:0;height:600px}
+.photo img{filter:grayscale(1) contrast(1.2) brightness(.82)}
+.grain{position:absolute;inset:0;opacity:.18;background-image:repeating-radial-gradient(circle at 17% 32%,#fff 0 .5px,transparent 1px 3px),repeating-radial-gradient(circle at 71% 63%,#000 0 .6px,transparent 1px 2.6px);mix-blend-mode:overlay}
+.shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.55) 0%,transparent 18%,transparent 34%,rgba(11,11,11,.9) 52%,#0b0b0b 62%),radial-gradient(ellipse at 50% 35%,transparent 40%,rgba(0,0,0,.5) 100%)}
+.top{position:absolute;left:30px;right:30px;top:26px;text-align:center;font-size:12px;letter-spacing:3px;text-transform:uppercase;color:#d8d4c8;line-height:1.6}
+.mid{position:absolute;left:0;right:0;top:470px;text-align:center}
+.star small{display:block;font-size:12px;letter-spacing:4px;text-transform:uppercase;color:#e9c46a}
+.star b{display:block;font-weight:400;font-size:34px;letter-spacing:2px;text-transform:uppercase;line-height:1.1}
+.title{margin:0;font-weight:400;font-size:118px;line-height:.92;letter-spacing:1px;text-transform:uppercase;color:#fff;text-shadow:0 4px 24px rgba(0,0,0,.6)}
+.tag{font-style:italic;font-size:19px;color:#d8d4c8;margin-top:6px}
+.premiere{display:inline-block;margin-top:14px;border:1px solid #e9c46a;padding:5px 16px;font-size:13px;letter-spacing:4px;text-transform:uppercase;color:#d8d4c8}
+.premiere b{color:#e9c46a;font-weight:800}
+.bottom{position:absolute;left:28px;right:28px;bottom:30px;display:flex;gap:16px;align-items:flex-end;border-top:1px solid #333;padding-top:14px}
+.billing{flex:1;font-size:12.5px;line-height:1.55;color:#bdb9ad;text-transform:uppercase;letter-spacing:.6px}
+.billing span{color:#e9c46a;font-weight:600}
+.rating{display:inline-block;margin-top:6px;border:1px solid #777;padding:1px 8px;font-size:10px;letter-spacing:1.5px}
+.scan{font-size:10.5px;text-align:center;margin-top:6px;color:#bdb9ad;width:104px}

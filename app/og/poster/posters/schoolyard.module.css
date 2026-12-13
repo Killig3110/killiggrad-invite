@@ -1,0 +1,24 @@
+.root{position:relative;width:540px;height:960px;overflow:hidden;background:linear-gradient(180deg,#3fb2f7 0%,#8fd3ff 45%,#dff3ff 78%,#fff4c9 100%);color:#13355c}
+.sun{position:absolute;right:-70px;top:-70px;width:230px;height:230px;border-radius:50%;background:#ffc531;box-shadow:0 0 0 24px rgba(255,197,49,.35),0 0 0 52px rgba(255,197,49,.15)}
+.fl{position:absolute}
+.f1{left:-14px;top:150px;width:70px;transform:rotate(12deg)}
+.f2{right:16px;top:300px;width:54px;transform:rotate(-20deg)}
+.f3{left:22px;top:560px;width:44px}
+.f4{right:-10px;top:610px;width:64px;transform:rotate(30deg)}
+.season{position:absolute;left:0;right:0;top:34px;text-align:center}
+.season{font-weight:700;font-size:15px;letter-spacing:2px;text-transform:uppercase;color:#fff}
+.title{position:absolute;left:18px;right:18px;top:52px;margin:0;text-align:center;font-weight:800;font-size:58px;line-height:1;color:#ffde59;-webkit-text-stroke:2px #ef4a2b;text-shadow:0 5px 0 #ef4a2b,0 10px 20px rgba(0,0,0,.2)}
+.sub{position:absolute;left:0;right:0;top:184px;text-align:center;font-weight:800;font-size:16px;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.3)}
+.frame{position:absolute;left:96px;top:222px;width:348px;height:330px;background:#fff;padding:10px;border-radius:26px;box-sizing:border-box;transform:rotate(-2deg);box-shadow:0 18px 34px rgba(19,53,92,.28)}
+.frame img{border-radius:18px}
+.card{position:absolute;left:44px;right:44px;top:532px;background:#fff;border-radius:22px;padding:14px 18px;text-align:center;box-shadow:0 12px 28px rgba(19,53,92,.2)}
+.pill{display:inline-block;background:#ffe3dd;color:#ef4a2b;border-radius:999px;padding:1px 14px;font-size:17px}
+.guest{font-weight:800;font-size:44px;line-height:1.05;color:#ef4a2b}
+.line{font-size:15px;font-weight:600}
+.board{position:absolute;left:26px;right:26px;bottom:26px;border:3px dashed #39b37a;border-radius:20px;background:#ecfff5;padding:10px 16px 14px}
+.boardHead{font-weight:800;font-size:20px;color:#1f7a50}
+.boardBody{display:flex;gap:14px;align-items:center}
+.items{flex:1;display:grid;gap:6px;font-size:14px}
+.items b{font-weight:800}
+.items small{display:block;font-size:12px;color:#2f5a83;padding-left:22px}
+.scan{font-size:11px;font-weight:800;margin-top:4px;text-align:center}
