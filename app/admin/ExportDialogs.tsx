@@ -23,7 +23,7 @@ export type Exp = {
 };
 
 /** The 9:16 image: the owner's own design when it is on (that is what guests see), otherwise the template's poster */
-async function story(e: Exp, g: GuestLink) {
+export async function story(e: Exp, g: GuestLink) {
   const frame = e.frame(g);
   if (!frame) return poster(e.story(g));
   const en = e.cardLang(g) === "en";
