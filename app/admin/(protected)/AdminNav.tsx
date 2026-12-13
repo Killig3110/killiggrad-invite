@@ -54,6 +54,7 @@ export default function AdminNav({ lang, name, main, invite, unread, owner, them
     { label: t.gInvite, items: [
       { href: "/admin", label: t.links, icon: "send" },
       { href: "/admin/content", label: t.content, icon: "edit" },
+      { href: "/admin/design", label: t.design, icon: "code" },
     ] },
     { label: t.gReplies, items: [
       { href: "/admin/stats", label: t.stats, icon: "chart", n: count("rsvp") },
@@ -302,6 +303,7 @@ const ICON = {
   bellOn: <path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4M3 6l2 1.5M21 6l-2 1.5" />,
   globe: <path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3c2.5 2.6 3.7 5.6 3.7 9s-1.2 6.4-3.7 9c-2.5-2.6-3.7-5.6-3.7-9S9.5 5.6 12 3z" />,
   out: <path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10" />,
+  code: <path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16" />,
 };
 
 function Svg({ d }: { d: React.ReactNode }) {
