@@ -67,6 +67,7 @@ templates/
   film/ diary/ mixtape/ terminal/ boarding/ schoolyard/ timetable/ cute/ trailer/ viewfinder/ neon/   One component per template, accepting { view: InviteView },
                   plus text.ts with that template's fixed strings as { vi, en }
   telegram/ album/ vinyl/ typewriter/ library/ ticket/ clapper/ silent/ drivein/ storyboard/ ide/ pixel/ blueprint/ retroos/ circuit/
+  waxseal/ stamps/ darkroom/ award/ chat/
                   The 2026-12-28 batch: built from templates/shared/Kit.tsx (see "Adding a template"), strings inline as { vi, en } pairs
   shared/Kit.tsx  Shared sections (Details, Countdown, Album, Letter, Bar, Portrait) + their vi/en words; each template styles them with its own CSS module
   shared/         Pic (next/image or an empty frame), icons, AddToCalendar (Add to calendar button)
@@ -188,6 +189,11 @@ Every template opens with its own themed screen before the card; the guest taps 
 - blueprint: a drawing unrolls and its lines draw themselves; it zooms in.
 - retroos: a CRT boot screen with the guest as the user; it collapses to a line like an old monitor.
 - circuit: a power switch on a dark board; current runs along the traces and the LEDs light.
+- waxseal: a hand-addressed envelope; the wax seal cracks in two and the flap lifts.
+- stamps: a magnifier drifts over a stamp issued in the guest's name; the postmark thumps down.
+- darkroom: blank photo paper in the tray under red light; the tray rocks and the guest's name develops.
+- award: "And the guest of honour is…"; the gold envelope opens and the name card rises.
+- chat: a lock screen with a new-message notification from the graduate; it slides up into the thread.
 The admin Send invites page shows the chosen template's real intro in a phone frame (`app/admin/IntroPreview.tsx`, an iframe of `/admin-preview` that gets `{template, prefix, name, lang, intro}` and remounts the card on each change; "Replay" shows it again).
 
 ## Template notes
@@ -218,4 +224,9 @@ The admin Send invites page shows the chosen template's real intro in a phone fr
   - **blueprint**: white lines on blueprint blue, dimension lines and callouts around the portrait, a title block (issued to the guest), revision notes.
   - **retroos**: a desktop of an imaginary 90s system (not modelled on a real one): bevelled windows, an Invitation.txt dialog with "I'll be there" / greyed-out Cancel, a progress bar.
   - **circuit**: a green PCB with copper traces and blinking LEDs, the portrait in a chip socket, the guest silkscreened as a component, a pinout and a seven-segment countdown.
+  - **waxseal**: a handwritten letter (Dancing Script) on cream paper with a gilded double rule, a red wax seal with the initials, the portrait as an arched miniature, wax-seal countdown.
+  - **stamps**: a stamp album page; perforations come from a CSS mask (`content-box` + a radial hole pattern) on the stamp's padding only, so the photo itself stays whole. Postmark dated on the ceremony day.
+  - **darkroom**: red safelight glow, the portrait fades in like a developing print (`filter` animation), prints hang from a drying line with pegs, LED timer countdown.
+  - **award**: an imaginary graduation awards night with sweeping spotlights, an original star trophy drawn in CSS, the guest as guest of honour, album captions "Nominee ·".
+  - **chat**: an original messaging design (not any real app); bubbles pop in one after another, the portrait is a photo message, details/countdown/album/letter are cards in the thread.
 - Removed: **bao** (Newspaper) and **apphich** (Poster) at Thanh Duy's request (2026-12-12). Old links with `m=bao`/`m=apphich` fall back to the default template.

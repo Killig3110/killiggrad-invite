@@ -225,3 +225,36 @@
   --accent: #d9a441; --accent-soft: #3a2f14; --on-accent: #1c1c1c; --navy: #f2f5ef; --on-navy: #082a1a; --stage: #082a1a;
   --theme-head: var(--th-circuit);
 }
+
+/* Wax seal letter: cream paper, red wax, plum night */
+[data-theme-root][data-admin-theme="waxseal"] {
+  --bg: #f3ecdc; --panel: #fbf5e8; --ink: #2d2420; --soft: #7d6e62; --line: #e3d6bc; --field: #fffaf0; --tint: #f6eedd;
+  --accent: #9e1f2a; --accent-soft: #f4dadd; --on-accent: #fff; --navy: #2e1f2a; --on-navy: #fbf5e8; --stage: #2e1f2a;
+  --theme-head: var(--th-waxseal);
+}
+/* Stamp album: album page, postal blue and red */
+[data-theme-root][data-admin-theme="stamps"] {
+  --bg: #ebe5d6; --panel: #f6f2e8; --ink: #1f2a37; --soft: #6a7280; --line: #d6cfbe; --field: #fff; --tint: #efe9dc;
+  --accent: #c0392b; --accent-soft: #f6dcd8; --on-accent: #fff; --navy: #1f4e8c; --on-navy: #fff; --stage: #20324a;
+  --theme-head: var(--th-stamps);
+}
+/* Darkroom: red safelight */
+[data-theme-root][data-admin-theme="darkroom"] {
+  color-scheme: dark;
+  --bg: #0a0303; --panel: #160808; --ink: #ffd9d4; --soft: #c48a83; --line: #3a1412; --field: #100505; --tint: #1d0a09;
+  --accent: #e0322b; --accent-soft: #3a0d0b; --on-accent: #fff; --navy: #ffd9d4; --on-navy: #0a0303; --stage: #0a0303;
+  --theme-head: var(--th-darkroom);
+}
+/* Award night: black tie and gold */
+[data-theme-root][data-admin-theme="award"] {
+  color-scheme: dark;
+  --bg: #060508; --panel: #13101a; --ink: #f6efe0; --soft: #a99f8c; --line: #2d2618; --field: #0c0a10; --tint: #17131c;
+  --accent: #d8b25a; --accent-soft: #3a2f14; --on-accent: #1a1206; --navy: #f3d98b; --on-navy: #060508; --stage: #060508;
+  --theme-head: var(--th-award);
+}
+/* Chat: light app, violet bubbles */
+[data-theme-root][data-admin-theme="chat"] {
+  --bg: #eef0f7; --panel: #fff; --ink: #1d2033; --soft: #6c7089; --line: #e1e4ef; --field: #fff; --tint: #f4f2ff;
+  --accent: #6a4cf0; --accent-soft: #ebe6ff; --on-accent: #fff; --navy: #1d2033; --on-navy: #fff; --stage: #d9dcea;
+  --theme-head: var(--th-chat);
+}

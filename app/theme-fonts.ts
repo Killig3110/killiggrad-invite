@@ -1,6 +1,6 @@
 /* Heading fonts of the template themes (app/themes.css), for the admin and the public home page.
    Not preloaded: a file is only downloaded when its theme is on. */
-import { Anton, Anybody, Baloo_2, Barlow_Condensed, Bungee, Bungee_Inline, Chakra_Petch, Chivo_Mono, Cormorant_Garamond, EB_Garamond, Fraunces, JetBrains_Mono, Lexend, Old_Standard_TT, Oswald, Patrick_Hand, Playpen_Sans, Roboto_Mono, Saira_Condensed, Space_Grotesk, Space_Mono, Spectral, Tiny5, Unbounded, Yeseva_One } from "next/font/google";
+import { Alfa_Slab_One, Anton, Anybody, Baloo_2, Barlow_Condensed, Be_Vietnam_Pro, Bungee, Bungee_Inline, Chakra_Petch, Chivo_Mono, Cormorant_Garamond, EB_Garamond, Fraunces, Geologica, JetBrains_Mono, Lexend, Old_Standard_TT, Oswald, Patrick_Hand, Playfair_Display, Playfair_Display_SC, Playpen_Sans, Roboto_Mono, Saira_Condensed, Space_Grotesk, Space_Mono, Spectral, Tiny5, Unbounded, Yeseva_One } from "next/font/google";
 
 const th0 = Fraunces({
   subsets: ["latin", "vietnamese"],
@@ -152,6 +152,36 @@ const th24 = Space_Grotesk({
   variable: "--th-circuit",
   preload: false,
 });
-export const themeFonts = [th0, th1, th2, th3, th4, th5, th6, th7, th8, th9, th10, th11, th12, th13, th14, th15, th16, th17, th18, th19, th20, th21, th22, th23, th24]
+const th25 = Playfair_Display({
+  subsets: ["latin", "vietnamese"],
+  weight: ["700"],
+  variable: "--th-waxseal",
+  preload: false,
+});
+const th26 = Alfa_Slab_One({
+  subsets: ["latin", "vietnamese"],
+  weight: "400",
+  variable: "--th-stamps",
+  preload: false,
+});
+const th27 = Geologica({
+  subsets: ["latin", "vietnamese"],
+  weight: ["800"],
+  variable: "--th-darkroom",
+  preload: false,
+});
+const th28 = Playfair_Display_SC({
+  subsets: ["latin", "vietnamese"],
+  weight: ["700"],
+  variable: "--th-award",
+  preload: false,
+});
+const th29 = Be_Vietnam_Pro({
+  subsets: ["latin", "vietnamese"],
+  weight: ["700"],
+  variable: "--th-chat",
+  preload: false,
+});
+export const themeFonts = [th0, th1, th2, th3, th4, th5, th6, th7, th8, th9, th10, th11, th12, th13, th14, th15, th16, th17, th18, th19, th20, th21, th22, th23, th24, th25, th26, th27, th28, th29]
   .map((f) => f.variable)
   .join(" ");

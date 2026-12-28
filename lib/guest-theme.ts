@@ -39,6 +39,11 @@ export const GUEST_THEMES: Record<string, GuestTheme> = {
   blueprint: { paper: "#123a6e", ink: "#f3f8ff", accent: "#ffd84d", onAccent: "#0d2a52", dock: "rgba(13,42,82,.92)", dockInk: "#ffd84d" },
   retroos: light("#d4d0c8", "#111", "#5a2a6e", "#5a2a6e"),
   circuit: { paper: "#0b3f27", ink: "#f2f5ef", accent: "#d9a441", onAccent: "#1c1c1c", dock: "rgba(8,42,26,.92)", dockInk: "#d9a441" },
+  waxseal: light("#fbf5e8", "#2d2420", "#9e1f2a", "#2e1f2a"),
+  stamps: light("#f1ece0", "#1f2a37", "#c0392b", "#1f4e8c"),
+  darkroom: { paper: "#1b1b1d", ink: "#ffd9d4", accent: "#e0322b", onAccent: "#fff", dock: "rgba(10,3,3,.92)", dockInk: "#ff4a3d" },
+  award: { paper: "#17131c", ink: "#f6efe0", accent: "#d8b25a", onAccent: "#1a1206", dock: "rgba(6,5,8,.92)", dockInk: "#d8b25a" },
+  chat: light("#ffffff", "#1d2033", "#6a4cf0", "#6a4cf0"),
 };
 
 export const guestTheme = (template: string) => GUEST_THEMES[template] ?? GUEST_THEMES.film;

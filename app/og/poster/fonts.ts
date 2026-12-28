@@ -23,6 +23,8 @@ import {
   Tilt_Neon,
   Unbounded,
   VT323,
+  Alfa_Slab_One,
+  Geologica,
   Old_Standard_TT,
   Yeseva_One,
   Chivo_Mono,
@@ -82,5 +84,7 @@ const anybody = Anybody({ subsets: ["latin", "vietnamese"], preload: false, weig
 const spaceGrotesk = Space_Grotesk({ subsets: ["latin", "vietnamese"], preload: false, weight: ["500", "700"] });
 const pinyon = Pinyon_Script({ subsets: ["latin", "vietnamese"], preload: false, weight: "400" });
 const charm = Charm({ subsets: ["latin", "vietnamese"], preload: false, weight: ["700"] });
+const alfaSlab = Alfa_Slab_One({ subsets: ["latin", "vietnamese"], preload: false, weight: "400" });
+const geologica = Geologica({ subsets: ["latin", "vietnamese"], preload: false, weight: ["300", "800"] });
 
-export const f = { vietnam, fraunces, dancing, spaceMono, patrick, baloo, bungee, vt323, jetbrains, pangolin, nunito, lexend, itim, mali, quicksand, anton, playfair, inter, chakra, manrope, tiltNeon, unbounded, oldStandard, yeseva, chivoMono, garamond, oswald, barlowC, cormorant, greatVibes, bungeeInline, playpen, robotoMono, tiny5, sairaC, anybody, spaceGrotesk, pinyon, charm };
+export const f = { vietnam, fraunces, dancing, spaceMono, patrick, baloo, bungee, vt323, jetbrains, pangolin, nunito, lexend, itim, mali, quicksand, anton, playfair, inter, chakra, manrope, tiltNeon, unbounded, oldStandard, yeseva, chivoMono, garamond, oswald, barlowC, cormorant, greatVibes, bungeeInline, playpen, robotoMono, tiny5, sairaC, anybody, spaceGrotesk, pinyon, charm, alfaSlab, geologica };
