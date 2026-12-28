@@ -4,7 +4,7 @@
    logged-in owner's guests. */
 import { requireAdmin } from "@/lib/auth";
 import { linkSetupProblem, signGuest } from "@/lib/guest-link";
-import { addGuests, bumpGuestLink, deleteGuest, listGuests, setGuestTemplate, setGuestTemplates, storeErrorCause, storeSetupProblem, type StoredGuest } from "@/lib/store";
+import { addGuests, bumpGuestLink, deleteGuest, listGuests, sentMarksStored, setGuestsSent, setGuestTemplate, setGuestTemplates, storeErrorCause, storeSetupProblem, type StoredGuest } from "@/lib/store";
 import type { Guest } from "@/lib/guest";
 import { isLang } from "@/lib/i18n";
 import { templateOptions } from "@/lib/templates-meta";
@@ -12,7 +12,7 @@ import { templateOptions } from "@/lib/templates-meta";
 export type GuestLink = StoredGuest & { token: string };
 /** Error codes; the generator shows them in the admin's language (lib/admin-dict.ts, gen.errors) */
 export type GuestError = "noLinkSecret" | "noSupabase" | "badSupabaseUrl" | "badSupabaseKey" | "noTables" | "noGrants" | "supabaseAuth" | "supabaseDown" | "storeFailed" | "needsSchema";
-export type GuestResult = { ok: true; guests: GuestLink[] } | { ok: false; error: GuestError };
+export type GuestResult = { ok: true; guests: GuestLink[]; /** sent marks are stored on the account */ sentSync?: boolean } | { ok: false; error: GuestError };
 
 const withToken = (g: StoredGuest): GuestLink => ({
   ...g,
@@ -41,7 +41,8 @@ export async function createGuests(list: Guest[]): Promise<GuestResult> {
 export async function loadGuests(): Promise<GuestResult> {
   const { owner } = await requireAdmin();
   try {
-    return { ok: true, guests: (await listGuests(owner)).map(withToken) };
+    const guests = (await listGuests(owner)).map(withToken);
+    return { ok: true, guests, sentSync: sentMarksStored() };
   } catch (e) {
     return { ok: false, error: errorText(e) };
   }
@@ -90,6 +91,17 @@ export async function changeGuestTemplates(items: { id: string; template: string
   if (list.some((x) => x.template && !templateOptions.some((o) => o.id === x.template))) return { ok: false, error: "storeFailed" };
   try {
     return { ok: true, guests: (await setGuestTemplates(owner, list)).map(withToken) };
+  } catch (e) {
+    return { ok: false, error: errorText(e) };
+  }
+}
+
+/** Mark guests as sent (or not) on the account, so every device sees the same marks */
+export async function markGuestsSent(ids: string[], sent: boolean): Promise<GuestResult> {
+  const { owner } = await requireAdmin();
+  try {
+    await setGuestsSent(owner, (Array.isArray(ids) ? ids : []).slice(0, 2000).map(String), !!sent);
+    return { ok: true, guests: [] };
   } catch (e) {
     return { ok: false, error: errorText(e) };
   }

@@ -89,6 +89,8 @@ alter table public.opens    add column if not exists owner text not null default
 alter table public.checkins add column if not exists owner text not null default 'main';
 -- Link version: "Revoke link" in the admin raises it, so a link already sent stops working (a new one is made).
 alter table public.guests   add column if not exists link_v integer not null default 1;
+-- When the owner marked the guest as sent (the "sent" circle in the guest list), so it syncs across devices; null = not yet.
+alter table public.guests   add column if not exists sent_at timestamptz;
 create index if not exists guests_owner_idx   on public.guests (owner, created_at desc);
 create index if not exists rsvps_owner_idx    on public.rsvps (owner);
 create index if not exists messages_owner_idx on public.messages (owner, created_at desc);
