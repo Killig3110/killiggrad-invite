@@ -1,0 +1,11 @@
+.intro{background:radial-gradient(circle at 50% 0,#3a0c0a,#0a0303 70%);color:#ffd9d4;font-family:var(--f-head),sans-serif;align-content:center;gap:24px}
+.tray{width:min(320px,86vw);aspect-ratio:1.35;padding:22px;border-radius:14px;background:#1d1d1f;box-shadow:inset 0 0 0 6px #2a2a2d,0 20px 40px rgba(0,0,0,.6);background-image:linear-gradient(rgba(120,20,20,.4),rgba(60,10,10,.6))}
+.paper{height:100%;display:grid;align-content:center;justify-items:center;gap:6px;padding:12px;background:#f6f2ea;text-align:center;color:#f6f2ea;transition:color 1.1s ease .2s}
+.paper small{font:400 12px var(--f-mono),monospace}
+.paper b{font:800 30px/1.1 var(--f-head),sans-serif;overflow-wrap:anywhere}
+.hint{margin:0;font:600 13px var(--f-mono),monospace;letter-spacing:.14em;text-transform:uppercase;color:#ff4a3d;animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.4}}
+.intro[data-phase="opening"] .paper{color:#2a1a16}
+.intro[data-phase="opening"] .tray{animation:rock .5s ease-in-out 2}
+@keyframes rock{25%{rotate:-2deg}75%{rotate:2deg}}
+@media(prefers-reduced-motion:reduce){.hint{animation:none}}

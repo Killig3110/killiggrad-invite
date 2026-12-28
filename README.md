@@ -38,7 +38,7 @@ It runs entirely on free tiers (Vercel Hobby, Supabase free, Vercel Blob), so it
 ## Features
 **For guests**
 - A personal card that names them on the envelope, in the message and in the link preview (1200×630 image per guest and style).
-- 26 visual styles (vintage, cinema, tech and more), each with its own opening animation; Vietnamese or English.
+- 31 visual styles (vintage, cinema, tech and more), each with its own opening animation; Vietnamese or English.
 - Countdown, photo album, a letter from the graduate, add-to-calendar (Google, iPhone, Outlook `.ics`), directions.
 - **Reply** sheet: RSVP with party size, wishes that float over the card like live-stream comments, private chat with the graduate.
 - **Ceremony day** mode: photo check-in, meeting spots on a map with "I'm here / on my way", a shared photo wall.
@@ -62,7 +62,7 @@ It runs entirely on free tiers (Vercel Hobby, Supabase free, Vercel Blob), so it
 | Layer | Choice | Why |
 |---|---|---|
 | Framework | Next.js 16 App Router, React 19, TypeScript | Server components render each guest's card on the server; server actions replace a hand-written API |
-| Styling | CSS Modules, `next/font` | 26 very different looks with no shared CSS bleeding between them |
+| Styling | CSS Modules, `next/font` | 31 very different looks with no shared CSS bleeding between them |
 | Content and photos | Vercel Blob | The invite is one JSON document; photos are resized and stripped of GPS in the browser before upload |
 | Guests, replies, chat | Supabase Postgres (RLS on, no public policies) | Only the server's secret key can read or write |
 | Live updates | Supabase Realtime broadcast | Tiny "something changed" pings on hashed channel names; data still goes through server actions |
@@ -115,7 +115,7 @@ Built as a real product for real guests, so the boring parts are done properly:
 - No secrets in the repository: everything comes from environment variables (see below).
 
 ## The product in detail
-### The 26 styles
+### The 31 styles
 | id | Name | Look |
 |---|---|---|
 | `film` | Film roll (default) | Kraft envelope, rolling film strip, polaroids, ticket |
@@ -144,6 +144,11 @@ Built as a real product for real guests, so the boring parts are done properly:
 | `blueprint` | Blueprint | Engineering sheet, dimension lines, callouts, title block |
 | `retroos` | Retro computer | Imaginary 90s desktop, bevelled windows, an OK/Cancel dialog, boot screen |
 | `circuit` | Circuit board | Green PCB, copper traces, portrait in a chip socket, seven-segment countdown |
+| `waxseal` | Wax seal letter | Handwritten letter on cream paper with gilded edges, red wax seal with the initials |
+| `stamps` | Stamp album | Photos as perforated stamps with values, a postmark dated on the ceremony day |
+| `darkroom` | Darkroom | Red safelight, the portrait developing in a tray, prints on a drying line |
+| `award` | Award night | Red carpet, sweeping spotlights, "and the graduate is…", a gold star trophy |
+| `chat` | Chat | The invite as a message thread: bubbles, typing dots, photo messages, quick-reply buttons |
 
 The default style is set in the admin (`/admin/content`). A link can carry its own style, used only if the invite has everything that style shows. The logged-in owner can try any style with `?m=<id>`.
 

@@ -36,6 +36,11 @@ const components: Record<string, ComponentType<{ view: InviteView }>> = {
   blueprint: dynamic(() => import("./blueprint/BlueprintCard")),
   retroos: dynamic(() => import("./retroos/RetroosCard")),
   circuit: dynamic(() => import("./circuit/CircuitCard")),
+  waxseal: dynamic(() => import("./waxseal/WaxsealCard")),
+  stamps: dynamic(() => import("./stamps/StampsCard")),
+  darkroom: dynamic(() => import("./darkroom/DarkroomCard")),
+  award: dynamic(() => import("./award/AwardCard")),
+  chat: dynamic(() => import("./chat/ChatCard")),
 };
 
 export function getTemplate(requested: string | undefined, fallback: string) {

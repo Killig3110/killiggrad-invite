@@ -51,6 +51,11 @@ export const TEMPLATE_NEEDS: Record<string, Needs> = {
   blueprint: { portrait: true, stamp: false, photos: 4, city: false },
   retroos: { portrait: true, stamp: false, photos: 4, city: false },
   circuit: { portrait: true, stamp: false, photos: 4, city: false },
+  waxseal: { portrait: true, stamp: false, photos: 4, city: false },
+  stamps: { portrait: true, stamp: false, photos: 4, city: false },
+  darkroom: { portrait: true, stamp: false, photos: 4, city: false },
+  award: { portrait: true, stamp: false, photos: 4, city: false },
+  chat: { portrait: true, stamp: false, photos: 4, city: false },
 };
 const DEFAULT_NEEDS: Needs = { portrait: true, stamp: false, photos: 6, city: false };
 export const needsOf = (template: string): Needs => TEMPLATE_NEEDS[template] ?? DEFAULT_NEEDS;
