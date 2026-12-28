@@ -11,7 +11,7 @@ import { clean, cleanId, type Guest } from "./guest";
 import { isLang } from "./i18n";
 import { MAIN_OWNER } from "./owner";
 
-export type StoredGuest = { id: string; owner: string; prefix: string; name: string; template: string; lang: string; created_at: string; /** link version: raised when the link is revoked, so older links stop working */ link_v?: number };
+export type StoredGuest = { id: string; owner: string; prefix: string; name: string; template: string; lang: string; created_at: string; /** link version: raised when the link is revoked, so older links stop working */ link_v?: number; /** marked as sent by the owner (null = not yet) */ sent_at?: string | null };
 
 /** Rows saved locally before accounts existed have no owner: they belong to the main admin */
 const ownerOf = (r: { owner?: string }) => r.owner || MAIN_OWNER;
@@ -110,10 +110,22 @@ const GUESTS = "guests.json";
 const MAX_GUESTS = 2000;
 
 const GUEST_COLS = "id,owner,prefix,name,template,lang,created_at";
-/* guests.link_v came later (supabase/schema.sql). Until the schema is run again, read without it (every link = v1). */
+/* guests.link_v and guests.sent_at came later (supabase/schema.sql). Until the schema is run again, read without them
+   (every link = v1; sent marks stay in the browser). */
 let linkV: boolean | null = null;
+let sentCol: boolean | null = null;
 const missingColumn = (e: unknown) => /^SUPABASE_\d+_(42703|PGRST204)_/.test(e instanceof Error ? e.message : "");
 async function selectGuests(query: string): Promise<StoredGuest[]> {
+  if (linkV !== false && sentCol !== false) {
+    try {
+      const rows = await rest<StoredGuest[]>("GET", `guests?select=${GUEST_COLS},link_v,sent_at&${query}`);
+      linkV = sentCol = true;
+      return rows;
+    } catch (e) {
+      if (!missingColumn(e)) throw e;
+      sentCol = false;
+    }
+  }
   if (linkV !== false) {
     try {
       const rows = await rest<StoredGuest[]>("GET", `guests?select=${GUEST_COLS},link_v&${query}`);
@@ -125,6 +137,34 @@ async function selectGuests(query: string): Promise<StoredGuest[]> {
     }
   }
   return rest<StoredGuest[]>("GET", `guests?select=${GUEST_COLS}&${query}`);
+}
+
+/** Whether sent marks can be stored with the guests (false until supabase/schema.sql adds guests.sent_at) */
+export function sentMarksStored() {
+  return !hasSupabase() || sentCol !== false;
+}
+
+/** Mark (or unmark) some of the owner's guests as sent; guests of other owners are left alone */
+export async function setGuestsSent(owner: string, ids: string[], sent: boolean) {
+  assertStore();
+  const o = ownerQ(owner);
+  const list = [...new Set(ids.map(cleanId).filter(Boolean))].slice(0, MAX_GUESTS);
+  if (!list.length) return;
+  const at = sent ? new Date().toISOString() : null;
+  if (hasSupabase()) {
+    if (sentCol === false) throw new Error("NEEDS_SCHEMA");
+    try {
+      for (let i = 0; i < list.length; i += 200) await rest("PATCH", `guests?owner=eq.${o}&id=in.(${list.slice(i, i + 200).join(",")})`, { sent_at: at });
+      sentCol = true;
+    } catch (e) {
+      if (!missingColumn(e)) throw e;
+      sentCol = false;
+      throw new Error("NEEDS_SCHEMA");
+    }
+    return;
+  }
+  const want = new Set(list);
+  await writeLocal(GUESTS, (await readLocal<StoredGuest>(GUESTS)).map((x) => (want.has(x.id) && ownerOf(x) === o ? { ...x, sent_at: at } : x)));
 }
 
 export async function listGuests(owner: string): Promise<StoredGuest[]> {

@@ -8,7 +8,7 @@ import { PREFIXES, clean, guestNameEn, parseGuestLine, type Guest } from "@/lib/
 import { templateOptions, optionText, normalizeTemplateId } from "@/lib/templates-meta";
 import { adminText } from "@/lib/admin-dict";
 import { common, isLang, type Lang } from "@/lib/i18n";
-import { changeGuestTemplate, changeGuestTemplates, createGuests, loadGuests, reissueGuest, removeGuest, type GuestError, type GuestLink } from "./guest-actions";
+import { changeGuestTemplate, changeGuestTemplates, createGuests, loadGuests, markGuestsSent, reissueGuest, removeGuest, type GuestError, type GuestLink } from "./guest-actions";
 import s from "./generator.module.css";
 import { BulkExport, GuestExport, story, type Exp } from "./ExportDialogs";
 import { encode, slug } from "./export";
@@ -19,7 +19,8 @@ import { linkOrigin } from "@/lib/link-origin";
 /* Old history (from before signed links) lives in localStorage. Only read to offer remaking signed links. */
 type OldSaved = Guest & { t: number };
 const KEY = "killiggrad.links";
-/* Ids of guests marked as sent, kept in this browser only */
+/* Ids of guests marked as sent, kept in this browser: only until the account stores them (guests.sent_at), then
+   carried over to the account once and cleared */
 const SENT_KEY = "killiggrad.sent";
 
 const label = (g: { prefix: string; name: string }) => [g.prefix, g.name].filter(Boolean).join(" ");
@@ -46,6 +47,11 @@ function loadOld(): OldSaved[] {
   } catch {
     return [];
   }
+}
+function forgetLocalSent() {
+  try {
+    localStorage.removeItem(SENT_KEY);
+  } catch {}
 }
 function loadSent(): Set<string> {
   try {
@@ -102,6 +108,7 @@ export default function Generator({ path, shareTemplate, shareTemplateEn, lang, 
   const [bulkPfx, setBulkPfx] = useState<Record<number, string>>({}); // per-line title overrides
   const [list, setList] = useState<GuestLink[] | null>(null); // guest list from the server
   const [sent, setSent] = useState<Set<string>>(new Set());
+  const [sentSync, setSentSync] = useState(false); // marks stored on the account (all devices) rather than this browser
   const [q, setQ] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
   const [old, setOld] = useState<OldSaved[]>([]);
@@ -119,15 +126,31 @@ export default function Generator({ path, shareTemplate, shareTemplateEn, lang, 
   useEffect(() => {
     setOrigin(linkOrigin());
     if (path === "/") setOld(loadOld()); // links from the old browser history were all for the main invite
-    setSent(loadSent());
+
     // On a computer the share sheet's own Copy puts the picture (twice, on a Mac) over the copied message, so
     // computers get "Copy picture" instead: paste the picture, then the message
     const phone = matchMedia("(pointer: coarse)").matches;
     setCanShare(phone && typeof navigator.share === "function");
     setCanCopyCard(!phone && typeof ClipboardItem !== "undefined" && typeof navigator.clipboard?.write === "function");
     loadGuests().then((r) => {
-      if (r.ok) setList(r.guests);
-      else {
+      if (r.ok) {
+        setList(r.guests);
+        const local = loadSent();
+        if (!r.sentSync) {
+          setSent(local);
+          return;
+        }
+        setSentSync(true);
+        const onServer = new Set(r.guests.filter((g) => g.sent_at).map((g) => g.id));
+        // Marks made in this browser before they were stored on the account: carry them over once
+        const carry = r.guests.filter((g) => local.has(g.id) && !onServer.has(g.id)).map((g) => g.id);
+        setSent(new Set([...onServer, ...carry]));
+        if (carry.length)
+          markGuestsSent(carry, true).then((m) => {
+            if (m.ok) forgetLocalSent();
+          });
+        else if (local.size) forgetLocalSent();
+      } else {
         setList([]);
         setError(r.error);
       }
@@ -141,15 +164,24 @@ export default function Generator({ path, shareTemplate, shareTemplateEn, lang, 
   }, [toast]);
 
   function setSentFor(id: string, on: boolean) {
-    setSent((prev) => {
-      const next = new Set(prev);
-      if (on) next.add(id);
-      else next.delete(id);
-      try {
-        localStorage.setItem(SENT_KEY, JSON.stringify([...next]));
-      } catch {}
-      return next;
-    });
+    const flip = (want: boolean) =>
+      setSent((prev) => {
+        const next = new Set(prev);
+        if (want) next.add(id);
+        else next.delete(id);
+        if (!sentSync)
+          try {
+            localStorage.setItem(SENT_KEY, JSON.stringify([...next]));
+          } catch {}
+        return next;
+      });
+    flip(on);
+    if (sentSync)
+      markGuestsSent([id], on).then((r) => {
+        if (r.ok) return;
+        flip(!on); // not saved: put the mark back as it was
+        setError(r.error);
+      });
   }
 
   /* ---------- Messages ---------- */
@@ -822,9 +854,11 @@ export default function Generator({ path, shareTemplate, shareTemplateEn, lang, 
                   })}
                 </ul>
               )}
-              <p className={s.hint} style={{ marginTop: 10 }}>
-                {t.sentNote}
+              {list !== null && (
+                <p className={s.hint} style={{ marginTop: 10 }}>
+                {sentSync ? t.sentNote : t.sentNoteLocal}
               </p>
+              )}
             </div>
           )}
         </section>
