@@ -5,10 +5,10 @@
    message on the right (below on phones, with a fixed action bar). */
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { PREFIXES, clean, guestNameEn, parseGuestLine, type Guest } from "@/lib/guest";
-import { templateOptions, optionText } from "@/lib/templates-meta";
+import { templateOptions, optionText, normalizeTemplateId } from "@/lib/templates-meta";
 import { adminText } from "@/lib/admin-dict";
 import { common, isLang, type Lang } from "@/lib/i18n";
-import { createGuests, loadGuests, reissueGuest, removeGuest, type GuestError, type GuestLink } from "./guest-actions";
+import { changeGuestTemplate, createGuests, loadGuests, reissueGuest, removeGuest, type GuestError, type GuestLink } from "./guest-actions";
 import s from "./generator.module.css";
 import { BulkExport, GuestExport, story, type Exp } from "./ExportDialogs";
 import { encode, slug } from "./export";
@@ -349,6 +349,21 @@ export default function Generator({ path, shareTemplate, shareTemplateEn, lang, 
       setQrFor(fresh);
       setSentFor(g.id, false);
       setToast({ text: t.revoked(label(g)) });
+    });
+  }
+
+  /** Another template for a guest; the link already sent opens it too (same guest, same link version) */
+  function retemplate(g: GuestLink, template: string) {
+    if ((normalizeTemplateId(g.template) ?? "") === template) return;
+    startBusy(async () => {
+      const r = await changeGuestTemplate(g.id, template);
+      if (!r.ok) {
+        setError(r.error);
+        return;
+      }
+      const fresh = r.guests[0];
+      setList((l) => (l ?? []).map((x) => (x.id === g.id ? fresh : x)));
+      setToast({ text: t.tplChanged(label(g), tplName(template || undefined)) });
     });
   }
 
@@ -708,7 +723,21 @@ export default function Generator({ path, shareTemplate, shareTemplateEn, lang, 
                         <span className={s.who}>
                           {label(g)}
                           <small>
-                            {tplName(g.template)}
+                            <select
+                              className={s.rowTpl}
+                              value={templateOptions.find((o) => o.id === normalizeTemplateId(g.template))?.id ?? ""}
+                              disabled={busy}
+                              aria-label={t.tplOf(label(g))}
+                              onChange={(e) => retemplate(g, e.target.value)}
+                            >
+                              <option value="">{t.default}</option>
+                              {templateOptions.map((o) => (
+                                <option key={o.id} value={o.id} disabled={!ready.includes(o.id) && o.id !== normalizeTemplateId(g.template)}>
+                                  {optionText(o, lang).label}
+                                  {ready.includes(o.id) ? "" : ` (${t.notReady})`}
+                                </option>
+                              ))}
+                            </select>
                             {g.lang === "en" ? " · EN" : ""}
                           </small>
                         </span>

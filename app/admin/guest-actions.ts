@@ -4,9 +4,10 @@
    logged-in owner's guests. */
 import { requireAdmin } from "@/lib/auth";
 import { linkSetupProblem, signGuest } from "@/lib/guest-link";
-import { addGuests, bumpGuestLink, deleteGuest, listGuests, storeErrorCause, storeSetupProblem, type StoredGuest } from "@/lib/store";
+import { addGuests, bumpGuestLink, deleteGuest, listGuests, setGuestTemplate, storeErrorCause, storeSetupProblem, type StoredGuest } from "@/lib/store";
 import type { Guest } from "@/lib/guest";
 import { isLang } from "@/lib/i18n";
+import { templateOptions } from "@/lib/templates-meta";
 
 export type GuestLink = StoredGuest & { token: string };
 /** Error codes; the generator shows them in the admin's language (lib/admin-dict.ts, gen.errors) */
@@ -62,6 +63,20 @@ export async function reissueGuest(id: string): Promise<GuestResult> {
   const { owner } = await requireAdmin();
   try {
     const g = await bumpGuestLink(owner, String(id));
+    return g ? { ok: true, guests: [withToken(g)] } : { ok: false, error: "storeFailed" };
+  } catch (e) {
+    return { ok: false, error: errorText(e) };
+  }
+}
+
+/** Give a guest another template ("" = the invite's default). Their link stays the same guest and version, so the
+    link already sent opens the new template; the returned link is just re-signed with it. */
+export async function changeGuestTemplate(id: string, template: string): Promise<GuestResult> {
+  const { owner } = await requireAdmin();
+  const tpl = String(template ?? "");
+  if (tpl && !templateOptions.some((o) => o.id === tpl)) return { ok: false, error: "storeFailed" };
+  try {
+    const g = await setGuestTemplate(owner, String(id), tpl);
     return g ? { ok: true, guests: [withToken(g)] } : { ok: false, error: "storeFailed" };
   } catch (e) {
     return { ok: false, error: errorText(e) };
