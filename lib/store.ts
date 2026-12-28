@@ -222,6 +222,29 @@ export async function setGuestTemplate(owner: string, id: string, template: stri
   return { ...g, template: tpl };
 }
 
+/** Change the template of many of the owner's guests at once ({id, template} pairs, "" = the invite's default).
+    One update per distinct template; guests of other owners are left alone. Returns the updated guests. */
+export async function setGuestTemplates(owner: string, items: { id: string; template: string }[]): Promise<StoredGuest[]> {
+  assertStore();
+  const o = ownerQ(owner);
+  const want = new Map<string, string>();
+  for (const it of items.slice(0, MAX_GUESTS)) {
+    const gid = cleanId(it.id);
+    if (gid) want.set(gid, clean(it.template).replace(/[^a-z0-9-]/g, ""));
+  }
+  if (!want.size) return [];
+  const mine = (await listGuests(o)).filter((g) => want.has(g.id));
+  if (hasSupabase()) {
+    const byTpl = new Map<string, string[]>();
+    for (const g of mine) byTpl.set(want.get(g.id)!, [...(byTpl.get(want.get(g.id)!) ?? []), g.id]);
+    for (const [tpl, ids] of byTpl)
+      for (let i = 0; i < ids.length; i += 200) await rest("PATCH", `guests?owner=eq.${o}&id=in.(${ids.slice(i, i + 200).join(",")})`, { template: tpl });
+  } else {
+    await writeLocal(GUESTS, (await readLocal<StoredGuest>(GUESTS)).map((x) => (want.has(x.id) && mine.some((g) => g.id === x.id) ? { ...x, template: want.get(x.id)! } : x)));
+  }
+  return mine.map((g) => ({ ...g, template: want.get(g.id)! }));
+}
+
 /** Delete everything an owner stored: guests and, through them, replies, messages, opens and check-in photos */
 export async function deleteOwnerData(owner: string) {
   assertStore();

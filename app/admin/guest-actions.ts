@@ -4,7 +4,7 @@
    logged-in owner's guests. */
 import { requireAdmin } from "@/lib/auth";
 import { linkSetupProblem, signGuest } from "@/lib/guest-link";
-import { addGuests, bumpGuestLink, deleteGuest, listGuests, setGuestTemplate, storeErrorCause, storeSetupProblem, type StoredGuest } from "@/lib/store";
+import { addGuests, bumpGuestLink, deleteGuest, listGuests, setGuestTemplate, setGuestTemplates, storeErrorCause, storeSetupProblem, type StoredGuest } from "@/lib/store";
 import type { Guest } from "@/lib/guest";
 import { isLang } from "@/lib/i18n";
 import { templateOptions } from "@/lib/templates-meta";
@@ -78,6 +78,18 @@ export async function changeGuestTemplate(id: string, template: string): Promise
   try {
     const g = await setGuestTemplate(owner, String(id), tpl);
     return g ? { ok: true, guests: [withToken(g)] } : { ok: false, error: "storeFailed" };
+  } catch (e) {
+    return { ok: false, error: errorText(e) };
+  }
+}
+
+/** Templates for many guests at once (the list's "change all" and "random for all"); same rules as one guest */
+export async function changeGuestTemplates(items: { id: string; template: string }[]): Promise<GuestResult> {
+  const { owner } = await requireAdmin();
+  const list = (Array.isArray(items) ? items : []).slice(0, 2000).map((x) => ({ id: String(x?.id ?? ""), template: String(x?.template ?? "") }));
+  if (list.some((x) => x.template && !templateOptions.some((o) => o.id === x.template))) return { ok: false, error: "storeFailed" };
+  try {
+    return { ok: true, guests: (await setGuestTemplates(owner, list)).map(withToken) };
   } catch (e) {
     return { ok: false, error: errorText(e) };
   }
