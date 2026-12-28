@@ -8,7 +8,7 @@ import { PREFIXES, clean, guestNameEn, parseGuestLine, type Guest } from "@/lib/
 import { templateOptions, optionText, normalizeTemplateId } from "@/lib/templates-meta";
 import { adminText } from "@/lib/admin-dict";
 import { common, isLang, type Lang } from "@/lib/i18n";
-import { changeGuestTemplate, createGuests, loadGuests, reissueGuest, removeGuest, type GuestError, type GuestLink } from "./guest-actions";
+import { changeGuestTemplate, changeGuestTemplates, createGuests, loadGuests, reissueGuest, removeGuest, type GuestError, type GuestLink } from "./guest-actions";
 import s from "./generator.module.css";
 import { BulkExport, GuestExport, story, type Exp } from "./ExportDialogs";
 import { encode, slug } from "./export";
@@ -111,6 +111,7 @@ export default function Generator({ path, shareTemplate, shareTemplateEn, lang, 
   const [canCopyCard, setCanCopyCard] = useState(false); // card picture to the clipboard, offered on computers
   const [qrFor, setQrFor] = useState<GuestLink | null>(null);
   const [bulkOpen, setBulkOpen] = useState(false);
+  const [allTpl, setAllTpl] = useState(""); // template picked for "change all" ("" = default)
   // Admin look follows the template picked for this guest ("" = the invite's default)
   useThemePreview(tab === "one" ? tpl || null : null);
   const [busy, startBusy] = useTransition();
@@ -364,6 +365,40 @@ export default function Generator({ path, shareTemplate, shareTemplateEn, lang, 
       const fresh = r.guests[0];
       setList((l) => (l ?? []).map((x) => (x.id === g.id ? fresh : x)));
       setToast({ text: t.tplChanged(label(g), tplName(template || undefined)) });
+    });
+  }
+
+  /** One template for every guest shown (list filter and search apply), or a random one each */
+  function retemplateAll(guests: GuestLink[], random: boolean) {
+    if (!guests.length) return;
+    const pool = ready.filter((id) => templateOptions.some((o) => o.id === id));
+    if (random && pool.length < 2) return;
+    if (!confirm(random ? t.allRandomConfirm(guests.length) : t.allConfirm(guests.length, tplName(allTpl || undefined)))) return;
+    // Random: shuffle the ready templates and deal them out in turn, reshuffling each round, so every style is used
+    // about as often and two guests next to each other rarely share one
+    let deck: string[] = [];
+    const items = guests.map((g) => {
+      if (!random) return { id: g.id, template: allTpl };
+      if (!deck.length) {
+        deck = [...pool];
+        for (let i = deck.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [deck[i], deck[j]] = [deck[j], deck[i]];
+        }
+      }
+      return { id: g.id, template: deck.pop()! };
+    });
+    startBusy(async () => {
+      const r = await changeGuestTemplates(items);
+      if (!r.ok) {
+        setError(r.error);
+        return;
+      }
+      const fresh = new Map(r.guests.map((x) => [x.id, x]));
+      setList((l) => (l ?? []).map((x) => fresh.get(x.id) ?? x));
+      setToast({
+        text: random ? t.allRandomDone(r.guests.length, new Set(items.map((x) => x.template)).size) : t.allDone(r.guests.length, tplName(allTpl || undefined)),
+      });
     });
   }
 
@@ -686,6 +721,26 @@ export default function Generator({ path, shareTemplate, shareTemplateEn, lang, 
                 </button>
                 <button type="button" className={s.sm} disabled={!shown.length} onClick={() => setBulkOpen(true)}>
                   {t.bulk}
+                </button>
+              </div>
+              <div className={s.allTpl}>
+                <label>
+                  <span>{t.allTpl}</span>
+                  <select value={allTpl} onChange={(e) => setAllTpl(e.target.value)} disabled={busy}>
+                    <option value="">{t.default}</option>
+                    {templateOptions.map((o) => (
+                      <option key={o.id} value={o.id} disabled={!ready.includes(o.id)}>
+                        {optionText(o, lang).label}
+                        {ready.includes(o.id) ? "" : ` (${t.notReady})`}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <button type="button" className={s.sm} disabled={busy || !shown.length} onClick={() => retemplateAll(shown, false)}>
+                  {t.allApply(shown.length)}
+                </button>
+                <button type="button" className={s.sm} disabled={busy || !shown.length || ready.length < 2} onClick={() => retemplateAll(shown, true)}>
+                  {t.allRandom}
                 </button>
               </div>
               <div className={s.filt} role="group" aria-label={t.fAll}>

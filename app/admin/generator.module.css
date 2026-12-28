@@ -167,6 +167,10 @@
 .pt{display:flex;justify-content:space-between;font-size:14px;color:var(--soft)}
 .bar{height:8px;border-radius:99px;background:var(--tint);overflow:hidden}
 .bar i{display:block;height:100%;background:var(--gold);border-radius:99px;transition:width .3s}
+/* "Change all" row of the guest list */
+.allTpl{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px;margin-bottom:10px}
+.allTpl>button{min-height:42px}
+.allTpl label{flex:1 1 200px;display:grid;gap:4px;font-size:13px;color:var(--soft)}
 .tools{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-bottom:10px}
 .root .tools input{padding:8px 12px}
 .filt{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}
