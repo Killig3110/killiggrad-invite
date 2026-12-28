@@ -11,6 +11,6 @@ These docs are enough for a new person (or an AI) to understand the project and 
 | [05-invite-content.md](05-invite-content.md) | The owner's real details we already have, what is missing, photo sources |
 | [06-todo.md](06-todo.md) | Open work, known limitations, later ideas |
 
-Quick summary: a graduation invitation site (Next.js 16 on Vercel Hobby, free). The owner goes to `/admin` (password protected) to create a personal link for each guest and edit the content and photos. A guest opening their link sees a card that addresses them by name, in one of 11 templates (vintage: Film roll, Diary, Mixtape; newer: Terminal, Boarding pass, Schoolyard, Timetable, Cute; dark: Movie trailer, Viewfinder, Neon night).
+Quick summary: a graduation invitation site (Next.js 16 on Vercel Hobby, free). The owner goes to `/admin` (password protected) to create a personal link for each guest and edit the content and photos. A guest opening their link sees a card that addresses them by name, in one of 26 templates (vintage: Film roll, Diary, Mixtape, Telegram, Photo album, Vinyl, Typewriter, Library card; newer: Terminal, Boarding pass, Schoolyard, Timetable, Cute; cinema: Movie trailer, Viewfinder, Neon night, Cinema ticket, Film set, Silent film, Drive-in, Storyboard; tech: Code editor, 8-bit game, Blueprint, Retro computer, Circuit board).
 
 Live site: https://killiggrad-invite.vercel.app · Repo: `Killig3110/killiggrad-invite` (private).

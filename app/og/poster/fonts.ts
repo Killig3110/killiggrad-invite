@@ -23,6 +23,23 @@ import {
   Tilt_Neon,
   Unbounded,
   VT323,
+  Old_Standard_TT,
+  Yeseva_One,
+  Chivo_Mono,
+  EB_Garamond,
+  Oswald,
+  Barlow_Condensed,
+  Cormorant_Garamond,
+  Great_Vibes,
+  Bungee_Inline,
+  Playpen_Sans,
+  Roboto_Mono,
+  Tiny5,
+  Saira_Condensed,
+  Anybody,
+  Space_Grotesk,
+  Pinyon_Script,
+  Charm,
 } from "next/font/google";
 
 const vietnam = Be_Vietnam_Pro({ subsets: ["latin", "vietnamese"], preload: false, weight: ["400", "500", "700", "800"] });
@@ -48,4 +65,22 @@ const manrope = Manrope({ subsets: ["latin", "vietnamese"], preload: false, weig
 const tiltNeon = Tilt_Neon({ subsets: ["latin", "vietnamese"], preload: false, weight: "400" });
 const unbounded = Unbounded({ subsets: ["latin", "vietnamese"], preload: false, weight: ["600", "800"] });
 
-export const f = { vietnam, fraunces, dancing, spaceMono, patrick, baloo, bungee, vt323, jetbrains, pangolin, nunito, lexend, itim, mali, quicksand, anton, playfair, inter, chakra, manrope, tiltNeon, unbounded };
+const oldStandard = Old_Standard_TT({ subsets: ["latin", "vietnamese"], preload: false, weight: ["400", "700"] });
+const yeseva = Yeseva_One({ subsets: ["latin", "vietnamese"], preload: false, weight: "400" });
+const chivoMono = Chivo_Mono({ subsets: ["latin", "vietnamese"], preload: false, weight: ["400", "700"] });
+const garamond = EB_Garamond({ subsets: ["latin", "vietnamese"], preload: false, weight: ["400", "600", "800"] });
+const oswald = Oswald({ subsets: ["latin", "vietnamese"], preload: false, weight: ["400", "700"] });
+const barlowC = Barlow_Condensed({ subsets: ["latin", "vietnamese"], preload: false, weight: ["500", "800"] });
+const cormorant = Cormorant_Garamond({ subsets: ["latin", "vietnamese"], preload: false, weight: ["500", "700"] });
+const greatVibes = Great_Vibes({ subsets: ["latin", "vietnamese"], preload: false, weight: "400" });
+const bungeeInline = Bungee_Inline({ subsets: ["latin", "vietnamese"], preload: false, weight: "400" });
+const playpen = Playpen_Sans({ subsets: ["latin", "vietnamese"], preload: false, weight: ["400", "600"] });
+const robotoMono = Roboto_Mono({ subsets: ["latin", "vietnamese"], preload: false, weight: ["400", "700"] });
+const tiny5 = Tiny5({ subsets: ["latin", "vietnamese"], preload: false, weight: "400" });
+const sairaC = Saira_Condensed({ subsets: ["latin", "vietnamese"], preload: false, weight: ["500", "700"] });
+const anybody = Anybody({ subsets: ["latin", "vietnamese"], preload: false, weight: ["700", "800"] });
+const spaceGrotesk = Space_Grotesk({ subsets: ["latin", "vietnamese"], preload: false, weight: ["500", "700"] });
+const pinyon = Pinyon_Script({ subsets: ["latin", "vietnamese"], preload: false, weight: "400" });
+const charm = Charm({ subsets: ["latin", "vietnamese"], preload: false, weight: ["700"] });
+
+export const f = { vietnam, fraunces, dancing, spaceMono, patrick, baloo, bungee, vt323, jetbrains, pangolin, nunito, lexend, itim, mali, quicksand, anton, playfair, inter, chakra, manrope, tiltNeon, unbounded, oldStandard, yeseva, chivoMono, garamond, oswald, barlowC, cormorant, greatVibes, bungeeInline, playpen, robotoMono, tiny5, sairaC, anybody, spaceGrotesk, pinyon, charm };

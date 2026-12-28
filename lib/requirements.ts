@@ -36,6 +36,21 @@ export const TEMPLATE_NEEDS: Record<string, Needs> = {
   trailer: { portrait: true, stamp: false, photos: 5, city: false },
   viewfinder: { portrait: true, stamp: false, photos: 6, city: false },
   neon: { portrait: true, stamp: false, photos: 6, city: false },
+  telegram: { portrait: true, stamp: false, photos: 4, city: false },
+  album: { portrait: true, stamp: false, photos: 4, city: false },
+  vinyl: { portrait: true, stamp: false, photos: 4, city: false },
+  typewriter: { portrait: true, stamp: false, photos: 4, city: false },
+  library: { portrait: true, stamp: false, photos: 4, city: false },
+  ticket: { portrait: true, stamp: false, photos: 4, city: false },
+  clapper: { portrait: true, stamp: false, photos: 4, city: false },
+  silent: { portrait: true, stamp: false, photos: 4, city: false },
+  drivein: { portrait: true, stamp: false, photos: 4, city: false },
+  storyboard: { portrait: true, stamp: false, photos: 4, city: false },
+  ide: { portrait: true, stamp: false, photos: 4, city: false },
+  pixel: { portrait: true, stamp: false, photos: 4, city: false },
+  blueprint: { portrait: true, stamp: false, photos: 4, city: false },
+  retroos: { portrait: true, stamp: false, photos: 4, city: false },
+  circuit: { portrait: true, stamp: false, photos: 4, city: false },
 };
 const DEFAULT_NEEDS: Needs = { portrait: true, stamp: false, photos: 6, city: false };
 export const needsOf = (template: string): Needs => TEMPLATE_NEEDS[template] ?? DEFAULT_NEEDS;

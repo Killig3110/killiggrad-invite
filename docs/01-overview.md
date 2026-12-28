@@ -22,10 +22,11 @@ The owner (Huỳnh Thanh Duy, display name "Phat" on Claude, called the **admin*
 10. **2026-12-12**: Thanh Duy approved a feature package: signed guest links, a guest list on the server, RSVP, a guestbook moderated by the admin, open tracking with a visible note, contact buttons (Zalo, Messenger, phone), private check-in photos and an admin stats page. Storage: Supabase free tier. Split into small PRs; the first one adds signed links and the guest list.
 11. **2026-12-12**: guest UI redesign: a button row in each template's colours with a hint arrow (Reply / Today), contact buttons out of the sheet, wishes without approval rising like live-stream comments, notifications in admin and on the invite, English optional per invite.
 12. **2026-12-12**: admin redesigned in a modern flat style (no gradients, the owner dislikes them) with a sidebar; scrollbars hidden everywhere; a public home page with every style as a live sample and a "Request an account" email button replaces the invite for visitors without a link.
+13. **2026-12-28**: Thanh Duy found 11 templates too few and asked for 15 more in vintage, cinema and IT styles: Telegram, Photo album, Vinyl, Typewriter, Library card; Cinema ticket, Film set, Silent film, Drive-in, Storyboard; Code editor, 8-bit game, Blueprint, Retro computer, Circuit board. All original designs, none copying a real film, brand or operating system.
 
 ## Settled decisions (don't change without asking Thanh Duy)
 - Next.js App Router, deployed on Vercel Hobby. Guest data (guest list, and later RSVP, guestbook, opens, check-ins) lives in Supabase (free tier, Postgres), called through its REST API with a server-only key.
-- 11 templates (see 02), default template `film`. Newspaper and Poster were dropped because Thanh Duy didn't like them.
+- 26 templates (see 02), default template `film`. Newspaper and Poster were dropped because Thanh Duy didn't like them (so the 2026-12-28 batch has a Photo album instead of a newspaper).
 - Guest links are signed (HMAC with `GUEST_LINK_SECRET`), so nobody can change the name in a link. Every link belongs to a guest saved on the server. Free-text `?name=` links only work on a developer's machine.
 - The admin logs in with a single password (environment variable), no user accounts.
 - Invite content and photos are stored on Vercel Blob (free), with defaults in code.

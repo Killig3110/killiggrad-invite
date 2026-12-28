@@ -1,0 +1,12 @@
+.intro{background:#d8d6cf;color:#2b2b2b;font-family:var(--f-hand),cursive;align-content:center;gap:22px;perspective:900px}
+.book{position:relative;width:min(320px,86vw)}
+.rings{display:flex;justify-content:space-around;position:relative;z-index:2;margin-bottom:-10px}
+.rings i{width:10px;height:22px;border:3px solid #777;border-radius:6px;background:#d8d6cf}
+.cover{height:220px;padding:30px 20px;background:#2b2b2b;color:#fbfaf6;border-radius:4px 4px 8px 8px;display:grid;align-content:center;gap:8px;box-shadow:0 18px 30px rgba(0,0,0,.3);transform-origin:top;transition:transform .7s ease}
+.cover small{font:700 12px var(--f-head),sans-serif;letter-spacing:.2em;text-transform:uppercase;color:#bbb}
+.cover b{font:600 34px/1.1 var(--f-hand),cursive}
+.cover mark{padding:0 4px;background:#ffe066;color:#2b2b2b}
+.hint{margin:0;font-size:16px;animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.4}}
+.intro[data-phase="opening"] .cover{transform:rotateX(-170deg)}
+@media(prefers-reduced-motion:reduce){.hint{animation:none}}

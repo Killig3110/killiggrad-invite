@@ -38,7 +38,7 @@ It runs entirely on free tiers (Vercel Hobby, Supabase free, Vercel Blob), so it
 ## Features
 **For guests**
 - A personal card that names them on the envelope, in the message and in the link preview (1200×630 image per guest and style).
-- 11 visual styles, each with its own opening animation; Vietnamese or English.
+- 26 visual styles (vintage, cinema, tech and more), each with its own opening animation; Vietnamese or English.
 - Countdown, photo album, a letter from the graduate, add-to-calendar (Google, iPhone, Outlook `.ics`), directions.
 - **Reply** sheet: RSVP with party size, wishes that float over the card like live-stream comments, private chat with the graduate.
 - **Ceremony day** mode: photo check-in, meeting spots on a map with "I'm here / on my way", a shared photo wall.
@@ -52,7 +52,7 @@ It runs entirely on free tiers (Vercel Hobby, Supabase free, Vercel Blob), so it
 - Live updates (Supabase Realtime) and Web Push notifications for new replies, including on iPhone from the Home Screen.
 - Friend accounts: other graduates get their own invite at `/<username>` with fully separated data.
 
-![Four of the 11 styles](docs/media/styles.jpg)
+![Four of the styles](docs/media/styles.jpg)
 
 | Edit on the card | Per-guest export |
 |---|---|
@@ -62,7 +62,7 @@ It runs entirely on free tiers (Vercel Hobby, Supabase free, Vercel Blob), so it
 | Layer | Choice | Why |
 |---|---|---|
 | Framework | Next.js 16 App Router, React 19, TypeScript | Server components render each guest's card on the server; server actions replace a hand-written API |
-| Styling | CSS Modules, `next/font` | 11 very different looks with no shared CSS bleeding between them |
+| Styling | CSS Modules, `next/font` | 26 very different looks with no shared CSS bleeding between them |
 | Content and photos | Vercel Blob | The invite is one JSON document; photos are resized and stripped of GPS in the browser before upload |
 | Guests, replies, chat | Supabase Postgres (RLS on, no public policies) | Only the server's secret key can read or write |
 | Live updates | Supabase Realtime broadcast | Tiny "something changed" pings on hashed channel names; data still goes through server actions |
@@ -115,7 +115,7 @@ Built as a real product for real guests, so the boring parts are done properly:
 - No secrets in the repository: everything comes from environment variables (see below).
 
 ## The product in detail
-### The 11 styles
+### The 26 styles
 | id | Name | Look |
 |---|---|---|
 | `film` | Film roll (default) | Kraft envelope, rolling film strip, polaroids, ticket |
@@ -129,6 +129,21 @@ Built as a real product for real guests, so the boring parts are done properly:
 | `trailer` | Movie trailer | Black and white teaser, showtimes, end credits |
 | `viewfinder` | Viewfinder | Camera viewfinder, REC, contact sheet |
 | `neon` | Neon night | Pink and cyan neon signs, city night |
+| `telegram` | Telegram | Yellowed telegram form, typed STOP tapes, red URGENT stamp |
+| `album` | Photo album | Gold-stamped leather cover, black pages, photo corners, white-pen captions |
+| `vinyl` | Vinyl | Album sleeve with a spinning record, sides A and B, liner notes |
+| `typewriter` | Typewriter | Typed letter on onion-skin paper, red ribbon, carbon copy, ink signature |
+| `library` | Library card | Cloth book cover, due-date slip, catalogue card, dedication page |
+| `ticket` | Cinema ticket | Premiere poster, admission ticket with a row and seat per guest, tear-off stub |
+| `clapper` | Film set | Clapperboard, call sheet with the guest as guest star, behind-the-scenes stills |
+| `silent` | Silent film | 1920s sepia, art-deco frames, title cards, film grain, countdown leader |
+| `drivein` | Drive-in | Open-air cinema at night, light-bulb marquee, big screen, radio dial countdown |
+| `storyboard` | Storyboard | Pencil storyboard sheet, numbered panels, camera notes |
+| `ide` | Code editor | The invite as a syntax-highlighted source file, build passing, terminal countdown |
+| `pixel` | 8-bit game | Level complete screen, HP/XP bars, quest dialog and quest log, inventory |
+| `blueprint` | Blueprint | Engineering sheet, dimension lines, callouts, title block |
+| `retroos` | Retro computer | Imaginary 90s desktop, bevelled windows, an OK/Cancel dialog, boot screen |
+| `circuit` | Circuit board | Green PCB, copper traces, portrait in a chip socket, seven-segment countdown |
 
 The default style is set in the admin (`/admin/content`). A link can carry its own style, used only if the invite has everything that style shows. The logged-in owner can try any style with `?m=<id>`.
 

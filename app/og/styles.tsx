@@ -507,6 +507,58 @@ const neon = (c: OgCtx) => (
   </div>
 );
 
+
+/* The 15 newer templates share one layout, each with its own colours, frame, fonts and kicker word:
+   a coloured backdrop, the portrait in the template's frame and a panel with the guest's name. */
+type Look = {
+  bg: string;
+  panel: string;
+  ink: string;
+  soft: string;
+  accent: string;
+  kicker: [string, string];
+  head: keyof typeof F;
+  nameFont: keyof typeof F;
+  frame: Record<string, unknown>;
+  panelStyle?: Record<string, unknown>;
+  upper?: boolean;
+};
+
+const themed = (k: Look) => (c: OgCtx) => (
+  <div style={{ ...row, width: "100%", height: "100%", alignItems: "center", justifyContent: "center", background: k.bg, fontFamily: F.sans, gap: 56 }}>
+    {c.photo ? (
+      <div style={{ ...row, ...k.frame }}>
+        <Photo c={c} w={300} h={380} />
+      </div>
+    ) : null}
+    <div style={{ ...col, width: c.photo ? 660 : 900, padding: "36px 44px", background: k.panel, color: k.ink, ...k.panelStyle }}>
+      <div style={{ ...row, fontFamily: F.mono, fontSize: 22, letterSpacing: 6, color: k.accent, textTransform: "uppercase" }}>{L(c, k.kicker[0], k.kicker[1])}</div>
+      <div style={{ ...row, fontFamily: F[k.head], fontSize: 54, lineHeight: 1.05, marginTop: 10, textTransform: k.upper ? "uppercase" : "none" }}>{c.heading}</div>
+      <div style={{ ...row, fontSize: 26, color: k.soft, marginTop: 18 }}>{c.dear}</div>
+      <div style={{ ...row, fontFamily: F[k.nameFont], fontSize: fit(c.name, 92, 68), lineHeight: 1.1, color: k.accent }}>{c.name}</div>
+      <div style={{ ...row, fontSize: 24, color: k.soft, marginTop: 14 }}>{c.line}</div>
+    </div>
+  </div>
+);
+
+const more: Record<string, Look> = {
+  telegram: { bg: "#3a3229", panel: "#f6edd6", ink: "#2b2620", soft: "#6f6556", accent: "#b3261e", kicker: ["Điện tín · Khẩn", "Telegram · Urgent"], head: "disp", nameFont: "mono", frame: { border: "10px solid #f6edd6", transform: "rotate(-2deg)" }, upper: true },
+  album: { bg: "#2b1712", panel: "#5a2e22", ink: "#d9b76a", soft: "#e8d9b8", accent: "#f2efe8", kicker: ["Album kỷ niệm", "Memory album"], head: "disp", nameFont: "hand", frame: { border: "12px solid #f8f4ea", transform: "rotate(-2deg)" }, panelStyle: { borderRadius: 6, border: "2px solid #d9b76a" }, upper: true },
+  vinyl: { bg: "#2a1d17", panel: "#f1e6d2", ink: "#2a1d17", soft: "#7a6656", accent: "#d9622b", kicker: ["Mặt A · Đĩa mới", "Side A · New release"], head: "disp", nameFont: "disp", frame: { border: "12px solid #1f5c5a", boxShadow: "30px 0 0 -10px #161616" }, panelStyle: { borderRadius: 24 } },
+  typewriter: { bg: "#3d4448", panel: "#fbf8f0", ink: "#232323", soft: "#6b6b6b", accent: "#b22d2d", kicker: ["Thư gõ máy", "A typed letter"], head: "mono", nameFont: "hand", frame: { border: "10px solid #fff", transform: "rotate(2deg)" }, upper: true },
+  library: { bg: "#2f4a3a", panel: "#fffaf0", ink: "#2a241c", soft: "#73685a", accent: "#2f4a3a", kicker: ["Phiếu mượn sách", "Library card"], head: "disp", nameFont: "hand", frame: { border: "8px solid #d4b56a", padding: 8, background: "#f6efdc" }, panelStyle: { borderTop: "6px solid #d98c8c" } },
+  ticket: { bg: "#14080a", panel: "#fff3dc", ink: "#1c1012", soft: "#8c7b6e", accent: "#c8102e", kicker: ["Vé mời · Công chiếu", "Admit one · Premiere"], head: "sans", nameFont: "sans", frame: { border: "6px solid #f2b632", borderRadius: 8 }, panelStyle: { borderRadius: 18, borderRight: "6px solid #c9b597" }, upper: true },
+  clapper: { bg: "#0a0a0a", panel: "#1b1b1b", ink: "#f4f4f0", soft: "#9a9a94", accent: "#ffcc00", kicker: ["Cảnh cuối · Lần 1", "Final scene · Take 1"], head: "sans", nameFont: "hand", frame: { border: "6px solid #f4f4f0", borderRadius: 6 }, panelStyle: { border: "4px solid #f4f4f0", borderRadius: 10 }, upper: true },
+  silent: { bg: "#0d0b08", panel: "#14110c", ink: "#efe3c8", soft: "#a8987a", accent: "#c9a45c", kicker: ["Một cuốn phim câm", "A silent picture"], head: "disp", nameFont: "hand", frame: { border: "4px solid #c9a45c", padding: 8 }, panelStyle: { border: "3px solid #c9a45c" }, upper: true },
+  drivein: { bg: "#0b1026", panel: "#b8202e", ink: "#fffbea", soft: "#ffd9a8", accent: "#ffd66b", kicker: ["Đêm nay chiếu", "Tonight only"], head: "round", nameFont: "round", frame: { border: "10px solid #e9e6f5", boxShadow: "0 0 50px rgba(200,210,255,.4)" }, panelStyle: { borderRadius: 16, border: "6px solid #ffd66b" }, upper: true },
+  storyboard: { bg: "#d8d6cf", panel: "#fbfaf6", ink: "#2b2b2b", soft: "#757575", accent: "#2c6bd6", kicker: ["Kịch bản phân cảnh", "Storyboard"], head: "sans", nameFont: "hand", frame: { border: "5px solid #4d4d4d", padding: 6, background: "#fff" }, panelStyle: { border: "4px solid #4d4d4d", borderRadius: 10 }, upper: true },
+  ide: { bg: "#101116", panel: "#1e1f26", ink: "#d8dae5", soft: "#7c8093", accent: "#a5d68a", kicker: ["invite.ts · build passing", "invite.ts · build passing"], head: "sans", nameFont: "mono", frame: { border: "4px solid #5b8cff", borderRadius: 190 }, panelStyle: { borderRadius: 14, border: "2px solid #2c2e38" } },
+  pixel: { bg: "#0b0720", panel: "#0f0a26", ink: "#f8f4ff", soft: "#a69cd0", accent: "#ffd23f", kicker: ["Qua màn! · Level complete", "Level complete!"], head: "mono", nameFont: "mono", frame: { border: "8px solid #f8f4ff", boxShadow: "0 0 0 8px #000" }, panelStyle: { border: "6px solid #f8f4ff" }, upper: true },
+  blueprint: { bg: "#1a4d8f", panel: "#123a6e", ink: "#f3f8ff", soft: "#b6cdec", accent: "#ffd84d", kicker: ["Bản vẽ · Tỉ lệ 1:1", "Drawing · Scale 1:1"], head: "sans", nameFont: "sans", frame: { border: "3px solid #f3f8ff", padding: 8 }, panelStyle: { border: "3px solid #f3f8ff" }, upper: true },
+  retroos: { bg: "#5d7a8a", panel: "#d4d0c8", ink: "#111", soft: "#555", accent: "#5a2a6e", kicker: ["LoiMoi.txt", "Invitation.txt"], head: "sans", nameFont: "mono", frame: { border: "6px solid #d4d0c8", boxShadow: "6px 6px 0 #2a2a2a" }, panelStyle: { borderTop: "34px solid #5a2a6e", boxShadow: "6px 6px 0 #2a2a2a" } },
+  circuit: { bg: "#0f5132", panel: "#1c1c1c", ink: "#f2f5ef", soft: "#a8c7b3", accent: "#d9a441", kicker: ["U1 · Bo mạch tốt nghiệp", "U1 · Graduation board"], head: "sans", nameFont: "sans", frame: { border: "12px solid #1c1c1c", boxShadow: "0 0 0 6px #c9c9c9" }, panelStyle: { borderRadius: 8, borderLeft: "8px solid #d9a441" } },
+};
+
 export const ogStyles: Record<string, (c: OgCtx) => ReactElement> = {
   film,
   diary,
@@ -519,4 +571,5 @@ export const ogStyles: Record<string, (c: OgCtx) => ReactElement> = {
   trailer,
   viewfinder,
   neon,
+  ...Object.fromEntries(Object.entries(more).map(([id, k]) => [id, themed(k)])),
 };

@@ -24,6 +24,21 @@ export const GUEST_THEMES: Record<string, GuestTheme> = {
   trailer: { paper: "#141414", ink: "#f1f1f1", accent: "#e9c46a", onAccent: "#111", dock: "rgba(0,0,0,.9)", dockInk: "#e9c46a" },
   viewfinder: { paper: "#121212", ink: "#eeeeee", accent: "#ff3b30", onAccent: "#fff", dock: "rgba(0,0,0,.9)", dockInk: "#b6ff3b" },
   neon: { paper: "#140c2a", ink: "#f4eaff", accent: "#ff4fb8", onAccent: "#fff", dock: "rgba(13,8,32,.92)", dockInk: "#38f2ff" },
+  telegram: light("#f6edd6", "#2b2620", "#b3261e", "#2b2620"),
+  album: { paper: "#252220", ink: "#f2efe8", accent: "#d9b76a", onAccent: "#2b1712", dock: "rgba(43,23,18,.92)", dockInk: "#d9b76a" },
+  vinyl: light("#fff8ea", "#2a1d17", "#d9622b", "#1f5c5a"),
+  typewriter: light("#fbf8f0", "#232323", "#b22d2d", "#3d4448"),
+  library: light("#fffaf0", "#2a241c", "#2f4a3a", "#2f4a3a"),
+  ticket: { paper: "#1d0c0f", ink: "#fff3dc", accent: "#c8102e", onAccent: "#fff", dock: "rgba(20,8,10,.92)", dockInk: "#c8102e" },
+  clapper: { paper: "#1b1b1b", ink: "#f4f4f0", accent: "#ffcc00", onAccent: "#111", dock: "rgba(10,10,10,.92)", dockInk: "#ffcc00" },
+  silent: { paper: "#14110c", ink: "#efe3c8", accent: "#c9a45c", onAccent: "#111", dock: "rgba(10,8,6,.92)", dockInk: "#c9a45c" },
+  drivein: { paper: "#151b3d", ink: "#f6f1ff", accent: "#ff5d8f", onAccent: "#fff", dock: "rgba(5,8,26,.92)", dockInk: "#ff5d8f" },
+  storyboard: light("#fbfaf6", "#2b2b2b", "#2c6bd6", "#2b2b2b"),
+  ide: { paper: "#1e1f26", ink: "#d8dae5", accent: "#5b8cff", onAccent: "#fff", dock: "rgba(16,17,22,.92)", dockInk: "#5b8cff" },
+  pixel: { paper: "#0f0a26", ink: "#f8f4ff", accent: "#ffd23f", onAccent: "#0b0720", dock: "rgba(11,7,32,.92)", dockInk: "#ffd23f" },
+  blueprint: { paper: "#123a6e", ink: "#f3f8ff", accent: "#ffd84d", onAccent: "#0d2a52", dock: "rgba(13,42,82,.92)", dockInk: "#ffd84d" },
+  retroos: light("#d4d0c8", "#111", "#5a2a6e", "#5a2a6e"),
+  circuit: { paper: "#0b3f27", ink: "#f2f5ef", accent: "#d9a441", onAccent: "#1c1c1c", dock: "rgba(8,42,26,.92)", dockInk: "#d9a441" },
 };
 
 export const guestTheme = (template: string) => GUEST_THEMES[template] ?? GUEST_THEMES.film;
