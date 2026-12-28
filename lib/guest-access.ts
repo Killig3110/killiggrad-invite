@@ -27,18 +27,23 @@ export async function guestOf(token: unknown, site: unknown): Promise<StoredGues
   }
 }
 
-const linkLive = cache(async (id: string, v: number, owner: string): Promise<boolean> => {
+/** The stored guest's template ("" = the invite's default) when the link is live, false when it was deleted or revoked */
+const linkLive = cache(async (id: string, v: number, owner: string): Promise<string | false | null> => {
   try {
     const stored = await getGuest(id);
-    return !!stored && stored.owner === owner && (stored.link_v ?? 1) === v;
+    return !!stored && stored.owner === owner && (stored.link_v ?? 1) === v ? (stored.template ?? "") : false;
   } catch {
-    return true; // storage down: don't break invites already sent; replies are still checked by guestOf
+    return null; // storage down: don't break invites already sent; replies are still checked by guestOf
   }
 });
 
 /** The guest of a signed link, or null when that guest was deleted or the link was revoked (then the invite shows
-    the generic greeting). Unsigned dev links pass through. Read once per request. */
+    the generic greeting). The template comes from the stored guest, so changing it in admin also changes links
+    already sent. Unsigned dev links pass through. Read once per request. */
 export async function liveGuest<G extends SignedGuest | Guest | null>(g: G, owner: string): Promise<G | null> {
   if (!g || !("id" in g) || !g.id || !canStore()) return g;
-  return (await linkLive(g.id, (g as SignedGuest).v ?? 1, owner)) ? g : null;
+  const live = await linkLive(g.id, (g as SignedGuest).v ?? 1, owner);
+  if (live === false) return null;
+  if (live === null) return g;
+  return { ...g, template: live || undefined };
 }

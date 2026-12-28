@@ -209,6 +209,19 @@ export async function bumpGuestLink(owner: string, id: string): Promise<StoredGu
   return { ...g, link_v: v };
 }
 
+/** Change the template of one of the owner's guests ("" = the invite's default). Links already sent keep working
+    and open the new template (lib/guest-access.ts liveGuest reads it from here). Returns the updated guest. */
+export async function setGuestTemplate(owner: string, id: string, template: string): Promise<StoredGuest | null> {
+  assertStore();
+  const gid = cleanId(id);
+  const g = gid ? await getGuest(gid) : null;
+  if (!g || g.owner !== ownerQ(owner)) return null;
+  const tpl = clean(template).replace(/[^a-z0-9-]/g, "");
+  if (hasSupabase()) await rest("PATCH", `guests?id=eq.${gid}&owner=eq.${ownerQ(owner)}`, { template: tpl });
+  else await writeLocal(GUESTS, (await readLocal<StoredGuest>(GUESTS)).map((x) => (x.id === gid ? { ...x, template: tpl } : x)));
+  return { ...g, template: tpl };
+}
+
 /** Delete everything an owner stored: guests and, through them, replies, messages, opens and check-in photos */
 export async function deleteOwnerData(owner: string) {
   assertStore();

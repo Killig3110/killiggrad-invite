@@ -179,6 +179,9 @@
 .who{font-weight:600;overflow-wrap:anywhere}
 .who small{display:block;font-weight:400;font-size:13px;color:var(--soft)}
 .sent .who{color:var(--soft)}
+/* Template of a guest, changeable from the list */
+.root .rowTpl{display:block;margin-top:4px;width:auto;max-width:100%;min-height:32px;padding:3px 8px;font-size:13px;background:var(--field);cursor:pointer}
+@media(pointer:coarse){.root .rowTpl{font-size:16px}}
 .ra{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
 @media(max-width:480px){.gl li{grid-template-columns:auto minmax(0,1fr)}.ra{grid-column:2;justify-content:flex-start}}
 /* Preview column */

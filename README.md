@@ -48,7 +48,7 @@ It runs entirely on free tiers (Vercel Hobby, Supabase free, Vercel Blob), so it
 - **Edit on the card**: click any text or photo on a live preview to edit it; a checklist shows what each style still needs.
 - Make links one by one or in bulk, with a ready-to-paste message; track who was sent, who opened, who is coming.
 - **Export** per guest: printable QR card with logo and names, link preview image, or the whole card as PNG / JPG / PDF; bulk PDF / ZIP.
-- Revoke a single guest's link without touching the others.
+- Change a guest's template from the guest list (links already sent follow it), or revoke a single guest's link without touching the others.
 - Live updates (Supabase Realtime) and Web Push notifications for new replies, including on iPhone from the Home Screen.
 - Friend accounts: other graduates get their own invite at `/<username>` with fully separated data.
 
