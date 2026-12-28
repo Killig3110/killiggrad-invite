@@ -66,6 +66,9 @@ templates/
   index.ts        Template registry (dynamic import) + getTemplate(id, fallback)
   film/ diary/ mixtape/ terminal/ boarding/ schoolyard/ timetable/ cute/ trailer/ viewfinder/ neon/   One component per template, accepting { view: InviteView },
                   plus text.ts with that template's fixed strings as { vi, en }
+  telegram/ album/ vinyl/ typewriter/ library/ ticket/ clapper/ silent/ drivein/ storyboard/ ide/ pixel/ blueprint/ retroos/ circuit/
+                  The 2026-12-28 batch: built from templates/shared/Kit.tsx (see "Adding a template"), strings inline as { vi, en } pairs
+  shared/Kit.tsx  Shared sections (Details, Countdown, Album, Letter, Bar, Portrait) + their vi/en words; each template styles them with its own CSS module
   shared/         Pic (next/image or an empty frame), icons, AddToCalendar (Add to calendar button)
 public/photos/test/   Thanh Duy's test photos (9 photos from Drive Img_test)
 assets/               TTF fonts for the /og image (DancingScript, Fraunces, Inter, JetBrains Mono, Baloo 2; all with Vietnamese glyphs)
@@ -143,6 +146,7 @@ Links already sent to guests must keep working. `next.config.ts` redirects (308)
 
 ## Adding a template
 Create `templates/<id>/` with a component accepting `{ view: InviteView }` and a `text.ts` with its strings as `{ vi, en }` (add `labelEn`/`descEn` in `lib/templates-meta.ts` too), register it in `templates/index.ts` and `lib/templates-meta.ts`.
+Also add it to `lib/requirements.ts` (`TEMPLATE_NEEDS`), `lib/guest-theme.ts`, `app/themes.css` + `app/theme-fonts.ts` (admin theme), `app/og/styles.tsx` (preview image) and `app/og/poster/Poster.tsx` (9:16 poster). The quickest start is `templates/shared/Kit.tsx`: write the template's own hero and intro, then reuse `Details`, `Countdown`, `Album`, `Letter` and `Bar`, and style their class names (`panel`, `count`, `album`, `note`, `sig`, `bar`, `go`, `h2`, `blank`) in the template's CSS module. Give images `height:auto`: next/image sets a height attribute that otherwise beats `aspect-ratio`.
 Calendar button: use `<AddToCalendar links={view.links} lang={view.lang}>…</AddToCalendar>` (from `templates/shared/AddToCalendar`) instead of writing `<a href={links.calendar}>` yourself. It renders an `<a>`, so it still picks up the template's button bar style (`.bar a`); pass `className` if needed.
 
 The original mockups of the first 4 templates are in the project folder `ux/templates/*.html` (preview: https://claude.ai/artifact/DFi1hyQk9qf24HHgVneX9Q).
@@ -159,7 +163,7 @@ Times in the file are UTC (`DTSTART:20270108T010000Z` = 08:00 Vietnam time); cal
 On `/admin` every link has a QR code (generated in the browser with the `qrcode` library, no external service). "Download QR" saves a 1080x1290 PNG: a large QR code, the guest's name and a "scan to open" line, for printing on paper cards. In the "Many people" and "Recently created" tables, the **QR** button on each row opens that guest's code.
 
 ## Opening screens (intros)
-Every template opens with its own themed screen before the card; the guest taps (or presses Enter) to open it. Film and cute draw theirs inside the card component; the other nine use `templates/<id>/Intro.tsx` + `intro.module.css` inside the shared shell `templates/shared/Intro.tsx` (full-screen overlay, `data-phase="closed|opening"` for the CSS, fades out at the end). The opened state is kept per session through `useEnvelope`, and reduced motion skips the animation.
+Every template opens with its own themed screen before the card; the guest taps (or presses Enter) to open it. Film and cute draw theirs inside the card component; all the others use `templates/<id>/Intro.tsx` + `intro.module.css` inside the shared shell `templates/shared/Intro.tsx` (full-screen overlay, `data-phase="closed|opening"` for the CSS, fades out at the end). The opened state is kept per session through `useEnvelope`, and reduced motion skips the animation.
 - diary: a closed notebook with the guest's name on a label; the cover flips open.
 - mixtape: a cassette player; PLAY spins the reels.
 - terminal: an ssh login types itself out; Enter runs `./open_invite.sh` and the screen collapses like a CRT.
@@ -169,6 +173,21 @@ Every template opens with its own themed screen before the card; the guest taps 
 - trailer: a title card billing the guest, then a 3-2-1 film leader countdown.
 - viewfinder: an out-of-focus camera screen; the shutter locks focus, the iris closes with a flash.
 - neon: an unlit neon sign with the guest's name; the switch makes it flicker on.
+- telegram: an envelope with the guest's name typed onto a tape; the flap flips open.
+- album: a leather album tied with a ribbon and a label with the guest's name; the ribbon slips off and the cover swings open.
+- vinyl: a turntable with the guest's name on the record label; the tonearm drops and the record spins up.
+- typewriter: a sheet in a typewriter types "Dear <guest>,"; the sheet is pulled out.
+- library: a card-catalogue drawer with a brass label; the drawer slides out and the card rises.
+- ticket: an admission ticket under a spotlight; the stub tears off and a curtain closes over it.
+- clapper: a chalked clapperboard; the sticks snap shut and "Action!" pops.
+- silent: a film leader counting 5, then 3-2-1 with the sweeping hand.
+- drivein: a dark marquee with the guest's name; the bulbs switch on one by one.
+- storyboard: a sketchbook cover; it flips up like a page.
+- ide: a terminal runs `npm run invite`, a progress bar fills, "Compiled for <guest>".
+- pixel: a title screen with PRESS START and the guest as Player 2; the screen flashes.
+- blueprint: a drawing unrolls and its lines draw themselves; it zooms in.
+- retroos: a CRT boot screen with the guest as the user; it collapses to a line like an old monitor.
+- circuit: a power switch on a dark board; current runs along the traces and the LEDs light.
 The admin Send invites page shows the chosen template's real intro in a phone frame (`app/admin/IntroPreview.tsx`, an iframe of `/admin-preview` that gets `{template, prefix, name, lang, intro}` and remounts the card on each change; "Replay" shows it again).
 
 ## Template notes
@@ -183,4 +202,20 @@ The admin Send invites page shows the chosen template's real intro in a phone fr
 - **trailer** (Movie trailer): a dark movie teaser. The first album photo is a black and white background with a slow zoom between letterbox bars; the guest is billed as "special guest", with showtimes, stills from the film (first 5 photos, black and white) and end credits.
 - **viewfinder** (Viewfinder): seen through a camera viewfinder: blinking REC, the countdown shown as a timecode, focus brackets on the portrait, ISO/aperture/shutter readout. The first 6 photos form a black and white contact sheet, with the 2nd circled in red.
 - **neon** (Neon night): a night street of pink and cyan neon. A glowing "Graduated at last!" sign with one flickering letter, the guest's name in an OPEN-style box, a glowing photo frame.
+- **2026-12-28 batch** (vintage / cinema / IT, all original): each card is the template's hero (below) followed by the shared Kit sections, styled per template. Photos shown: the portrait and the first 4 album photos (`TEMPLATE_NEEDS`: portrait, 4 photos). Admin themes in `app/themes.css`, guest button colours in `lib/guest-theme.ts`, heading fonts in `app/theme-fonts.ts`. Their 1200x630 preview images share one layout (`themed()` + the `more` table in `app/og/styles.tsx`) and their 9:16 posters share `app/og/poster/posters/themed.tsx` (looks in `posters/more.tsx`). The recap uses the default frame for them.
+  - **telegram**: a yellowed telegram form (number, word count, sender, red URGENT stamp), the message typed on tapes ending in STOP, a clipped sepia portrait.
+  - **album**: an old family album: gold-stamped leather cover, black pages, paper photo corners, white-pen captions, a glassine sheet over the details.
+  - **vinyl**: the portrait as the album cover with the record sliding out and spinning; side A lists the details as tracks, side B the photos, the letter as liner notes.
+  - **typewriter**: a typed letter on onion-skin paper with red-ribbon words and a crossed-out word fixed by hand, a carbon copy for the details, an ink signature.
+  - **library**: a cloth-bound book with the portrait pasted in and a call number, a due-date slip stamped with the ceremony date, the catalogue card for the details.
+  - **ticket**: a premiere poster, an admission ticket with a row and seat derived from the guest's number, a perforated stub, a marquee countdown, film-strip stills.
+  - **clapper**: a clapperboard (production, roll, scene, take), a call sheet with the guest as "special guest", behind-the-scenes stills, director's notes.
+  - **silent**: 1920s sepia picture with flicker and grain, art-deco frames, title cards between scenes, "The End".
+  - **drivein**: a night sky over a big screen showing the portrait, parked cars, a light-bulb marquee with changeable letters, a car-radio countdown.
+  - **storyboard**: a pencil storyboard sheet: numbered panels with camera notes (WIDE, CLOSE-UP...), the guest highlighted in the cast.
+  - **ide**: a dark code editor: the event as a typed object, the guest passed to `celebrate()`, "build passing", a terminal countdown, `assets/` and `README.md`.
+  - **pixel**: an original 8-bit game: "Level complete!", the portrait as the player sprite with HP/XP bars, a quest dialog for the guest, a quest log, inventory and a save point.
+  - **blueprint**: white lines on blueprint blue, dimension lines and callouts around the portrait, a title block (issued to the guest), revision notes.
+  - **retroos**: a desktop of an imaginary 90s system (not modelled on a real one): bevelled windows, an Invitation.txt dialog with "I'll be there" / greyed-out Cancel, a progress bar.
+  - **circuit**: a green PCB with copper traces and blinking LEDs, the portrait in a chip socket, the guest silkscreened as a component, a pinout and a seven-segment countdown.
 - Removed: **bao** (Newspaper) and **apphich** (Poster) at Thanh Duy's request (2026-12-12). Old links with `m=bao`/`m=apphich` fall back to the default template.

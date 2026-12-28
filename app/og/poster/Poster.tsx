@@ -12,8 +12,9 @@ import cute from "./posters/cute";
 import trailer from "./posters/trailer";
 import viewfinder from "./posters/viewfinder";
 import neon from "./posters/neon";
+import { morePosters } from "./posters/more";
 
-const posters: Record<string, ComponentType<PosterProps>> = { film, diary, mixtape, terminal, boarding, schoolyard, timetable, cute, trailer, viewfinder, neon };
+const posters: Record<string, ComponentType<PosterProps>> = { film, diary, mixtape, terminal, boarding, schoolyard, timetable, cute, trailer, viewfinder, neon, ...morePosters };
 
 export const posterIds = Object.keys(posters);
 

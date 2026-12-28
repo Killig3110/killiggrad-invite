@@ -1,0 +1,13 @@
+.intro{background:#0d2a52;color:#f3f8ff;font-family:var(--f-body),sans-serif;align-content:center;gap:22px}
+.sheet{position:relative;width:min(340px,88vw);aspect-ratio:3/2;background:#1a4d8f;box-shadow:0 20px 40px rgba(0,0,0,.4);transform-origin:left;animation:unroll .9s cubic-bezier(.2,.8,.3,1) both;
+  background-image:linear-gradient(rgba(255,255,255,.12) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.12) 1px,transparent 1px);background-size:20px 20px}
+@keyframes unroll{from{clip-path:inset(0 92% 0 0)}to{clip-path:inset(0 0 0 0)}}
+.sheet svg{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:#fff;stroke-width:1.5;stroke-dasharray:900;stroke-dashoffset:900;animation:draw 1.6s ease .6s forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+.tag{position:absolute;right:4%;bottom:5%;width:36%;display:grid;gap:2px;padding:4px 6px;text-align:left}
+.tag small{font:500 9px var(--f-head),sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#b6cdec}
+.tag b{font:700 15px/1.1 var(--f-head),sans-serif;color:#ffd84d;overflow-wrap:anywhere}
+.hint{margin:0;font:500 13px var(--f-head),sans-serif;letter-spacing:.2em;text-transform:uppercase;animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.4}}
+.intro[data-phase="opening"] .sheet{transition:transform .8s ease;transform:scale(1.7)}
+@media(prefers-reduced-motion:reduce){.sheet,.sheet svg,.hint{animation:none}.sheet svg{stroke-dashoffset:0}}

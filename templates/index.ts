@@ -21,6 +21,21 @@ const components: Record<string, ComponentType<{ view: InviteView }>> = {
   trailer: dynamic(() => import("./trailer/TrailerCard")),
   viewfinder: dynamic(() => import("./viewfinder/ViewfinderCard")),
   neon: dynamic(() => import("./neon/NeonCard")),
+  telegram: dynamic(() => import("./telegram/TelegramCard")),
+  album: dynamic(() => import("./album/AlbumCard")),
+  vinyl: dynamic(() => import("./vinyl/VinylCard")),
+  typewriter: dynamic(() => import("./typewriter/TypewriterCard")),
+  library: dynamic(() => import("./library/LibraryCard")),
+  ticket: dynamic(() => import("./ticket/TicketCard")),
+  clapper: dynamic(() => import("./clapper/ClapperCard")),
+  silent: dynamic(() => import("./silent/SilentCard")),
+  drivein: dynamic(() => import("./drivein/DriveinCard")),
+  storyboard: dynamic(() => import("./storyboard/StoryboardCard")),
+  ide: dynamic(() => import("./ide/IdeCard")),
+  pixel: dynamic(() => import("./pixel/PixelCard")),
+  blueprint: dynamic(() => import("./blueprint/BlueprintCard")),
+  retroos: dynamic(() => import("./retroos/RetroosCard")),
+  circuit: dynamic(() => import("./circuit/CircuitCard")),
 };
 
 export function getTemplate(requested: string | undefined, fallback: string) {

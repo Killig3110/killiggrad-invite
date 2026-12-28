@@ -1,0 +1,16 @@
+.intro{background:#0a0a0a;color:#f4f4f0;font-family:var(--f-head),sans-serif;align-content:center;gap:22px}
+.board{width:min(320px,86vw)}
+.top{height:40px;background:repeating-linear-gradient(-55deg,#f4f4f0 0 26px,#111 26px 52px);border-radius:6px 6px 0 0;transform-origin:0 100%;rotate:-24deg;transition:rotate .18s cubic-bezier(.7,0,1,.6)}
+.slate{margin-top:4px;padding:16px;background:#1b1b1b;border:3px solid #f4f4f0;border-radius:0 0 8px 8px;display:grid;gap:4px}
+.slate small{font:700 11px var(--f-head),sans-serif;letter-spacing:.2em;text-transform:uppercase;color:#9a9a94}
+.slate b{font:400 34px/1.1 var(--f-chalk),cursive;overflow-wrap:anywhere}
+.slate span{font:400 18px var(--f-chalk),cursive;color:#ffcc00}
+.hint{margin:0;font:700 13px var(--f-head),sans-serif;letter-spacing:.2em;text-transform:uppercase;animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.4}}
+.action{position:absolute;margin:0;font:800 64px var(--f-head),sans-serif;text-transform:uppercase;color:#ffcc00;opacity:0;scale:.6;transition:opacity .3s ease .25s,scale .3s ease .25s}
+.intro[data-phase="opening"] .top{rotate:0deg}
+.intro[data-phase="opening"] .board{animation:shake .25s ease .15s}
+.intro[data-phase="opening"] .action{opacity:1;scale:1}
+.intro[data-phase="opening"] .hint{opacity:0}
+@keyframes shake{30%{translate:0 4px}60%{translate:0 -2px}}
+@media(prefers-reduced-motion:reduce){.hint{animation:none}}

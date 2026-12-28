@@ -125,3 +125,103 @@
   background-image: radial-gradient(700px 400px at 90% -10%, rgba(255, 79, 184, .16), transparent 70%), radial-gradient(600px 400px at 0% 110%, rgba(56, 242, 255, .1), transparent 70%);
 }
 [data-theme-root][data-admin-theme="neon"] h1 { text-shadow: 0 0 12px rgba(255, 79, 184, .55) }
+
+/* Telegram: Yellowed telegram form, STOP tape strips, red URGENT stamp */
+[data-theme-root][data-admin-theme="telegram"] {
+  --bg: #efe6cf; --panel: #fbf5e6; --ink: #2b2620; --soft: #6f6556; --line: #d9ccaa; --field: #fffaf0; --tint: #f3e9d0;
+  --accent: #b3261e; --accent-soft: #f6dcd5; --on-accent: #fff; --navy: #2b2620; --on-navy: #fbf5e6; --stage: #3a3229;
+  --theme-head: var(--th-telegram);
+}
+/* Photo album: leather cover, black pages, gold stamping */
+[data-theme-root][data-admin-theme="album"] {
+  color-scheme: dark;
+  --bg: #1c1a18; --panel: #252220; --ink: #f2efe8; --soft: #b8b0a3; --line: #3a3532; --field: #1f1c1a; --tint: #2b2724;
+  --accent: #d9b76a; --accent-soft: #3a2f1a; --on-accent: #2b1712; --navy: #d9b76a; --on-navy: #2b1712; --stage: #2b1712;
+  --theme-head: var(--th-album);
+}
+/* Vinyl: Album sleeve, spinning record, sides A and B, liner notes */
+[data-theme-root][data-admin-theme="vinyl"] {
+  --bg: #f1e6d2; --panel: #fff8ea; --ink: #2a1d17; --soft: #7a6656; --line: #e0cfb0; --field: #fffdf6; --tint: #f6ebd6;
+  --accent: #d9622b; --accent-soft: #f8dccb; --on-accent: #fff; --navy: #1f5c5a; --on-navy: #fff; --stage: #2a1d17;
+  --theme-head: var(--th-vinyl);
+}
+/* Typewriter: Typed letter on onion-skin paper, red ribbon, ink signature */
+[data-theme-root][data-admin-theme="typewriter"] {
+  --bg: #e9e4d8; --panel: #fbf8f0; --ink: #232323; --soft: #6b6b6b; --line: #d8d2c3; --field: #fffdf8; --tint: #f1ece1;
+  --accent: #b22d2d; --accent-soft: #f3d9d9; --on-accent: #fff; --navy: #28407a; --on-navy: #fff; --stage: #3d4448;
+  --theme-head: var(--th-typewriter);
+}
+/* Library card: Cloth book cover, catalogue card, due-date stamp, dedication */
+[data-theme-root][data-admin-theme="library"] {
+  --bg: #f1e9d4; --panel: #fffaf0; --ink: #2a241c; --soft: #73685a; --line: #d8cca9; --field: #fffdf6; --tint: #f4ecd8;
+  --accent: #2f4a3a; --accent-soft: #dfe8e1; --on-accent: #f6efdc; --navy: #2f4a3a; --on-navy: #f6efdc; --stage: #4a3a2c;
+  --theme-head: var(--th-library);
+}
+/* Cinema ticket: Premiere poster, admission ticket with a seat for each guest, tear-off stub */
+[data-theme-root][data-admin-theme="ticket"] {
+  color-scheme: dark;
+  --bg: #14080a; --panel: #1f0e11; --ink: #fff3dc; --soft: #bfa894; --line: #3a1c20; --field: #120709; --tint: #26110f;
+  --accent: #c8102e; --accent-soft: #3a0d16; --on-accent: #fff; --navy: #fff3dc; --on-navy: #14080a; --stage: #0c0405;
+  --theme-head: var(--th-ticket);
+}
+/* Film set: Clapperboard, call sheet, behind-the-scenes stills, guest star */
+[data-theme-root][data-admin-theme="clapper"] {
+  color-scheme: dark;
+  --bg: #0a0a0a; --panel: #161616; --ink: #f4f4f0; --soft: #9a9a94; --line: #2c2c2c; --field: #0e0e0e; --tint: #1d1d1d;
+  --accent: #ffcc00; --accent-soft: #2e2700; --on-accent: #111; --navy: #f4f4f0; --on-navy: #111; --stage: #000;
+  --theme-head: var(--th-clapper);
+}
+/* Silent film: 1920s silent picture, art-deco frames, title cards, film grain */
+[data-theme-root][data-admin-theme="silent"] {
+  color-scheme: dark;
+  --bg: #0d0b08; --panel: #17130d; --ink: #efe3c8; --soft: #a8987a; --line: #33291a; --field: #0f0c08; --tint: #1e1911;
+  --accent: #c9a45c; --accent-soft: #2e2614; --on-accent: #14110c; --navy: #efe3c8; --on-navy: #14110c; --stage: #000;
+  --theme-head: var(--th-silent);
+}
+/* Drive-in: Open-air cinema at night, light-bulb marquee, big screen */
+[data-theme-root][data-admin-theme="drivein"] {
+  color-scheme: dark;
+  --bg: #05081a; --panel: #0f1430; --ink: #f6f1ff; --soft: #a9a6c8; --line: #232a5a; --field: #0a0e24; --tint: #151b3d;
+  --accent: #ff5d8f; --accent-soft: #3a1230; --on-accent: #fff; --navy: #ffd66b; --on-navy: #05081a; --stage: #05081a;
+  --theme-head: var(--th-drivein);
+}
+/* Storyboard: Pencil storyboard sheet, numbered panels, camera notes */
+[data-theme-root][data-admin-theme="storyboard"] {
+  --bg: #eeece6; --panel: #fbfaf6; --ink: #2b2b2b; --soft: #757575; --line: #d6d3ca; --field: #fff; --tint: #f4f2ec;
+  --accent: #2c6bd6; --accent-soft: #dbe6fa; --on-accent: #fff; --navy: #2b2b2b; --on-navy: #fff; --stage: #d8d6cf;
+  --theme-head: var(--th-storyboard);
+}
+/* Code editor: Syntax-highlighted source file, tabs, build passing, terminal */
+[data-theme-root][data-admin-theme="ide"] {
+  color-scheme: dark;
+  --bg: #101116; --panel: #1a1b22; --ink: #d8dae5; --soft: #7c8093; --line: #2c2e38; --field: #14151b; --tint: #20212a;
+  --accent: #5b8cff; --accent-soft: #1c2848; --on-accent: #fff; --navy: #a5d68a; --on-navy: #101116; --stage: #101116;
+  --theme-head: var(--th-ide);
+}
+/* 8-bit game: Level complete screen, HP bar, quest dialog, inventory */
+[data-theme-root][data-admin-theme="pixel"] {
+  color-scheme: dark;
+  --bg: #0b0720; --panel: #150e33; --ink: #f8f4ff; --soft: #a69cd0; --line: #2d2260; --field: #0f0a26; --tint: #1b1240;
+  --accent: #ffd23f; --accent-soft: #3a3010; --on-accent: #0b0720; --navy: #3ddc84; --on-navy: #0b0720; --stage: #0b0720;
+  --theme-head: var(--th-pixel);
+}
+/* Blueprint: Blueprint sheet, dimension lines, callouts, title block */
+[data-theme-root][data-admin-theme="blueprint"] {
+  color-scheme: dark;
+  --bg: #0d2a52; --panel: #143b6c; --ink: #f3f8ff; --soft: #b6cdec; --line: #2b5a94; --field: #10325f; --tint: #1a4d8f;
+  --accent: #ffd84d; --accent-soft: #3a3a1a; --on-accent: #0d2a52; --navy: #f3f8ff; --on-navy: #0d2a52; --stage: #0d2a52;
+  --theme-head: var(--th-blueprint);
+}
+/* Retro computer: 90s-style desktop, bevelled windows, an OK dialog */
+[data-theme-root][data-admin-theme="retroos"] {
+  --bg: #c9c5bc; --panel: #d4d0c8; --ink: #111; --soft: #555; --line: #9d998f; --field: #fff; --tint: #e0ddd6;
+  --accent: #5a2a6e; --accent-soft: #e4d6ea; --on-accent: #fff; --navy: #2a5db0; --on-navy: #fff; --stage: #5d7a8a;
+  --theme-head: var(--th-retroos);
+}
+/* Circuit board: Green PCB, copper traces, chips, LEDs, seven-segment display */
+[data-theme-root][data-admin-theme="circuit"] {
+  color-scheme: dark;
+  --bg: #082a1a; --panel: #0d3a24; --ink: #f2f5ef; --soft: #a8c7b3; --line: #1d5a3c; --field: #0a301e; --tint: #0f4a2d;
+  --accent: #d9a441; --accent-soft: #3a2f14; --on-accent: #1c1c1c; --navy: #f2f5ef; --on-navy: #082a1a; --stage: #082a1a;
+  --theme-head: var(--th-circuit);
+}
