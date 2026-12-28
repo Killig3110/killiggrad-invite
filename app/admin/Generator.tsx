@@ -72,6 +72,8 @@ type Props = {
   english: boolean;
   /** The graduate's short name: the sender on printed QR cards */
   host: string;
+  /** The invite's own template (set on the invite info page): what "Default" means */
+  defaultTemplate?: string;
   /** The owner's own HTML design is on: guests see it, so the 9:16 export uses it */
   ownDesign?: boolean;
   /** Date line for the 9:16 export of the own design, per language */
@@ -88,11 +90,14 @@ const asGuest = (g: GuestLink): Guest => ({
 const sameGuest = (a: Guest, b: Guest) =>
   a.prefix === b.prefix && a.name === b.name && (a.template ?? "") === (b.template ?? "") && (a.lang ?? "vi") === (b.lang ?? "vi");
 
-export default function Generator({ path, shareTemplate, shareTemplateEn, lang, problems, monogram, ready, english, host, ownDesign = false, when = { vi: "", en: "" } }: Props) {
+export default function Generator({ path, shareTemplate, shareTemplateEn, lang, problems, monogram, ready, english, host, defaultTemplate, ownDesign = false, when = { vi: "", en: "" } }: Props) {
   const t = adminText[lang].gen;
+  // "Default" = the template set on the invite info page; name it so it's clear what guests on it see
+  const defOpt = templateOptions.find((x) => x.id === normalizeTemplateId(defaultTemplate));
+  const defLabel = defOpt ? `${t.default} (${optionText(defOpt, lang).label})` : t.default;
   const tplName = (id?: string) => {
     const o = templateOptions.find((x) => x.id === id);
-    return o ? optionText(o, lang).label : t.default;
+    return o ? optionText(o, lang).label : defLabel;
   };
   const [tab, setTab] = useState<Tab>("one");
   const [origin, setOrigin] = useState("");
@@ -118,9 +123,8 @@ export default function Generator({ path, shareTemplate, shareTemplateEn, lang, 
   const [canCopyCard, setCanCopyCard] = useState(false); // card picture to the clipboard, offered on computers
   const [qrFor, setQrFor] = useState<GuestLink | null>(null);
   const [bulkOpen, setBulkOpen] = useState(false);
+  const [focusId, setFocusId] = useState<string | null>(null); // guest picked in the list: the preview shows their card
   const [allTpl, setAllTpl] = useState(""); // template picked for "change all" ("" = default)
-  // Admin look follows the template picked for this guest ("" = the invite's default)
-  useThemePreview(tab === "one" ? tpl || null : null);
   const [busy, startBusy] = useTransition();
 
   useEffect(() => {
@@ -495,9 +499,17 @@ export default function Generator({ path, shareTemplate, shareTemplateEn, lang, 
     frame: (g) => (ownDesign ? `/frame?${new URLSearchParams({ to: g.token, ...site })}` : null),
     when: (g) => (asGuest(g).lang === "en" ? when.en : when.vi),
   };
-  const ogSrc = existing
-    ? `/og?${new URLSearchParams({ t: tpl || existing.template || "", to: existing.token, ...(cardLang === "en" ? { lang: "en" } : {}), ...site })}`
-    : `/og?${new URLSearchParams({ t: tpl, ...(cardLang === "en" ? { lang: "en" } : {}), ...site })}`;
+  // On the guest list the preview shows the guest picked there (the first one shown until one is picked)
+  const focused = tab === "list" ? (shown.find((g) => g.id === focusId) ?? shown[0] ?? null) : null;
+  const focusTpl = focused ? (normalizeTemplateId(focused.template) ?? "") : "";
+  const focusLang: Lang = focused && asGuest(focused).lang === "en" ? "en" : "vi";
+  // Admin look follows the template of the guest being previewed ("" = the invite's default)
+  useThemePreview(tab === "one" ? tpl || null : focused ? focusTpl || null : null);
+  const ogSrc = focused
+    ? `/og?${new URLSearchParams({ ...(focusTpl ? { t: focusTpl } : {}), to: focused.token, ...(focusLang === "en" ? { lang: "en" } : {}), ...site })}`
+    : existing
+      ? `/og?${new URLSearchParams({ t: tpl || existing.template || "", to: existing.token, ...(cardLang === "en" ? { lang: "en" } : {}), ...site })}`
+      : `/og?${new URLSearchParams({ t: tpl, ...(cardLang === "en" ? { lang: "en" } : {}), ...site })}`;
 
   return (
     <>
@@ -588,7 +600,7 @@ export default function Generator({ path, shareTemplate, shareTemplateEn, lang, 
                 <label>
                   {t.template}
                   <select value={tpl} onChange={(e) => setTpl(e.target.value)}>
-                    <option value="">{t.default}</option>
+                    <option value="">{defLabel}</option>
                     {templateOptions.map((o) => (
                       <option key={o.id} value={o.id} disabled={!ready.includes(o.id)}>
                         {optionText(o, lang).label}
@@ -666,7 +678,7 @@ export default function Generator({ path, shareTemplate, shareTemplateEn, lang, 
                   {t.template}
                   <select value={bulkTpl} onChange={(e) => setBulkTpl(e.target.value)}>
                     {ready.length > 1 && <option value={ROTATE}>{ready.length < templateOptions.length ? t.rotateN(ready.length) : t.rotate}</option>}
-                    <option value="">{t.default}</option>
+                    <option value="">{defLabel}</option>
                     {templateOptions.map((o) => (
                       <option key={o.id} value={o.id} disabled={!ready.includes(o.id)}>
                         {optionText(o, lang).label}
@@ -759,7 +771,7 @@ export default function Generator({ path, shareTemplate, shareTemplateEn, lang, 
                 <label>
                   <span>{t.allTpl}</span>
                   <select value={allTpl} onChange={(e) => setAllTpl(e.target.value)} disabled={busy}>
-                    <option value="">{t.default}</option>
+                    <option value="">{defLabel}</option>
                     {templateOptions.map((o) => (
                       <option key={o.id} value={o.id} disabled={!ready.includes(o.id)}>
                         {optionText(o, lang).label}
@@ -799,7 +811,7 @@ export default function Generator({ path, shareTemplate, shareTemplateEn, lang, 
                   {shown.map((g) => {
                     const on = sent.has(g.id);
                     return (
-                      <li key={g.id} className={on ? s.sent : undefined}>
+                      <li key={g.id} className={[on ? s.sent : "", focused?.id === g.id ? s.focus : ""].filter(Boolean).join(" ") || undefined} onClick={() => setFocusId(g.id)}>
                         <button type="button" className={s.chk} aria-pressed={on} aria-label={t.toggleSent(label(g))} onClick={() => setSentFor(g.id, !on)}>
                           {on && (
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" aria-hidden="true">
@@ -808,7 +820,9 @@ export default function Generator({ path, shareTemplate, shareTemplateEn, lang, 
                           )}
                         </button>
                         <span className={s.who}>
-                          {label(g)}
+                          <button type="button" className={s.whoBtn} aria-current={focused?.id === g.id ? "true" : undefined} aria-label={t.pvShow(label(g))} onClick={() => setFocusId(g.id)}>
+                            {label(g)}
+                          </button>
                           <small>
                             <select
                               className={s.rowTpl}
@@ -817,7 +831,7 @@ export default function Generator({ path, shareTemplate, shareTemplateEn, lang, 
                               aria-label={t.tplOf(label(g))}
                               onChange={(e) => retemplate(g, e.target.value)}
                             >
-                              <option value="">{t.default}</option>
+                              <option value="">{defLabel}</option>
                               {templateOptions.map((o) => (
                                 <option key={o.id} value={o.id} disabled={!ready.includes(o.id) && o.id !== normalizeTemplateId(g.template)}>
                                   {optionText(o, lang).label}
@@ -867,14 +881,14 @@ export default function Generator({ path, shareTemplate, shareTemplateEn, lang, 
           <section className={`${s.section} ${s.pv}`} aria-label={t.pvTitle}>
             <div className={s.pvh}>
               <h2>{t.pvTitle}</h2>
-              <span>{t.pvLive}</span>
+              <span>{focused ? t.pvOf(label(focused), tplName(focusTpl || undefined)) : t.pvLive}</span>
             </div>
             <div className={s.stage}>
               <IntroPreview
-                template={tpl}
-                prefix={clean(prefix)}
-                name={clean(name) || (cardLang === "en" ? "Alex" : "Tuấn")}
-                lang={cardLang}
+                template={focused ? focusTpl : tpl}
+                prefix={focused ? focused.prefix : clean(prefix)}
+                name={focused ? (focusLang === "en" ? guestNameEn(asGuest(focused)) || focused.name : focused.name) : clean(name) || (cardLang === "en" ? "Alex" : "Tuấn")}
+                lang={focused ? focusLang : cardLang}
                 replayLabel={t.replay}
                 title={t.pvTitle}
               />
@@ -888,7 +902,7 @@ export default function Generator({ path, shareTemplate, shareTemplateEn, lang, 
             </div>
             <div className={s.chat}>
               <span className={s.from}>{t.chatFrom}</span>
-              <div className={s.bub}>{previewMsg}</div>
+              <div className={s.bub}>{focused ? msgFor(focused) : previewMsg}</div>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img className={s.og} src={ogSrc} alt="" width={1200} height={630} loading="lazy" />
             </div>

@@ -183,6 +183,11 @@
 .who{font-weight:600;overflow-wrap:anywhere}
 .who small{display:block;font-weight:400;font-size:13px;color:var(--soft)}
 .sent .who{color:var(--soft)}
+/* The guest shown in the preview */
+.gl li{cursor:pointer;padding-left:8px;padding-right:8px;border-radius:8px}
+.gl li.focus{background:var(--tint);box-shadow:inset 3px 0 0 var(--accent,currentColor)}
+.root .gl button.whoBtn,.root .gl button.whoBtn:hover:not(:disabled){all:unset;font-size:inherit;display:block;cursor:pointer;font-weight:600;padding:0;border:0;background:none;box-shadow:none;min-height:0;color:inherit}
+.root .gl button.whoBtn:focus-visible{outline:2px solid currentColor;outline-offset:2px;border-radius:4px}
 /* Template of a guest, changeable from the list */
 .root .rowTpl{display:block;margin-top:4px;width:auto;max-width:100%;min-height:32px;padding:3px 8px;font-size:13px;background:var(--field);cursor:pointer}
 @media(pointer:coarse){.root .rowTpl{font-size:16px}}
