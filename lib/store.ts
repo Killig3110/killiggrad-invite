@@ -266,6 +266,16 @@ export async function deleteGuest(owner: string, id: string) {
   await removeGuests([gid], owner);
 }
 
+/** Delete many of the owner's guests at once; ids that aren't theirs are skipped. Returns how many were deleted. */
+export async function deleteGuests(owner: string, ids: string[]): Promise<number> {
+  assertStore();
+  const want = new Set(ids.map(cleanId).filter(Boolean));
+  if (!want.size) return 0;
+  const mine = (await listGuests(owner, { withOpen: true })).filter((g) => want.has(g.id)).map((g) => g.id);
+  for (let i = 0; i < mine.length; i += 200) await removeGuests(mine.slice(i, i + 200), owner);
+  return mine.length;
+}
+
 /** Revoke a guest's link: raise its version so links already sent stop working; returns the guest with the new
     version (the admin then gets a fresh link). Their RSVP, wishes and photos stay. */
 export async function bumpGuestLink(owner: string, id: string): Promise<StoredGuest | null> {
