@@ -7,7 +7,7 @@ import type { Guest } from "./guest";
 import { ownerActive } from "./accounts";
 import { verifyGuestToken, type SignedGuest } from "./guest-link";
 import { MAIN_OWNER, ownerFromSegment } from "./owner";
-import { canStore, getGuest, type StoredGuest } from "./store";
+import { canStore, getGuest, isOpenLink, type StoredGuest } from "./store";
 
 export type AccessError = "badLink" | "noStore" | "failed";
 
@@ -27,11 +27,12 @@ export async function guestOf(token: unknown, site: unknown): Promise<StoredGues
   }
 }
 
-/** The stored guest's template ("" = the invite's default) when the link is live, false when it was deleted or revoked */
-const linkLive = cache(async (id: string, v: number, owner: string): Promise<string | false | null> => {
+/** The stored guest's template ("" = the invite's default) and whether it is an open link, when the link is live;
+    false when it was deleted or revoked */
+const linkLive = cache(async (id: string, v: number, owner: string): Promise<{ template: string; open: boolean } | false | null> => {
   try {
     const stored = await getGuest(id);
-    return !!stored && stored.owner === owner && (stored.link_v ?? 1) === v ? (stored.template ?? "") : false;
+    return !!stored && stored.owner === owner && (stored.link_v ?? 1) === v ? { template: stored.template ?? "", open: isOpenLink(stored) } : false;
   } catch {
     return null; // storage down: don't break invites already sent; replies are still checked by guestOf
   }
@@ -45,5 +46,18 @@ export async function liveGuest<G extends SignedGuest | Guest | null>(g: G, owne
   const live = await linkLive(g.id, (g as SignedGuest).v ?? 1, owner);
   if (live === false) return null;
   if (live === null) return g;
-  return { ...g, template: live || undefined };
+  return { ...g, template: live.template || undefined };
+}
+
+/** Whether a signed link is an open link (many people answer through it, each with their own name) */
+export async function isOpenGuest(g: SignedGuest | Guest | null, owner: string): Promise<boolean> {
+  if (!g || !("id" in g) || !g.id || !canStore()) return false;
+  const live = await linkLive(g.id, (g as SignedGuest).v ?? 1, owner);
+  return !!live && live.open;
+}
+
+/** guestOf for actions that belong to one person (wishes, chat, "I'm at", photos): an open link isn't a person */
+export async function personOf(token: unknown, site: unknown): Promise<StoredGuest | AccessError> {
+  const g = await guestOf(token, site);
+  return typeof g !== "string" && isOpenLink(g) ? "badLink" : g;
 }

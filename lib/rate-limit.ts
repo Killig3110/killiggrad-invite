@@ -12,6 +12,9 @@ const MIN = 60_000;
 export const LIMITS = {
   wish: { guest: { max: 3, windowMs: MIN }, ip: { max: 15, windowMs: 10 * MIN } },
   rsvp: { guest: { max: 6, windowMs: MIN }, ip: { max: 30, windowMs: 10 * MIN } },
+  // New people answering through an open link (each one adds a guest): per link, and a few per device/IP.
+  // The IP cap allows a family answering one by one on the same Wi-Fi.
+  join: { guest: { max: 20, windowMs: MIN }, ip: { max: 8, windowMs: 10 * MIN } },
   chat: { guest: { max: 12, windowMs: MIN }, ip: { max: 60, windowMs: 10 * MIN } },
   checkin: { guest: { max: 4, windowMs: MIN }, ip: { max: 20, windowMs: 10 * MIN } },
   // Reads the invite repeats on its own (day hub, chat, new wishes, "I'm at"). Pages poll every 5-60 s, so this only

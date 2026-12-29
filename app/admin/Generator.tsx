@@ -8,7 +8,7 @@ import { PREFIXES, clean, guestNameEn, parseGuestLine, type Guest } from "@/lib/
 import { templateOptions, optionText, normalizeTemplateId } from "@/lib/templates-meta";
 import { adminText } from "@/lib/admin-dict";
 import { common, isLang, type Lang } from "@/lib/i18n";
-import { changeGuestTemplate, changeGuestTemplates, createGuests, loadGuests, markGuestsSent, reissueGuest, removeGuest, type GuestError, type GuestLink } from "./guest-actions";
+import { changeGuestTemplate, changeGuestTemplates, createGuests, createOpenLink, loadGuests, markGuestsSent, reissueGuest, removeGuest, type GuestError, type GuestLink } from "./guest-actions";
 import s from "./generator.module.css";
 import { BulkExport, GuestExport, story, type Exp } from "./ExportDialogs";
 import { encode, slug } from "./export";
@@ -28,7 +28,7 @@ const ROTATE = "__rotate";
 const CHIPS = ["bạn", "anh", "chị", "em", "thầy", "cô", "chú", "bác", "cả nhà", ""];
 const GROUPS = ["cả nhà", "gia đình"];
 const POLITE = ["thầy", "cô", "chú", "bác", "ông", "bà", "dì", "cậu", "mợ", "gia đình"];
-type Tab = "one" | "many" | "list";
+type Tab = "one" | "many" | "list" | "open";
 type Filter = "all" | "todo" | "sent";
 
 function loadOld(): OldSaved[] {
@@ -125,6 +125,9 @@ export default function Generator({ path, shareTemplate, shareTemplateEn, lang, 
   const [bulkOpen, setBulkOpen] = useState(false);
   const [focusId, setFocusId] = useState<string | null>(null); // guest picked in the list: the preview shows their card
   const [allTpl, setAllTpl] = useState(""); // template picked for "change all" ("" = default)
+  const [openName, setOpenName] = useState("");
+  const [openTpl, setOpenTpl] = useState("");
+  const [openLang, setOpenLang] = useState<Lang>("vi");
   const [busy, startBusy] = useTransition();
 
   useEffect(() => {
@@ -215,7 +218,7 @@ export default function Generator({ path, shareTemplate, shareTemplateEn, lang, 
     [prefix, name, tpl, cardLang],
   );
   const hasCurrent = !!current.name || GROUPS.includes(current.prefix.toLowerCase());
-  const existing = list?.find((g) => sameGuest(asGuest(g), current)) ?? null;
+  const existing = list?.find((g) => g.via !== "*" && sameGuest(asGuest(g), current)) ?? null;
   const previewMsg = fill(
     template,
     current.name || current.prefix ? current : { prefix: "", name: lang === "en" ? "friend" : "bạn" },
@@ -475,8 +478,23 @@ export default function Generator({ path, shareTemplate, shareTemplateEn, lang, 
     });
   }
 
+  /* ---------- Open links ---------- */
+  const openLinks = (list ?? []).filter((g) => g.via === "*");
+  function makeOpen() {
+    if (!openName.trim()) return;
+    setError(null);
+    startBusy(async () => {
+      const r = await createOpenLink(openName, openTpl, openLang);
+      if (!r.ok) return setError(r.error);
+      setList((l) => [...r.guests, ...(l ?? [])]);
+      setOpenName("");
+      setToast({ text: t.openMade });
+    });
+  }
+
   /* ---------- Guest list ---------- */
-  const all = list ?? [];
+  // People only: open links are listed on their own tab
+  const all = (list ?? []).filter((g) => g.via !== "*");
   const sentCount = all.filter((g) => sent.has(g.id)).length;
   const shown = all.filter((g) => {
     if (filter === "todo" && sent.has(g.id)) return false;
@@ -500,7 +518,7 @@ export default function Generator({ path, shareTemplate, shareTemplateEn, lang, 
     when: (g) => (asGuest(g).lang === "en" ? when.en : when.vi),
   };
   // On the guest list the preview shows the guest picked there (the first one shown until one is picked)
-  const focused = tab === "list" ? (shown.find((g) => g.id === focusId) ?? shown[0] ?? null) : null;
+  const focused = tab === "list" ? (shown.find((g) => g.id === focusId) ?? shown[0] ?? null) : tab === "open" ? (openLinks[0] ?? null) : null;
   const focusTpl = focused ? (normalizeTemplateId(focused.template) ?? "") : "";
   const focusLang: Lang = focused && asGuest(focused).lang === "en" ? "en" : "vi";
   // Admin look follows the template of the guest being previewed ("" = the invite's default)
@@ -547,6 +565,7 @@ export default function Generator({ path, shareTemplate, shareTemplateEn, lang, 
                 ["one", t.one],
                 ["many", t.tabMany],
                 ["list", t.tabGuests],
+                ["open", t.tabOpen],
               ] as const
             ).map(([id, text]) => (
               <button key={id} type="button" role="tab" id={`t-${id}`} aria-selected={tab === id} aria-controls={`p-${id}`} onClick={() => setTab(id)}>
@@ -734,6 +753,76 @@ export default function Generator({ path, shareTemplate, shareTemplateEn, lang, 
             </div>
           )}
 
+          {tab === "open" && (
+            <div className={s.pane} id="p-open" role="tabpanel" aria-labelledby="t-open">
+              <h2>{t.openTitle}</h2>
+              <p className={s.hint}>{t.openHint}</p>
+              <label className={s.lbl} htmlFor="o-name">
+                {t.openName}
+              </label>
+              <input id="o-name" className={s.big} maxLength={60} autoComplete="off" placeholder={t.openNamePh} value={openName} onChange={(e) => setOpenName(e.target.value)} />
+              <div className={s.pair}>
+                <label>
+                  {t.template}
+                  <select value={openTpl} onChange={(e) => setOpenTpl(e.target.value)}>
+                    <option value="">{defLabel}</option>
+                    {templateOptions.map((o) => (
+                      <option key={o.id} value={o.id} disabled={!ready.includes(o.id)}>
+                        {optionText(o, lang).label}
+                        {ready.includes(o.id) ? "" : ` (${t.notReady})`}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                {english && (
+                  <label>
+                    {t.lang}
+                    <LangSelect value={openLang} onChange={setOpenLang} />
+                  </label>
+                )}
+              </div>
+              <div className={s.acts}>
+                <button type="button" className={`${s.go} ${s.main1}`} disabled={!openName.trim() || busy} onClick={makeOpen}>
+                  {busy ? t.making : t.openMake}
+                </button>
+              </div>
+              {list !== null && !openLinks.length ? (
+                <p className={s.empty}>{t.openNone}</p>
+              ) : (
+                <ul className={s.gl}>
+                  {openLinks.map((g) => (
+                    <li key={g.id}>
+                      <span className={s.who}>
+                        <b>{label(g)}</b>
+                        <small>
+                          {tplName(normalizeTemplateId(g.template))}
+                          {g.lang === "en" ? " · EN" : ""} · {t.openJoined(all.filter((x) => x.via === g.id).length)}
+                        </small>
+                        <code className={s.openUrl}>{linkFor(g)}</code>
+                      </span>
+                      <span className={s.ra}>
+                        <button type="button" className={s.sm} onClick={() => copy(linkFor(g), t.copiedLink)}>
+                          {t.copy}
+                        </button>
+                        <button type="button" className={s.sm} onClick={() => setQrFor(g)} aria-label={t.expOf(label(g))}>
+                          {t.exp}
+                        </button>
+                        <button type="button" className={s.sm} disabled={busy} onClick={() => drop(g)} aria-label={t.delOf(label(g))}>
+                          {t.del}
+                        </button>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {openLinks.length > 0 && (
+                <p className={s.hint} style={{ marginTop: 10 }}>
+                  <a href={`/admin/stats`}>{t.openStats}</a>
+                </p>
+              )}
+            </div>
+          )}
+
           {tab === "list" && (
             <div className={s.pane} id="p-list" role="tabpanel" aria-labelledby="t-list">
               <div className={s.prog}>
@@ -840,6 +929,7 @@ export default function Generator({ path, shareTemplate, shareTemplateEn, lang, 
                               ))}
                             </select>
                             {g.lang === "en" ? " · EN" : ""}
+                            {g.via ? ` · ${t.viaOpen}` : ""}
                           </small>
                         </span>
                         <span className={s.ra}>

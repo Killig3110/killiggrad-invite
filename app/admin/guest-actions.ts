@@ -4,7 +4,7 @@
    logged-in owner's guests. */
 import { requireAdmin } from "@/lib/auth";
 import { linkSetupProblem, signGuest } from "@/lib/guest-link";
-import { addGuests, bumpGuestLink, deleteGuest, listGuests, sentMarksStored, setGuestsSent, setGuestTemplate, setGuestTemplates, storeErrorCause, storeSetupProblem, type StoredGuest } from "@/lib/store";
+import { OPEN_LINK, addGuests, bumpGuestLink, deleteGuest, listGuests, sentMarksStored, setGuestsSent, setGuestTemplate, setGuestTemplates, storeErrorCause, storeSetupProblem, type StoredGuest } from "@/lib/store";
 import type { Guest } from "@/lib/guest";
 import { isLang } from "@/lib/i18n";
 import { templateOptions } from "@/lib/templates-meta";
@@ -38,10 +38,23 @@ export async function createGuests(list: Guest[]): Promise<GuestResult> {
   }
 }
 
+/** An open link: one link for many people (lib/store.ts joinOpenLink). name = how the card greets them. */
+export async function createOpenLink(name: string, template: string, lang: string): Promise<GuestResult> {
+  const { owner } = await requireAdmin();
+  const tpl = String(template ?? "");
+  if (tpl && !templateOptions.some((o) => o.id === tpl)) return { ok: false, error: "storeFailed" };
+  try {
+    const made = await addGuests(owner, [{ prefix: "", name: String(name ?? ""), template: tpl || undefined, lang: isLang(lang) && lang !== "vi" ? lang : undefined }], OPEN_LINK);
+    return { ok: true, guests: made.map(withToken) };
+  } catch (e) {
+    return { ok: false, error: errorText(e) };
+  }
+}
+
 export async function loadGuests(): Promise<GuestResult> {
   const { owner } = await requireAdmin();
   try {
-    const guests = (await listGuests(owner)).map(withToken);
+    const guests = (await listGuests(owner, { withOpen: true })).map(withToken);
     return { ok: true, guests, sentSync: sentMarksStored() };
   } catch (e) {
     return { ok: false, error: errorText(e) };

@@ -17,7 +17,7 @@ import { themeVars, type GuestTheme } from "@/lib/guest-theme";
 import { LiveProvider, SAFETY_POLL_MS, useLive } from "@/lib/live-client";
 import type { LiveConfig } from "@/lib/live-types";
 import { markOpened, ping } from "./reply-actions";
-import ReplySheet, { type ContactLink, type Replies, type ReplyTab, type Rsvp, type ShownMessage } from "./ReplySheet";
+import ReplySheet, { openKey, type ContactLink, type Replies, type ReplyTab, type Rsvp, type ShownMessage } from "./ReplySheet";
 import DayHub from "./DayHub";
 import LanguageSwitcher from "./LanguageSwitcher";
 import s from "./reply.module.css";
@@ -36,6 +36,8 @@ type Props = {
   /** Meeting spots before the day (shown read-only in the Reply sheet) */
   spots: DayPlan | null;
   chat: boolean;
+  /** An open link: the RSVP asks for the person's name and makes them their own link (ReplySheet) */
+  open?: boolean;
   /** Ceremony day: the plan, whether this is the owner's preview, check-in photos sent (null = no photos) */
   day: { plan: DayPlan; preview: boolean; photos: number | null } | null;
   /** Wishes to float on the card (newest first); null = don't show them */
@@ -141,6 +143,17 @@ function Layer(p: Props) {
     window.addEventListener("resize", place);
     return () => window.removeEventListener("resize", place);
   }, [hint]);
+
+  // Someone who already answered through this open link goes straight to their own link
+  useEffect(() => {
+    if (!p.open) return;
+    const mine = store.get(openKey(id));
+    if (mine && /^[A-Za-z0-9_.-]{20,300}$/.test(mine)) {
+      const u = new URL(location.href);
+      u.searchParams.set("to", mine);
+      location.replace(u.toString());
+    }
+  }, [p.open, id]);
 
   // Count the open once per tab (reloads don't count again)
   useEffect(() => {
@@ -355,6 +368,7 @@ function Layer(p: Props) {
           replies={replies}
           spots={p.spots}
           chat={p.chat}
+          open={!!p.open}
           tab={tab}
           onTab={(x) => {
             setTab(x);

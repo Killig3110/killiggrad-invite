@@ -106,3 +106,5 @@
 .foot{margin:0;padding:18px 16px calc(18px + var(--kg-dock-h, 0px) + 20px + env(safe-area-inset-bottom));text-align:center;font:12px/1.4 system-ui,sans-serif;color:#7a6a5a;background:#f6efe3}
 .pill:focus-visible,.dBtn:focus-visible,.dMain:focus-visible,.bubble:focus-visible,.sheet button:focus-visible,.sheet textarea:focus-visible{outline:2px solid var(--kg-accent);outline-offset:2px}
 @media(prefers-reduced-motion:reduce){.sheet,.bubble,.toast{animation:none}.bounce,.pulse::after{animation:none}.wish{animation-duration:0s}}
+.name{display:grid;gap:6px;font-size:14px;font-weight:600;color:var(--kg-ink)}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}

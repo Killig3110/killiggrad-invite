@@ -91,6 +91,9 @@ alter table public.checkins add column if not exists owner text not null default
 alter table public.guests   add column if not exists link_v integer not null default 1;
 -- When the owner marked the guest as sent (the "sent" circle in the guest list), so it syncs across devices; null = not yet.
 alter table public.guests   add column if not exists sent_at timestamptz;
+-- Open links (one link posted for many people): '*' marks the open link itself; a person who answered through it is
+-- a guest of their own whose via = the open link's id; '' = an ordinary guest.
+alter table public.guests   add column if not exists via text not null default '';
 create index if not exists guests_owner_idx   on public.guests (owner, created_at desc);
 create index if not exists rsvps_owner_idx    on public.rsvps (owner);
 create index if not exists messages_owner_idx on public.messages (owner, created_at desc);

@@ -11,7 +11,11 @@ import { clean, cleanId, type Guest } from "./guest";
 import { isLang } from "./i18n";
 import { MAIN_OWNER } from "./owner";
 
-export type StoredGuest = { id: string; owner: string; prefix: string; name: string; template: string; lang: string; created_at: string; /** link version: raised when the link is revoked, so older links stop working */ link_v?: number; /** marked as sent by the owner (null = not yet) */ sent_at?: string | null };
+export type StoredGuest = { id: string; owner: string; prefix: string; name: string; template: string; lang: string; created_at: string; /** link version: raised when the link is revoked, so older links stop working */ link_v?: number; /** marked as sent by the owner (null = not yet) */ sent_at?: string | null; /** "*" = an open link many people answer through; an open link's id = a person who joined through it; "" = an ordinary guest */ via?: string };
+
+/** guests.via of an open link (see joinOpenLink) */
+export const OPEN_LINK = "*";
+export const isOpenLink = (g: Pick<StoredGuest, "via"> | null | undefined) => g?.via === OPEN_LINK;
 
 /** Rows saved locally before accounts existed have no owner: they belong to the main admin */
 const ownerOf = (r: { owner?: string }) => r.owner || MAIN_OWNER;
@@ -110,38 +114,33 @@ const GUESTS = "guests.json";
 const MAX_GUESTS = 2000;
 
 const GUEST_COLS = "id,owner,prefix,name,template,lang,created_at";
-/* guests.link_v and guests.sent_at came later (supabase/schema.sql). Until the schema is run again, read without them
-   (every link = v1; sent marks stay in the browser). */
-let linkV: boolean | null = null;
-let sentCol: boolean | null = null;
+/* guests.link_v, guests.sent_at and guests.via came later (supabase/schema.sql). Until the schema is run again, read
+   without the newer ones (every link = v1; sent marks stay in the browser; no open links). */
+const LATER = ["link_v", "sent_at", "via"] as const;
+let laterCols: number = LATER.length; // how many of LATER the table has, as far as we know
+let laterKnown = false;
 const missingColumn = (e: unknown) => /^SUPABASE_\d+_(42703|PGRST204)_/.test(e instanceof Error ? e.message : "");
 async function selectGuests(query: string): Promise<StoredGuest[]> {
-  if (linkV !== false && sentCol !== false) {
+  for (;;) {
+    const cols = [GUEST_COLS, ...LATER.slice(0, laterCols)].join(",");
     try {
-      const rows = await rest<StoredGuest[]>("GET", `guests?select=${GUEST_COLS},link_v,sent_at&${query}`);
-      linkV = sentCol = true;
+      const rows = await rest<StoredGuest[]>("GET", `guests?select=${cols}&${query}`);
+      laterKnown = true;
       return rows;
     } catch (e) {
-      if (!missingColumn(e)) throw e;
-      sentCol = false;
+      if (!missingColumn(e) || laterCols === 0) throw e;
+      laterCols--;
     }
   }
-  if (linkV !== false) {
-    try {
-      const rows = await rest<StoredGuest[]>("GET", `guests?select=${GUEST_COLS},link_v&${query}`);
-      linkV = true;
-      return rows;
-    } catch (e) {
-      if (!missingColumn(e)) throw e;
-      linkV = false;
-    }
-  }
-  return rest<StoredGuest[]>("GET", `guests?select=${GUEST_COLS}&${query}`);
 }
+const has = (col: (typeof LATER)[number]) => !laterKnown || laterCols > LATER.indexOf(col);
+const sentColOk = () => has("sent_at");
+/** Whether open links can be stored (false until supabase/schema.sql adds guests.via) */
+export const openLinksStored = () => !hasSupabase() || has("via");
 
 /** Whether sent marks can be stored with the guests (false until supabase/schema.sql adds guests.sent_at) */
 export function sentMarksStored() {
-  return !hasSupabase() || sentCol !== false;
+  return !hasSupabase() || sentColOk();
 }
 
 /** Mark (or unmark) some of the owner's guests as sent; guests of other owners are left alone */
@@ -152,13 +151,11 @@ export async function setGuestsSent(owner: string, ids: string[], sent: boolean)
   if (!list.length) return;
   const at = sent ? new Date().toISOString() : null;
   if (hasSupabase()) {
-    if (sentCol === false) throw new Error("NEEDS_SCHEMA");
+    if (!sentColOk()) throw new Error("NEEDS_SCHEMA");
     try {
       for (let i = 0; i < list.length; i += 200) await rest("PATCH", `guests?owner=eq.${o}&id=in.(${list.slice(i, i + 200).join(",")})`, { sent_at: at });
-      sentCol = true;
     } catch (e) {
       if (!missingColumn(e)) throw e;
-      sentCol = false;
       throw new Error("NEEDS_SCHEMA");
     }
     return;
@@ -167,12 +164,18 @@ export async function setGuestsSent(owner: string, ids: string[], sent: boolean)
   await writeLocal(GUESTS, (await readLocal<StoredGuest>(GUESTS)).map((x) => (want.has(x.id) && ownerOf(x) === o ? { ...x, sent_at: at } : x)));
 }
 
-export async function listGuests(owner: string): Promise<StoredGuest[]> {
+/** The owner's guests, newest first. Open links are not people, so they are left out unless asked for. */
+export async function listGuests(owner: string, opts: { withOpen?: boolean } = {}): Promise<StoredGuest[]> {
   const o = ownerQ(owner);
-  if (hasSupabase()) return selectGuests(`owner=eq.${o}&order=created_at.desc&limit=${MAX_GUESTS}`);
-  if (isProd()) return [];
-  const rows = (await readLocal<StoredGuest>(GUESTS)).map((g) => ({ ...g, owner: ownerOf(g) })).filter((g) => g.owner === o);
-  return rows.sort((a, b) => b.created_at.localeCompare(a.created_at));
+  let rows: StoredGuest[];
+  if (hasSupabase()) rows = await selectGuests(`owner=eq.${o}&order=created_at.desc&limit=${MAX_GUESTS}`);
+  else if (isProd()) return [];
+  else
+    rows = (await readLocal<StoredGuest>(GUESTS))
+      .map((g) => ({ ...g, owner: ownerOf(g) }))
+      .filter((g) => g.owner === o)
+      .sort((a, b) => b.created_at.localeCompare(a.created_at));
+  return opts.withOpen ? rows : rows.filter((g) => !isOpenLink(g));
 }
 
 export async function getGuest(id: string): Promise<StoredGuest | null> {
@@ -199,8 +202,9 @@ export async function guestsByIds(owner: string, ids: string[]): Promise<Pick<St
 }
 
 /** Store one or more new guests and return them with their ids */
-export async function addGuests(owner: string, list: Guest[]): Promise<StoredGuest[]> {
+export async function addGuests(owner: string, list: Guest[], via = ""): Promise<StoredGuest[]> {
   assertStore();
+  if (via && hasSupabase() && !openLinksStored()) throw new Error("NEEDS_SCHEMA");
   const o = ownerQ(owner);
   const now = Date.now();
   const rows: StoredGuest[] = list
@@ -212,14 +216,44 @@ export async function addGuests(owner: string, list: Guest[]): Promise<StoredGue
       template: clean(g.template).replace(/[^a-z0-9-]/g, ""),
       lang: isLang(g.lang) && g.lang !== "vi" ? g.lang : "",
       created_at: new Date(now + i).toISOString(), // keeps input order for bulk creation
+      ...(via ? { via } : {}),
     }))
     .filter((g) => g.name)
     .slice(0, 200);
   if (!rows.length) return [];
-  if (hasSupabase()) return rest<StoredGuest[]>("POST", "guests", rows, "return=representation");
+  if (hasSupabase()) {
+    try {
+      return await rest<StoredGuest[]>("POST", "guests", rows, "return=representation");
+    } catch (e) {
+      if (via && missingColumn(e)) throw new Error("NEEDS_SCHEMA");
+      throw e;
+    }
+  }
   const all = await readLocal<StoredGuest>(GUESTS);
   await writeLocal(GUESTS, [...rows, ...all].slice(0, MAX_GUESTS));
   return rows;
+}
+
+/** How many people joined through each of the owner's open links (open link id -> count) */
+export async function joinedCounts(owner: string): Promise<Map<string, number>> {
+  const m = new Map<string, number>();
+  for (const g of await listGuests(owner)) if (g.via) m.set(g.via, (m.get(g.via) ?? 0) + 1);
+  return m;
+}
+
+export const MAX_JOINS_PER_LINK = 500;
+
+/** A person answering through an open link: becomes a guest of their own (via = the open link's id), with the open
+    link's template and language, and their RSVP. Returns the new guest. */
+export async function joinOpenLink(link: StoredGuest, name: string, attending: boolean, companions: number): Promise<StoredGuest> {
+  if (!isOpenLink(link)) throw new Error("NOT_OPEN");
+  const who = clean(name);
+  if (!who) throw new Error("EMPTY");
+  if (((await joinedCounts(link.owner)).get(link.id) ?? 0) >= MAX_JOINS_PER_LINK) throw new Error("TOO_MANY");
+  const [g] = await addGuests(link.owner, [{ prefix: "", name: who, template: link.template || undefined, lang: isLang(link.lang) ? link.lang : undefined }], link.id);
+  if (!g) throw new Error("EMPTY");
+  await saveRsvp(g, attending, companions);
+  return g;
 }
 
 /** Delete one of the owner's guests (a guest of another owner is left alone) */
@@ -241,7 +275,7 @@ export async function bumpGuestLink(owner: string, id: string): Promise<StoredGu
   if (!g || g.owner !== ownerQ(owner)) return null;
   const v = Math.min(9999, (g.link_v ?? 1) + 1);
   if (hasSupabase()) {
-    if (linkV === false) throw new Error("NEEDS_SCHEMA");
+    if (!has("link_v")) throw new Error("NEEDS_SCHEMA");
     await rest("PATCH", `guests?id=eq.${gid}&owner=eq.${ownerQ(owner)}`, { link_v: v });
   } else {
     await writeLocal(GUESTS, (await readLocal<StoredGuest>(GUESTS)).map((x) => (x.id === gid ? { ...x, link_v: v } : x)));
