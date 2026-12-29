@@ -260,3 +260,11 @@
 .expstoryframe{position:absolute;left:0;top:0;border:0;transform-origin:0 0;pointer-events:none}
 .pushNote{margin:2px 10px 6px;color:var(--soft);font-size:12.5px;line-height:1.45}
 .openUrl{display:block;margin-top:4px;font-size:12px;color:var(--soft);overflow-wrap:anywhere}
+.pickBar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 10px;padding:10px 12px;border:1.5px solid var(--accent);border-radius:12px;background:var(--accent-soft)}
+.pickBar>span{flex:1 1 160px;font-size:14px;font-weight:600}
+.root .pickChk{border-radius:8px}
+.root .pickChk[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+/* Open links have no "sent" circle: two columns, buttons stay on one line */
+.gl li.openRow{grid-template-columns:minmax(0,1fr) auto;cursor:default}
+.openRow .ra button{white-space:nowrap}
+@media(max-width:480px){.gl li.openRow{grid-template-columns:minmax(0,1fr)}.openRow .ra{grid-column:1}}

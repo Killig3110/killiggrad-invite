@@ -4,7 +4,7 @@
    logged-in owner's guests. */
 import { requireAdmin } from "@/lib/auth";
 import { linkSetupProblem, signGuest } from "@/lib/guest-link";
-import { OPEN_LINK, addGuests, bumpGuestLink, deleteGuest, listGuests, sentMarksStored, setGuestsSent, setGuestTemplate, setGuestTemplates, storeErrorCause, storeSetupProblem, type StoredGuest } from "@/lib/store";
+import { OPEN_LINK, addGuests, bumpGuestLink, deleteGuest, deleteGuests, listGuests, sentMarksStored, setGuestsSent, setGuestTemplate, setGuestTemplates, storeErrorCause, storeSetupProblem, type StoredGuest } from "@/lib/store";
 import type { Guest } from "@/lib/guest";
 import { isLang } from "@/lib/i18n";
 import { templateOptions } from "@/lib/templates-meta";
@@ -65,6 +65,17 @@ export async function removeGuest(id: string): Promise<GuestResult> {
   const { owner } = await requireAdmin();
   try {
     await deleteGuest(owner, String(id));
+    return { ok: true, guests: [] };
+  } catch (e) {
+    return { ok: false, error: errorText(e) };
+  }
+}
+
+/** Delete many guests at once (the list's "Select to delete"), with their replies, wishes, chat and photos */
+export async function removeGuests(ids: string[]): Promise<GuestResult> {
+  const { owner } = await requireAdmin();
+  try {
+    await deleteGuests(owner, (Array.isArray(ids) ? ids : []).slice(0, 2000).map(String));
     return { ok: true, guests: [] };
   } catch (e) {
     return { ok: false, error: errorText(e) };
