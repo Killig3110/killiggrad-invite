@@ -41,6 +41,7 @@ It runs entirely on free tiers (Vercel Hobby, Supabase free, Vercel Blob), so it
 - 31 visual styles (vintage, cinema, tech and more), each with its own opening animation; Vietnamese or English.
 - Countdown, photo album, a letter from the graduate, add-to-calendar (Google, iPhone, Outlook `.ics`), directions.
 - **Reply** sheet: RSVP with party size, wishes that float over the card like live-stream comments, private chat with the graduate.
+- **Open links** for posting to Facebook or a group chat: everyone who replies types their name and party size and becomes their own row in the guest list and headcount.
 - **Ceremony day** mode: photo check-in, meeting spots on a map with "I'm here / on my way", a shared photo wall.
 - **Recap** after the ceremony: the card becomes a keepsake page (ceremony photos, wishes, numbers) with a 9:16 video made in the browser, cut to the beat like a CapCut / Reels edit, with music composed on the fly in WebAudio (three moods, or the guest's own track).
 

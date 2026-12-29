@@ -4,8 +4,9 @@
    Each one only works with a signed guest link of that invite (site = the invite's owner, lib/owner.ts) whose guest
    still exists on the server. */
 import { isOwner } from "@/lib/auth";
-import { guestOf } from "@/lib/guest-access";
-import { addMessage, canStore, listMessages, recordOpen, saveRsvp, unreadForGuest } from "@/lib/store";
+import { guestOf, personOf } from "@/lib/guest-access";
+import { signGuest } from "@/lib/guest-link";
+import { addMessage, canStore, isOpenLink, joinOpenLink, listMessages, recordOpen, saveRsvp, unreadForGuest } from "@/lib/store";
 import { toShown, type ShownMessage } from "@/lib/wishes";
 import { isLang, type Lang } from "@/lib/i18n";
 import { allow } from "@/lib/rate-limit";
@@ -18,7 +19,7 @@ export type RsvpResult = { ok: true; attending: boolean; companions: number } | 
 export type MessageResult = { ok: true; wish: ShownMessage } | { ok: false; error: ReplyError };
 
 export async function sendRsvp(token: string, site: string, attending: boolean, companions: number): Promise<RsvpResult> {
-  const g = await guestOf(token, site);
+  const g = await personOf(token, site);
   if (typeof g === "string") return { ok: false, error: g };
   if (!(await allow("rsvp", g.id))) return { ok: false, error: "slow" };
   try {
@@ -32,7 +33,7 @@ export async function sendRsvp(token: string, site: string, attending: boolean, 
 }
 
 export async function sendMessage(token: string, site: string, body: string, lang: Lang = "vi"): Promise<MessageResult> {
-  const g = await guestOf(token, site);
+  const g = await personOf(token, site);
   if (typeof g === "string") return { ok: false, error: g };
   if (!(await allow("wish", g.id))) return { ok: false, error: "slow" };
   try {
@@ -40,6 +41,29 @@ export async function sendMessage(token: string, site: string, body: string, lan
     signal(g.owner, ["wish", "admin"]);
     if (!(await isOwner(g.owner))) notifyOwner(g.owner, "book", guestLabel({ prefix: g.prefix, name: g.name }), m.body);
     return { ok: true, wish: toShown([m], isLang(lang) ? lang : "vi")[0] };
+  } catch (e) {
+    const code = e instanceof Error ? e.message : "";
+    return { ok: false, error: code === "EMPTY" ? "empty" : code === "TOO_MANY" ? "tooMany" : "failed" };
+  }
+}
+
+export type JoinResult = { ok: true; token: string } | { ok: false; error: ReplyError };
+
+/** Someone answering through an open link: they become a guest of their own with their name and RSVP, and get their
+    own signed link (the invite switches to it, so a later change updates the same answer instead of adding one).
+    hp = a hidden field people never fill in; bots that fill every field are dropped quietly. */
+export async function joinOpen(token: string, site: string, name: string, attending: boolean, companions: number, hp = ""): Promise<JoinResult> {
+  const link = await guestOf(token, site);
+  if (typeof link === "string") return { ok: false, error: link };
+  if (!isOpenLink(link)) return { ok: false, error: "badLink" };
+  if (String(hp ?? "").trim()) return { ok: false, error: "failed" };
+  if (!String(name ?? "").trim()) return { ok: false, error: "empty" };
+  if (!(await allow("join", link.id))) return { ok: false, error: "slow" };
+  try {
+    const g = await joinOpenLink(link, String(name), attending === true, companions);
+    signal(g.owner, ["admin"]);
+    if (!(await isOwner(g.owner))) notifyOwner(g.owner, "rsvp", g.name, "", { yes: attending === true });
+    return { ok: true, token: signGuest({ ...g, template: g.template || undefined, lang: g.lang === "en" ? "en" : undefined, v: 1 }, g.owner) };
   } catch (e) {
     const code = e instanceof Error ? e.message : "";
     return { ok: false, error: code === "EMPTY" ? "empty" : code === "TOO_MANY" ? "tooMany" : "failed" };

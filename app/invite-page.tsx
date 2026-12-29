@@ -6,7 +6,7 @@ import { capitalize, type Invite } from "@/lib/invite";
 import { getInvite } from "@/lib/content";
 import { guestLabel, guestCall, guestNameEn, clean, type Guest } from "@/lib/guest";
 import { guestFromParams } from "@/lib/guest-link";
-import { liveGuest } from "@/lib/guest-access";
+import { isOpenGuest, liveGuest } from "@/lib/guest-access";
 import { canStore, getRsvp, listCheckins, listMessages } from "@/lib/store";
 import { contactLinks } from "@/lib/contact";
 import { checkinOpen } from "@/lib/checkin";
@@ -206,10 +206,12 @@ export async function InvitePage({ owner, p }: { owner: string; p: Params }) {
       </>
     );
   const token = guestId ? ((Array.isArray(p.to) ? p.to[0] : p.to) ?? "") : "";
+  // An open link (posted for many people): each person types their name when they answer; no chat or day hub
+  const open = await isOpenGuest(guest, owner);
   const [custom, replies, day, mineWishes] = await Promise.all([
     customSrc(owner, p, guest ? ((Array.isArray(p.to) ? p.to[0] : p.to) ?? "") : ""),
     loadReplies(owner, guestId, lang),
-    loadDay(owner, guestId, invite.event.start),
+    open ? null : loadDay(owner, guestId, invite.event.start),
     guestId ? null : ownerWishes(owner, lang),
   ]);
   // Live channels only for those who can already read this data: a signed guest link, or the owner
@@ -231,7 +233,8 @@ export async function InvitePage({ owner, p }: { owner: string; p: Params }) {
         replies={replies}
         contacts={contacts}
         spots={!day && invite.day.spots.length ? invite.day : null}
-        chat={!!token && canStore()}
+        chat={!!token && canStore() && !open}
+        open={open}
         day={token && day ? { plan: invite.day, preview: day.preview, photos: day.photos } : null}
         wishes={wishes}
         live={live}

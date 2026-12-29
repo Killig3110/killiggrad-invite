@@ -8,7 +8,7 @@ import { checkinOpen } from "@/lib/checkin";
 import { getInvite } from "@/lib/content";
 import { LEFT, WAY } from "@/lib/day";
 import { guestLabel } from "@/lib/guest";
-import { guestOf } from "@/lib/guest-access";
+import { personOf } from "@/lib/guest-access";
 import { addChat, guestsByIds, listChat, listPresence, listWall, markChatSeen, OWNER_WHO, setPresence, type StoredGuest } from "@/lib/store";
 import { allow } from "@/lib/rate-limit";
 import { signal } from "@/lib/live";
@@ -27,7 +27,7 @@ export type DayLive = {
 };
 
 async function dayGuest(token: unknown, site: unknown): Promise<StoredGuest | DayError> {
-  const g = await guestOf(token, site);
+  const g = await personOf(token, site);
   if (typeof g === "string") return g;
   const invite = await getInvite(g.owner);
   if (!checkinOpen(invite.event.start) && !(await isOwner(g.owner))) return "closed";
@@ -103,7 +103,7 @@ const lineOf = (c: { id: number; from_owner: boolean; body: string; created_at: 
 
 /** Messages newer than afterId; also marks the owner's messages as read */
 export async function loadChat(token: string, site: string, afterId = 0): Promise<ChatResult> {
-  const g = await guestOf(token, site);
+  const g = await personOf(token, site);
   if (typeof g === "string") return { ok: false, error: g };
   if (!(await allow("poll", g.id))) return { ok: false, error: "slow" };
   try {
@@ -116,7 +116,7 @@ export async function loadChat(token: string, site: string, afterId = 0): Promis
 }
 
 export async function sendChat(token: string, site: string, body: string, afterId = 0): Promise<ChatResult> {
-  const g = await guestOf(token, site);
+  const g = await personOf(token, site);
   if (typeof g === "string") return { ok: false, error: g };
   if (!(await allow("chat", g.id))) return { ok: false, error: "slow" };
   try {

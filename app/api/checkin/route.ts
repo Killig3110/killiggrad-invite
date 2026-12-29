@@ -11,7 +11,7 @@ import { checkinOpen } from "@/lib/checkin";
 import { getInvite } from "@/lib/content";
 import { verifyGuestToken } from "@/lib/guest-link";
 import { allow } from "@/lib/rate-limit";
-import { addCheckin, canStore, getGuest, MAX_CHECKIN_BYTES } from "@/lib/store";
+import { addCheckin, canStore, getGuest, isOpenLink, MAX_CHECKIN_BYTES } from "@/lib/store";
 
 import type { CheckinError } from "@/lib/checkin";
 const TYPES = ["image/jpeg", "image/png", "image/webp"];
@@ -44,7 +44,7 @@ export async function POST(req: Request) {
 
   try {
     const guest = await getGuest(token.id);
-    if (!guest || guest.owner !== owner || (guest.link_v ?? 1) !== (token.v ?? 1)) return fail("badLink", 403);
+    if (!guest || guest.owner !== owner || (guest.link_v ?? 1) !== (token.v ?? 1) || isOpenLink(guest)) return fail("badLink", 403);
     await addCheckin(guest, bytes, photo.type, { caption: String(form.get("caption") ?? ""), shared: form.get("share") === "1" });
     signal(owner, ["day", "admin"]);
     if (!admin) notifyOwner(owner, "checkins", guestLabel({ prefix: guest.prefix, name: guest.name }), String(form.get("caption") ?? "").trim());
